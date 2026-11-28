@@ -409,7 +409,7 @@ func TestAPIAuthAndAgentFlow(t *testing.T) {
 		r := mustGet(t, cl, srv.URL+"/api/servers")
 		list = nil
 		_ = json.NewDecoder(r.Body).Decode(&list)
-		if len(list) == 1 && list[0].Total == 1 {
+		if len(list) == 1 && list[0].Total == 1 && list[0].Online {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)

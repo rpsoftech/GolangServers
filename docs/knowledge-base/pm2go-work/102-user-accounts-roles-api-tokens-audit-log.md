@@ -41,6 +41,10 @@ Fill this only if you stop before the work is done: stopped at, done, next, gotc
 - Session cookie set and clear share one helper `auth.sessionCookie`, so logout keeps `HttpOnly`, `SameSite=Strict` and `Secure`. Test `TestSessionCookieAttributesSetAndClear`.
 - `logsWS` sets a write deadline (`API.writeTimeout`, 10 s) before each backlog write as well as live writes. Test `TestLogsWebsocketBacklogWriteHasDeadline` (stalled client, fails without the deadline).
 
+## CI fix (2026-11-29)
+
+Root cause, both red jobs ("format, vet, test, build" and "repo (vet and test ./...)"): one test, `TestLogsWebsocketBacklogWriteHasDeadline`. It tried to stall a real loopback socket by writing 12 MB; Linux autotunes socket buffers far above macOS, so the write never blocked and the test's assumption (server still stuck, then closes) failed. It depended on kernel buffer sizes. Fix: the backlog loop moved to `writeBacklog(conn, timeout, ...)` over a small interface, tested with a fake connection that blocks until the armed deadline (`TestBacklogWriteArmsDeadlineAndStopsOnStall`) plus a per-line re-arm test. No sockets, no sleeps beyond 50 ms. Also hardened `TestAPIAuthAndAgentFlow` to wait for `Online` (it flaked once under heavy parallel load).
+
 ## Verification (2026-11-29)
 
 `go test -race -count=1 ./servers/pm2go/...` ok, `gofmt -l` empty, `go vet` clean, linux CGO_ENABLED=0 build ok. Browser check on a local hub: bootstrap login as `admin` forces the password change, Users, Audit and Account pages, token creation (shown once), viewer sees no mutation controls. SSO phase 2 not done. Behaviour docs: `pm2go-accounts.md`.

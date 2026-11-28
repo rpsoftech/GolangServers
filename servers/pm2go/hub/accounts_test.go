@@ -3,13 +3,9 @@ package hub
 import (
 	"database/sql"
 	"encoding/json"
-	"fmt"
-	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -802,39 +798,59 @@ func TestSessionCookieAttributesSetAndClear(t *testing.T) {
 	}
 }
 
-func TestLogsWebsocketBacklogWriteHasDeadline(t *testing.T) {
-	srv, api, _ := newAPI(t)
-	api.wsTimeout = 300 * time.Millisecond
-	mkUser(t, api, "wsv", roleViewer)
-	tok := mkToken(t, api, "wsv", roleViewer)
-	big := strings.Repeat("x", 60_000)
-	var lines []common.LogLine
-	for i := 0; i < 200; i++ {
-		lines = append(lines, common.LogLine{TS: int64(i + 1), Name: "api", Stream: "out", Line: big})
+// stalledConn behaves like a socket whose peer stopped reading: WriteJSON blocks until the
+// deadline armed by SetWriteDeadline passes, then fails. With no deadline it blocks forever.
+type stalledConn struct {
+	deadline  time.Time
+	deadlines int
+	writes    int
+}
+
+func (c *stalledConn) SetWriteDeadline(t time.Time) error { c.deadline = t; c.deadlines++; return nil }
+func (c *stalledConn) WriteJSON(any) error {
+	c.writes++
+	if c.deadline.IsZero() {
+		select {} // no deadline armed: would hang the handler (the test times out)
 	}
-	api.reg.OnLogs("s1", lines)
-	// a client that completes the handshake and then never reads
-	u, _ := url.Parse(srv.URL)
-	nc, err := net.Dial("tcp", u.Host)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer nc.Close()
-	if tc, ok := nc.(*net.TCPConn); ok {
-		tc.SetReadBuffer(4096)
-	}
-	fmt.Fprintf(nc, "GET /api/logs/ws?server=s1&proc=api HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nAuthorization: Bearer %s\r\n\r\n", u.Host, tok)
-	// The server must give up on the stalled client and close the connection: after the
-	// buffered bytes are drained the read ends with EOF, not with a timeout.
-	time.Sleep(1200 * time.Millisecond) // stalled for 4x the write timeout
-	nc.SetReadDeadline(time.Now().Add(4 * time.Second))
-	buf := make([]byte, 1<<16)
-	for {
-		if _, err := nc.Read(buf); err != nil {
-			if ne, ok := err.(net.Error); ok && ne.Timeout() {
-				t.Fatal("server kept the connection open to a client that does not read")
-			}
-			return
+	time.Sleep(time.Until(c.deadline))
+	return os.ErrDeadlineExceeded
+}
+
+// Deterministic: no sockets, so it does not depend on kernel buffer sizes.
+func TestBacklogWriteArmsDeadlineAndStopsOnStall(t *testing.T) {
+	c := &stalledConn{}
+	entries := make([]logEntry, 200)
+	done := make(chan error, 1)
+	start := time.Now()
+	go func() { done <- writeBacklog(c, 50*time.Millisecond, "s1", "api", entries) }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("stalled client must end the backlog with an error")
 		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("writeBacklog hung on a stalled client")
+	}
+	if c.writes != 1 || c.deadlines != 1 {
+		t.Fatalf("writes=%d deadlines=%d, want one deadline armed before the one failed write", c.writes, c.deadlines)
+	}
+	if time.Since(start) > 5*time.Second {
+		t.Fatalf("took %v", time.Since(start))
 	}
 }
+
+// A healthy client gets a fresh deadline before every line.
+func TestBacklogWriteRearmsDeadlinePerLine(t *testing.T) {
+	c := &okConn{}
+	if err := writeBacklog(c, time.Second, "s1", "api", make([]logEntry, 5)); err != nil {
+		t.Fatal(err)
+	}
+	if c.writes != 5 || c.deadlines != 5 {
+		t.Fatalf("writes=%d deadlines=%d", c.writes, c.deadlines)
+	}
+}
+
+type okConn struct{ writes, deadlines int }
+
+func (c *okConn) SetWriteDeadline(time.Time) error { c.deadlines++; return nil }
+func (c *okConn) WriteJSON(any) error              { c.writes++; return nil }

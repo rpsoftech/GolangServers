@@ -356,6 +356,24 @@ func (a *API) writeTimeout() time.Duration {
 	return 10 * time.Second
 }
 
+// jsonConn is the part of a websocket connection writeBacklog needs.
+type jsonConn interface {
+	SetWriteDeadline(time.Time) error
+	WriteJSON(any) error
+}
+
+// writeBacklog sends the history lines, arming a fresh write deadline before each
+// write so a client that stops reading cannot block the handler.
+func writeBacklog(conn jsonConn, timeout time.Duration, server, proc string, entries []logEntry) error {
+	for _, e := range entries {
+		_ = conn.SetWriteDeadline(time.Now().Add(timeout))
+		if err := conn.WriteJSON(LogMsg{Server: server, Name: proc, logEntry: e}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (a *API) logsWS(w http.ResponseWriter, r *http.Request) {
 	server, proc := r.URL.Query().Get("server"), r.URL.Query().Get("proc")
 	if server == "" {
@@ -370,11 +388,8 @@ func (a *API) logsWS(w http.ResponseWriter, r *http.Request) {
 	sub := a.reg.Subscribe(server, proc)
 	defer a.reg.Unsubscribe(sub)
 	if proc != "" {
-		for _, e := range a.reg.RecentLogs(server, proc, 200) {
-			conn.SetWriteDeadline(time.Now().Add(a.writeTimeout()))
-			if conn.WriteJSON(LogMsg{Server: server, Name: proc, logEntry: e}) != nil {
-				return
-			}
+		if writeBacklog(conn, a.writeTimeout(), server, proc, a.reg.RecentLogs(server, proc, 200)) != nil {
+			return
 		}
 	}
 	gone := make(chan struct{})
