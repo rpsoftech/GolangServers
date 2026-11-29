@@ -122,7 +122,12 @@ func Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif}
+	profiles, err := NewProfiles(store, home, cfg.ProfileMaxCount, cfg.ProfileMaxDays)
+	if err != nil {
+		return err
+	}
+	go profiles.RunPruner(stop)
+	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles}
 	handler := api.Handler()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 2)
