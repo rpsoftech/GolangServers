@@ -90,7 +90,7 @@ func (p *Proc) spawn() (*child, error) {
 	c.pid = cmd.Process.Pid
 	c.started = time.Now()
 	c.start, _ = procStartTime(c.pid)
-	c.cmdline, _ = procCmdline(c.pid)
+	c.cmdline = settledCmdline(c.pid)
 	c.waitCh = make(chan error, 1)
 	go func() { c.waitCh <- cmd.Wait() }()
 	if c.waitReady {

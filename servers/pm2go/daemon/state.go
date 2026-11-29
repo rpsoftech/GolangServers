@@ -119,6 +119,13 @@ func (p *Proc) record() procRecord {
 		StartTime: p.pidStart, Cmdline: p.pidCmd, Restarts: p.restarts, Unstable: p.unstable,
 		CreatedAt: p.createdAt.UnixMilli(), Status: p.status, ExitCode: p.exitCode,
 	}
+	if p.pid > 0 && r.StartTime != "" { // an app may rewrite its own command line
+		if now, err := procStartTime(p.pid); err == nil && now == r.StartTime {
+			if cl, err := procCmdline(p.pid); err == nil && cl != "" {
+				r.Cmdline = cl
+			}
+		}
+	}
 	if !p.startedAt.IsZero() {
 		r.StartedAt = p.startedAt.UnixMilli()
 	}

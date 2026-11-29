@@ -19,3 +19,19 @@ func pollExit(pid int, start string) <-chan struct{} {
 	}()
 	return ch
 }
+
+// settledCmdline reads the command line of a process that was just started.
+// A shell may still replace itself with its last command (exec optimisation)
+// right after it started, so read until two reads agree.
+func settledCmdline(pid int) string {
+	prev, _ := procCmdline(pid)
+	for i := 0; i < 20; i++ {
+		time.Sleep(3 * time.Millisecond)
+		cur, _ := procCmdline(pid)
+		if cur == prev {
+			return cur
+		}
+		prev = cur
+	}
+	return prev
+}

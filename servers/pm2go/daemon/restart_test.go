@@ -245,7 +245,7 @@ func orphan(t *testing.T, name, script string) (procRecord, *exec.Cmd) {
 	go cmd.Wait() // reaps it like init would
 	t.Cleanup(func() { signalGroup(cmd.Process.Pid, true) })
 	start, _ := procStartTime(cmd.Process.Pid)
-	line, _ := procCmdline(cmd.Process.Pid)
+	line := settledCmdline(cmd.Process.Pid)
 	return procRecord{ID: 5, Instance: 0, Config: cfg, Env: os.Environ(), PID: cmd.Process.Pid,
 		StartTime: start, Cmdline: line, Restarts: 2, Unstable: 1, CreatedAt: time.Now().UnixMilli(),
 		StartedAt: time.Now().Add(-time.Minute).UnixMilli(), Status: common.StatusOnline}, cmd
