@@ -1,8 +1,8 @@
 # #132: Per-host agent keys (named, revocable) instead of one shared key
 
-Status: in progress
+Status: done
 Branch: feat/hub-agent-keys
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/150
 Issue: https://github.com/rpsoftech/GolangServers/issues/132
 Size: M-L | Lane: hub | Needs first: none (migration 10)
 Hot files: `hub/auth.go`, `hub/api.go`, `hub/migrations.go`
@@ -32,4 +32,4 @@ Fill this only if you stop before the work is done: stopped at, done, next, gotc
 
 ## Status-doc ticks to apply (the coordinator ticks `pm2go-status.md` later)
 
-- (none yet)
+- #132 all acceptance criteria met
