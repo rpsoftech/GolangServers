@@ -54,6 +54,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/servers/{name}/metrics", viewer(a.metrics))
 	mux.HandleFunc("GET /api/servers/{name}/logs", viewer(a.logs))
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
+	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
 	mux.HandleFunc("GET /api/issues", viewer(a.issues))
@@ -167,6 +168,11 @@ func (a *API) agentWS(w http.ResponseWriter, r *http.Request) {
 			var l []common.LogLine
 			if json.Unmarshal(env.Data, &l) == nil {
 				a.reg.OnLogs(ag.name, l)
+			}
+		case common.MsgAppError:
+			var e common.AppError
+			if json.Unmarshal(env.Data, &e) == nil {
+				a.reg.OnAppError(ag.name, e)
 			}
 		case common.MsgResult:
 			var res common.CommandResult

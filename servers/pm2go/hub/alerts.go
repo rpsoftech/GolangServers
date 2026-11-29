@@ -26,6 +26,7 @@ const (
 	TypeRestartLoop  = "restart_loop"  // Count crashes within WindowS
 	TypeLogErrors    = "log_errors"    // Count matching log lines within WindowS
 	TypeServerOffl   = "server_offline"
+	TypeCustomMetric = "custom_metric" // an SDK metric of a process compared with Threshold
 )
 
 // Rule is one alert definition. Several rules of the same type with different
@@ -43,8 +44,10 @@ type Rule struct {
 	WindowS        int      `json:"window_s"`
 	Count          int      `json:"count"`
 	Pattern        string   `json:"pattern"`
-	Stream         string   `json:"stream"`   // "", out, err
-	RepeatS        int      `json:"repeat_s"` // remind while still firing; 0 = never
+	Stream         string   `json:"stream"`               // "", out, err
+	Metric         string   `json:"metric,omitempty"`     // custom_metric: metric name
+	Comparison     string   `json:"comparison,omitempty"` // custom_metric: ">" or "<"
+	RepeatS        int      `json:"repeat_s"`             // remind while still firing; 0 = never
 	NotifyResolved bool     `json:"notify_resolved"`
 	Chats          []string `json:"chats"` // chat ids; empty = all eligible chats
 	re             *regexp.Regexp
@@ -70,6 +73,13 @@ func (r *Rule) Validate() error {
 			if _, err := regexp.Compile(r.Pattern); err != nil {
 				return fmt.Errorf("pattern: %w", err)
 			}
+		}
+	case TypeCustomMetric:
+		if strings.TrimSpace(r.Metric) == "" || len(r.Metric) > 200 {
+			return errors.New("metric is required (at most 200 characters)")
+		}
+		if r.Comparison != ">" && r.Comparison != "<" {
+			return errors.New(`comparison must be ">" or "<"`)
 		}
 	case TypeProcStatus, TypeServerOffl:
 	default:
@@ -379,6 +389,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 				detail: fmt.Sprintf("load1 %.2f on %d cores (%.0f%% per core, threshold %.0f%%)", sy.Load1, sy.CPUCount, per, r.Threshold)})
 		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeRestartLoop, TypeLogErrors:
 			out = append(out, e.observeProcs(r, sv, now)...)
+		case TypeCustomMetric:
+			out = append(out, e.observeCustom(r, sv)...)
 		}
 	}
 	return out

@@ -8,7 +8,7 @@ async function pageProc(server, name) {
   main.append(h('div', { class: 'sub' }, h('a', { href: '#/server/' + encodeURIComponent(server) }, '← ' + server)), info,
     h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Metrics'),
       h('span', { class: 'right' }, h('select', { on: { change: e => { range = e.target.value; loadCharts(); } } }, ['15m', '1h', '6h', '24h', '7d'].map(r => h('option', { value: r, selected: r === range }, r))))),
-    charts, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Live logs'),
+    charts, customSection(server, name), h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Live logs'),
       h('span', { class: 'right' }, can('operator') ? h('button', { class: 'sm', on: { click: () => cmd(server, 'flush', name) } }, 'Flush logs') : null)), logs);
   async function loadCharts() {
     try {

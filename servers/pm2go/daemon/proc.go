@@ -46,6 +46,8 @@ type Proc struct {
 	pidStart string // start time and command line of the current pid, for adoption
 	pidCmd   string
 	adopted  *child // set before Start to supervise an already running process
+
+	sdk procSDK // connection of the app's SDK, see sdkserver.go
 }
 
 func newProc(m *Manager, id, instance int, cfg common.AppConfig, env []string) *Proc {
@@ -264,6 +266,9 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 		fmt.Sprintf("%s=%d", common.EnvInstance, p.instance),
 		fmt.Sprintf("%s=%s", common.EnvNamespace, cfg.Namespace),
 	)
+	if sock := p.m.sdkSocket(); sock != "" {
+		env = append(env, common.EnvSDKSocket+"="+sock)
+	}
 	for k, v := range cfg.Env {
 		env = append(env, k+"="+v)
 	}
@@ -505,11 +510,13 @@ func (p *Proc) info() common.ProcessInfo {
 	if p.status == common.StatusOnline && !p.startedAt.IsZero() {
 		up = time.Since(p.startedAt).Milliseconds()
 	}
-	return common.ProcessInfo{
+	info := common.ProcessInfo{
 		ID: p.id, Instance: p.instance, Name: p.cfg.Name, Namespace: p.cfg.Namespace, Status: p.status,
 		PID: p.pid, Restarts: p.restarts, Unstable: p.unstable, UptimeMs: up,
 		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode,
 		CreatedAt: p.createdAt.UnixMilli(),
 		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg,
 	}
+	p.sdk.fill(&info)
+	return info
 }

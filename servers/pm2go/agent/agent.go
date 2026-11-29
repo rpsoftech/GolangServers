@@ -43,6 +43,7 @@ type Agent struct {
 func New(m *daemon.Manager, version string) *Agent {
 	a := &Agent{m: m, version: version}
 	m.SetHooks(a.onEvent, a.onLog)
+	m.SetAppErrorHook(func(e common.AppError) { a.send(common.MsgAppError, e) }) // dropped while offline
 	return a
 }
 
@@ -345,6 +346,8 @@ func (a *Agent) exec(c common.Command) common.CommandResult {
 		}
 	case "save":
 		_, err = a.m.Save()
+	case "call_action":
+		res.Result, err = a.m.CallAction(c.Target, c.Instance, c.Name, c.Args)
 	default:
 		err = fmt.Errorf("unknown action %q", c.Action)
 	}

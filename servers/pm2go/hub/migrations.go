@@ -20,6 +20,7 @@ type migration struct {
 var migrations = []migration{
 	{version: 1, name: "initial schema", sql: schemaV1},
 	{version: 2, name: "users, sessions, api tokens, audit log", sql: schemaV2},
+	{version: 6, name: "custom metrics and app error reports", sql: schemaV6},
 }
 
 const schemaV2 = `
@@ -47,6 +48,17 @@ CREATE TABLE audit (
   action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
   success INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX audit_ts ON audit(ts);
+`
+
+// Custom metrics (#103): metric history, and stack and source for error
+// reports that arrive through the SDK.
+const schemaV6 = `
+CREATE TABLE custom_metrics (
+  server TEXT NOT NULL, proc TEXT NOT NULL, inst INTEGER NOT NULL, metric TEXT NOT NULL,
+  kind TEXT NOT NULL, ts INTEGER NOT NULL, value REAL NOT NULL);
+CREATE INDEX custom_metrics_idx ON custom_metrics(server, proc, metric, ts);
+ALTER TABLE issues ADD COLUMN stack TEXT NOT NULL DEFAULT '';
+ALTER TABLE issues ADD COLUMN source TEXT NOT NULL DEFAULT 'log';
 `
 
 const schemaV1 = `

@@ -175,6 +175,36 @@ type ProcessInfo struct {
 	OutLog    string    `json:"out_log"`
 	ErrLog    string    `json:"err_log"`
 	Config    AppConfig `json:"config"`
+	// Custom metrics and actions reported by the app through the SDK (empty
+	// when the app does not use it). See docs/knowledge-base/pm2go-sdk-protocol.md.
+	Custom      map[string]float64 `json:"custom,omitempty"`
+	CustomTypes map[string]string  `json:"custom_types,omitempty"` // gauge, counter, meter, histogram
+	Actions     []ActionInfo       `json:"actions,omitempty"`
+}
+
+// ActionInfo describes an action an app registered through the SDK.
+type ActionInfo struct {
+	Name        string      `json:"name"`
+	Description string      `json:"description,omitempty"`
+	Args        []ActionArg `json:"args,omitempty"`
+}
+
+// ActionArg is one named argument of an action (type: string, number, bool or json).
+type ActionArg struct {
+	Name string `json:"name"`
+	Type string `json:"type,omitempty"`
+}
+
+// AppError is an error an app reported through the SDK.
+type AppError struct {
+	TS          int64  `json:"ts"` // unix ms
+	ID          int    `json:"id"`
+	Instance    int    `json:"instance"`
+	Name        string `json:"name"`
+	Message     string `json:"message"`
+	Stack       string `json:"stack,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
+	Level       string `json:"level,omitempty"` // error (default), warning, fatal
 }
 
 // ExportedEnvKeys are variables injected into each child process.
@@ -184,8 +214,9 @@ const (
 	EnvID        = "PMGO_ID"
 	EnvHome      = "PMGO_HOME"
 	EnvNamespace = "PMGO_NAMESPACE"
-	EnvReadyFD   = "PMGO_READY_FD" // write end of the readiness pipe, set with wait_ready
-	EnvListen    = "PMGO_LISTEN"   // address of the shared socket, set with listen
+	EnvReadyFD   = "PMGO_READY_FD"   // write end of the readiness pipe, set with wait_ready
+	EnvListen    = "PMGO_LISTEN"     // address of the shared socket, set with listen
+	EnvSDKSocket = "PMGO_SDK_SOCKET" // unix socket of the daemon's SDK server
 )
 
 // Event is a process state change reported to the agent and hub.

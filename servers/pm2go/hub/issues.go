@@ -21,6 +21,8 @@ type Issue struct {
 	FirstSeen   int64  `json:"first_seen"`
 	LastSeen    int64  `json:"last_seen"`
 	Status      string `json:"status"` // open, resolved, ignored
+	Stack       string `json:"stack,omitempty"`
+	Source      string `json:"source,omitempty"` // log (a log line) or app (reported through the SDK)
 	dirty       bool
 }
 
@@ -58,14 +60,14 @@ type Issues struct {
 
 func NewIssues(store *Store) *Issues {
 	is := &Issues{store: store, byKey: map[string]*Issue{}}
-	rows, err := store.db.Query(`SELECT fp,server,name,sample,count,first_seen,last_seen,status FROM issues`)
+	rows, err := store.db.Query(`SELECT fp,server,name,sample,count,first_seen,last_seen,status,stack,source FROM issues`)
 	if err != nil {
 		return is
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var i Issue
-		if rows.Scan(&i.Fingerprint, &i.Server, &i.Name, &i.Sample, &i.Count, &i.FirstSeen, &i.LastSeen, &i.Status) == nil {
+		if rows.Scan(&i.Fingerprint, &i.Server, &i.Name, &i.Sample, &i.Count, &i.FirstSeen, &i.LastSeen, &i.Status, &i.Stack, &i.Source) == nil {
 			is.byKey[issueKey(i.Server, i.Name, i.Fingerprint)] = &i
 		}
 	}
@@ -89,7 +91,7 @@ func (is *Issues) Observe(server, name, line string, ts int64) {
 		if len(sample) > 500 {
 			sample = sample[:500]
 		}
-		i = &Issue{Fingerprint: fp, Server: server, Name: name, Sample: sample, FirstSeen: ts, Status: "open"}
+		i = &Issue{Fingerprint: fp, Server: server, Name: name, Sample: sample, FirstSeen: ts, Status: "open", Source: "log"}
 		is.byKey[k] = i
 	}
 	i.Count++
@@ -137,9 +139,9 @@ func (is *Issues) Flush() {
 	}
 	is.mu.Unlock()
 	for _, i := range dirty {
-		_, err := is.store.db.Exec(`INSERT INTO issues(fp,server,name,sample,count,first_seen,last_seen,status) VALUES(?,?,?,?,?,?,?,?)
-			ON CONFLICT(fp,server,name) DO UPDATE SET count=excluded.count,last_seen=excluded.last_seen,status=excluded.status`,
-			i.Fingerprint, i.Server, i.Name, i.Sample, i.Count, i.FirstSeen, i.LastSeen, i.Status)
+		_, err := is.store.db.Exec(`INSERT INTO issues(fp,server,name,sample,count,first_seen,last_seen,status,stack,source) VALUES(?,?,?,?,?,?,?,?,?,?)
+			ON CONFLICT(fp,server,name) DO UPDATE SET count=excluded.count,last_seen=excluded.last_seen,status=excluded.status,stack=excluded.stack`,
+			i.Fingerprint, i.Server, i.Name, i.Sample, i.Count, i.FirstSeen, i.LastSeen, i.Status, i.Stack, i.Source)
 		if err != nil {
 			log.Printf("flush issue: %v", err)
 		}

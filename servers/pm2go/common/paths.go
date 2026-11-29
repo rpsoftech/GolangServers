@@ -20,6 +20,7 @@ func Home() string {
 
 func LogsDir() string       { return filepath.Join(Home(), "logs") }
 func SocketPath() string    { return filepath.Join(Home(), "rpc.sock") }
+func SDKSocketPath() string { return filepath.Join(Home(), "sdk.sock") }
 func PidFile() string       { return filepath.Join(Home(), "pm2go.pid") }
 func DumpFile() string      { return filepath.Join(Home(), "dump.json") }
 func StateFile() string     { return filepath.Join(Home(), "state.json") }

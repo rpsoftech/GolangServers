@@ -3,7 +3,8 @@
 const RULE_TYPES = {
   system_cpu: ['Server CPU %', 'threshold'], system_memory: ['Server memory %', 'threshold'], system_disk: ['Server disk %', 'threshold'],
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
-  proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', '']
+  proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''],
+  custom_metric: ['Custom metric (SDK)', 'custom']
 };
 async function pageAlerts() {
   const main = shell('#/alerts');
@@ -38,6 +39,7 @@ function describeRule(r) {
     case 'system_load': return `load/core > ${r.threshold}%${d}`;
     case 'restart_loop': return `${r.count} crashes in ${fmtDur(r.window_s * 1000)}`;
     case 'log_errors': return `${r.count} log lines in ${fmtDur(r.window_s * 1000)}` + (r.pattern ? ` matching /${r.pattern}/` : '') + (r.stream ? ` (${r.stream})` : '');
+    case 'custom_metric': return `${r.metric} ${r.comparison} ${r.threshold}${d}`;
     case 'proc_status': return 'process errored' + d;
     case 'server_offline': return 'no data' + (r.duration_s ? ' for ' + fmtDur(r.duration_s * 1000) : '');
   }
@@ -52,6 +54,7 @@ async function ruleForm(rule, done) {
   f.level = h('select', {}, ['info', 'warning', 'critical'].map(l => h('option', { value: l, selected: l === r.level }, l)));
   f.type = h('select', { on: { change: sync } }, Object.entries(RULE_TYPES).map(([k, [lbl]]) => h('option', { value: k, selected: k === r.type }, lbl)));
   f.stream = h('select', {}, [['', 'both'], ['out', 'stdout'], ['err', 'stderr']].map(([v, l]) => h('option', { value: v, selected: v === r.stream }, l)));
+  f.cmp = h('select', {}, ['>', '<'].map(c => h('option', { value: c, selected: c === (r.comparison || '>') }, c)));
   f.enabled = h('input', { type: 'checkbox', checked: r.enabled }); f.nr = h('input', { type: 'checkbox', checked: r.notify_resolved });
   const chatBoxes = tg.chats.map(c => ({ c, box: h('input', { type: 'checkbox', checked: (r.chats || []).includes(c.chat_id) }) }));
   const groups = {
@@ -59,11 +62,12 @@ async function ruleForm(rule, done) {
     count: () => [inp('count', 'Crash count', 'number'), inp('window_s', 'Window (seconds)', 'number')],
     log: () => [inp('count', 'Matching lines', 'number'), inp('window_s', 'Window (seconds)', 'number'), inp('pattern', 'Regex (empty = error/fatal/panic/exception)'), h('div', {}, h('label', {}, 'Stream'), f.stream)],
     dur: () => [inp('duration_s', 'Must hold for (seconds)', 'number')],
+    custom: () => [inp('metric', 'Metric name (as reported by the SDK, e.g. queue_len or latency.p95)'), h('div', {}, h('label', {}, 'Alert when the value is'), f.cmp), inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
   };
   const dyn = h('div', { class: 'form full', style: 'grid-column:1/-1' });
   function sync() {
     const kind = RULE_TYPES[f.type.value][1];
-    dyn.replaceChildren(...(kind === 'threshold' ? groups.threshold() : kind === 'count' ? groups.count() : kind === 'log' ? groups.log() : groups.dur()));
+    dyn.replaceChildren(...(kind === 'threshold' ? groups.threshold() : kind === 'count' ? groups.count() : kind === 'log' ? groups.log() : kind === 'custom' ? groups.custom() : groups.dur()));
   }
   const modal = h('div', { class: 'modal', on: { click: e => { if (e.target === modal) modal.remove(); } } }, h('div', { class: 'card' },
     h('h1', {}, rule ? 'Edit rule' : 'New rule'),
@@ -75,10 +79,11 @@ async function ruleForm(rule, done) {
         chatBoxes.length ? chatBoxes.map(({ c, box }) => h('label', { class: 'check' }, box, `${c.name || c.chat_id} (min ${c.min_level})`)) : h('div', { class: 'sub' }, 'No chats configured under Settings yet.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
-      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], '': ['duration_s'] }[kind] || [];
+      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], custom: ['threshold', 'duration_s'], '': ['duration_s'] }[kind] || [];
       const num = k => (f[k] && vis.includes(k) ? Number(f[k].value) || 0 : (k === 'repeat_s' ? Number(f[k].value) || 0 : 0));
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
+        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, chats: chatBoxes.filter(x => x.box.checked).map(x => x.c.chat_id) };
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }
       catch (e) { toast(e.message, true); } } } }, 'Save'), h('button', { on: { click: () => modal.remove() } }, 'Cancel'))));
