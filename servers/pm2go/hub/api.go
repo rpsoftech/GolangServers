@@ -3,7 +3,6 @@ package hub
 import (
 	"embed"
 	"encoding/json"
-	"fmt"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -25,7 +24,7 @@ type API struct {
 	store     *Store
 	reg       *Registry
 	engine    *Engine
-	notif     *Notifier
+	notif     *Dispatcher
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -68,9 +67,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/alerts/history", viewer(a.history))
 
 	mux.HandleFunc("GET /api/settings/info", viewer(a.info)) // agent_key only in the admin view
-	mux.HandleFunc("GET /api/settings/telegram", admin(a.getTelegram))
-	mux.HandleFunc("PUT /api/settings/telegram", admin(a.putTelegram))
-	mux.HandleFunc("POST /api/settings/telegram/test", admin(a.testTelegram))
+	a.channelRoutes(mux, viewer, operator, admin)            // channels, silences, deliveries: api_channels.go
 
 	mux.HandleFunc("GET /api/users", admin(a.listUsers))
 	mux.HandleFunc("POST /api/users", a.auth.requireSession(roleAdmin, a.createUser))
@@ -553,50 +550,4 @@ func (a *API) info(w http.ResponseWriter, r *http.Request) {
 		out["agent_key"] = a.cfg.AgentKey
 	}
 	writeJSON(w, out)
-}
-
-type telegramView struct {
-	Enabled  bool           `json:"enabled"`
-	TokenSet bool           `json:"token_set"`
-	Chats    []TelegramChat `json:"chats"`
-}
-
-func (a *API) getTelegram(w http.ResponseWriter, r *http.Request) {
-	s := a.notif.Settings()
-	if s.Chats == nil {
-		s.Chats = []TelegramChat{}
-	}
-	writeJSON(w, telegramView{Enabled: s.Enabled, TokenSet: s.BotToken != "", Chats: s.Chats})
-}
-
-func (a *API) putTelegram(w http.ResponseWriter, r *http.Request) {
-	var s TelegramSettings
-	if !readJSON(w, r, &s) {
-		return
-	}
-	if err := a.notif.Update(s); err != nil {
-		httpErr(w, 400, err.Error())
-		return
-	}
-	a.audit(r, "settings.telegram", "telegram", fmt.Sprintf("enabled=%v chats=%d token_changed=%v", s.Enabled, len(s.Chats), s.BotToken != ""), true)
-	a.getTelegram(w, r)
-}
-
-func (a *API) testTelegram(w http.ResponseWriter, r *http.Request) {
-	var b struct {
-		ChatID string `json:"chat_id"`
-	}
-	if !readJSON(w, r, &b) {
-		return
-	}
-	if b.ChatID == "" {
-		httpErr(w, 400, "chat_id required")
-		return
-	}
-	a.audit(r, "settings.telegram.test", b.ChatID, "", true)
-	if err := a.notif.SendTest(b.ChatID, FormatAlert("firing", "info", "Test message from pm2go", "hub", "", "If you can read this, Telegram alerts work.")); err != nil {
-		httpErr(w, 502, err.Error())
-		return
-	}
-	writeJSON(w, map[string]bool{"ok": true})
 }
