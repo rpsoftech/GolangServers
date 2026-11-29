@@ -554,7 +554,7 @@
    "summary": "Engine evaluates rules against registry state on a timer.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "131"
+    "line": "138"
    }
   },
   {
@@ -564,7 +564,7 @@
    "summary": "Rule is one alert definition.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "35"
+    "line": "37"
    }
   },
   {
@@ -720,6 +720,14 @@
    }
   },
   {
+   "id": "doc:pm2go-profiling.md",
+   "kind": "doc",
+   "name": "pm2go remote profiling",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-profiling.md"
+   }
+  },
+  {
    "id": "doc:pm2go-sdk-protocol.md",
    "kind": "doc",
    "name": "pm2go SDK protocol",
@@ -741,6 +749,14 @@
    "name": "pm2go status checklist",
    "extra": {
     "path": "docs/knowledge-base/pm2go-status.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-tracing.md",
+   "kind": "doc",
+   "name": "pm2go transaction tracing",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-tracing.md"
    }
   },
   {
@@ -974,9 +990,9 @@
    "id": "issue:104",
    "kind": "issue",
    "name": "#104 Transaction tracing",
-   "status": "open",
+   "status": "in progress",
    "extra": {
-    "branch": "",
+    "branch": "feat/transaction-tracing",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/104",
     "pr": "",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #103",
@@ -987,9 +1003,9 @@
    "id": "issue:105",
    "kind": "issue",
    "name": "#105 Remote CPU and heap profiling",
-   "status": "open",
+   "status": "in progress",
    "extra": {
-    "branch": "",
+    "branch": "feat/remote-profiling",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/105",
     "pr": "",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #103",

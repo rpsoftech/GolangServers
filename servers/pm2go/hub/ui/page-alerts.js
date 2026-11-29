@@ -5,6 +5,7 @@ const RULE_TYPES = {
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
   proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
   custom_metric: ['Custom metric (SDK)', 'custom'],
+  route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route'],
   agent_outdated: ['pm2go version outdated (days)', 'days'], update_failed: ['pm2go update failed or rolled back', 'ufail']
 };
 const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
@@ -54,6 +55,8 @@ function describeRule(r) {
     case 'custom_metric': return `${r.metric} ${r.comparison} ${r.threshold}${d}`;
     case 'agent_outdated': return `pm2go older than the newest release for ${r.threshold} days`;
     case 'update_failed': return 'update failed or rolled back' + (r.window_s ? ` (alert stays ${fmtDur(r.window_s * 1000)})` : ' (alert stays 24h)');
+    case 'route_latency': return `${r.route && r.route !== '*' ? r.route : 'any route'}: p95 > ${r.threshold} ms over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
+    case 'route_error_rate': return `${r.route && r.route !== '*' ? r.route : 'any route'}: 5xx > ${r.threshold}% over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
     case 'proc_status': return 'process errored' + d;
     case 'server_offline': return 'no data' + (r.duration_s ? ' for ' + fmtDur(r.duration_s * 1000) : '');
   }
@@ -80,6 +83,7 @@ async function ruleForm(rule, done) {
     dur: () => [inp('duration_s', 'Must hold for (seconds)', 'number')],
     days: () => [inp('threshold', 'Days the newer version has been out before alerting', 'number')],
     ufail: () => [inp('window_s', 'Stay active for (seconds, empty = 24 hours)', 'number')],
+    route: () => [inp('route', 'Route (as shown on the process page, empty = every route)'), inp('threshold', 'Threshold (ms for p95, percent for error rate)', 'number'), inp('window_s', 'Window (seconds, empty = 300)', 'number'), inp('count', 'Fewest requests in the window (empty = 10)', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
     custom: () => [inp('metric', 'Metric name (as reported by the SDK, e.g. queue_len or latency.p95)'), h('div', {}, h('label', {}, 'Alert when the value is'), f.cmp), inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
   };
   const dyn = h('div', { class: 'form full', style: 'grid-column:1/-1' });
@@ -97,11 +101,11 @@ async function ruleForm(rule, done) {
         destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
-      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
+      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
       const num = k => (f[k] && vis.includes(k) ? Number(f[k].value) || 0 : (k === 'repeat_s' ? Number(f[k].value) || 0 : 0));
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
-        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '',
+        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
         chats: (r.chats || []).filter(id => !dests.some(d => d.kind === 'telegram' && d.chat_id === id)) }; // keep only chat ids no channel covers, so the rule's reach never widens
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }

@@ -47,6 +47,8 @@ func New(m *daemon.Manager, version string) *Agent {
 	a := &Agent{m: m, version: version}
 	m.SetHooks(a.onEvent, a.onLog)
 	m.SetAppErrorHook(func(e common.AppError) { a.send(common.MsgAppError, e) }) // dropped while offline
+	// traces and route statistics are dropped too while the hub is unreachable
+	m.SetTraceHooks(func(t common.TraceReport) { a.send(common.MsgTrace, t) }, func(s common.RouteStatsReport) { a.send(common.MsgRouteStats, s) })
 	if u := m.Update(); u != nil {
 		u.OnChange(func(st common.UpdateStatus) { a.send(common.MsgUpdateStatus, st) })
 	}

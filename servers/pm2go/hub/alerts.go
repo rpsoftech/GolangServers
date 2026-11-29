@@ -26,10 +26,12 @@ const (
 	TypeRestartLoop   = "restart_loop"  // Count crashes within WindowS
 	TypeLogErrors     = "log_errors"    // Count matching log lines within WindowS
 	TypeServerOffl    = "server_offline"
-	TypeDeployment    = "deployment"     // a process started running a new git revision within WindowS (default 60 s)
-	TypeCustomMetric  = "custom_metric"  // an SDK metric of a process compared with Threshold
-	TypeAgentOutdated = "agent_outdated" // the host runs a pm2go older than the newest release, known for Threshold days
-	TypeUpdateFailed  = "update_failed"  // an update on the host failed or was rolled back within WindowS (default 24 h)
+	TypeDeployment    = "deployment"       // a process started running a new git revision within WindowS (default 60 s)
+	TypeCustomMetric  = "custom_metric"    // an SDK metric of a process compared with Threshold
+	TypeRouteLatency  = "route_latency"    // p95 latency (ms) of a route above Threshold over WindowS (tracing.go)
+	TypeRouteErrors   = "route_error_rate" // share of 5xx responses of a route above Threshold percent over WindowS (tracing.go)
+	TypeAgentOutdated = "agent_outdated"   // the host runs a pm2go older than the newest release, known for Threshold days
+	TypeUpdateFailed  = "update_failed"    // an update on the host failed or was rolled back within WindowS (default 24 h)
 )
 
 // Rule is one alert definition. Several rules of the same type with different
@@ -50,6 +52,7 @@ type Rule struct {
 	Stream         string   `json:"stream"`               // "", out, err
 	Metric         string   `json:"metric,omitempty"`     // custom_metric: metric name
 	Comparison     string   `json:"comparison,omitempty"` // custom_metric: ">" or "<"
+	Route          string   `json:"route,omitempty"`      // route_latency, route_error_rate: route label, "" or "*" = every route
 	RepeatS        int      `json:"repeat_s"`             // remind while still firing; 0 = never
 	NotifyResolved bool     `json:"notify_resolved"`
 	Chats          []string `json:"chats"` // Telegram chat ids (rules from before destinations); see Destinations
@@ -85,6 +88,10 @@ func (r *Rule) Validate() error {
 		}
 		if r.Comparison != ">" && r.Comparison != "<" {
 			return errors.New(`comparison must be ">" or "<"`)
+		}
+	case TypeRouteLatency, TypeRouteErrors:
+		if err := r.validateRoute(); err != nil {
+			return err
 		}
 	case TypeProcStatus, TypeServerOffl:
 	case TypeAgentOutdated:
@@ -415,6 +422,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			out = append(out, e.observeCustom(r, sv)...)
 		case TypeAgentOutdated, TypeUpdateFailed:
 			out = append(out, e.observeUpdates(r, sv, now)...)
+		case TypeRouteLatency, TypeRouteErrors:
+			out = append(out, e.observeRoutes(r, sv, now)...)
 		}
 	}
 	return out

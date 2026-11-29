@@ -102,6 +102,7 @@ func Run(args []string) error {
 	}
 	stop := make(chan struct{})
 	go issues.RunFlusher(stop)
+	go reg.Trace.Run(stop)
 	go reg.RunLatestRefresh(stop) // newest pm2go version per channel, for the update chips and alerts
 	go reg.Rollouts().Run(stop)   // staged update rollouts survive a restart: state is in the database
 	go engine.Run(2*time.Second, stop)
