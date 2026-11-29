@@ -1,0 +1,108 @@
+name: ops-kit
+
+# Checks for ops-kit/ (deploy script, systemd units, host watchdog) and the
+# hardened hub deployment in servers/pm2go/deploy:
+#   - shellcheck on every shell script
+#   - the plain sh tests with fake docker, curl, df, free, flock, systemctl
+#   - "no :latest" check on all workflows
+#   - docker compose config validation of the deploy compose files
+#   - the hub started with the hardened overlay (read-only filesystem, no
+#     capabilities, limits) and the checks in ops-kit/tests/smoke-hardened.sh
+# Nothing under ops-kit/ is imported by Go code, so it never releases a component.
+
+on:
+  pull_request:
+    paths:
+      - "ops-kit/**"
+      - "servers/pm2go/deploy/**"
+      - ".github/workflows/ops-kit.yml"
+      - ".github/workflows/pm2go-image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ops-kit/**"
+      - "servers/pm2go/deploy/**"
+      - ".github/workflows/ops-kit.yml"
+      - ".github/workflows/pm2go-image.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ops-kit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: shellcheck and shell tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: shellcheck
+        run: |
+          shellcheck --version
+          shellcheck -x -P SCRIPTDIR -s sh \
+            ops-kit/deploy/update.sh \
+            ops-kit/systemd/install.sh \
+            ops-kit/watchdog/watchdog.sh \
+            ops-kit/tests/*.sh \
+            ops-kit/tests/fakes/* \
+            servers/pm2go/deploy/update.sh
+
+      - name: Tests with sh (dash on this runner)
+        run: ops-kit/tests/run.sh sh
+
+      - name: Tests with dash
+        run: ops-kit/tests/run.sh dash
+
+      - name: Tests with bash
+        run: ops-kit/tests/run.sh bash
+
+      - name: No workflow pushes the latest tag
+        run: sh ops-kit/tests/check-no-latest.sh .github/workflows servers/pm2go/deploy
+
+  compose:
+    name: compose files validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PM2GO_DOMAIN: hub.example.test
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: docker compose config
+        working-directory: servers/pm2go/deploy
+        run: |
+          set -eu
+          docker compose version
+          docker compose -f docker-compose.yml config -q
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml config -q
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml -f docker-compose.build.yml config -q
+          docker compose --profile caddy -f docker-compose.yml -f docker-compose.hardened.yml config -q
+          # The hardened overlay must keep what it promises after merging.
+          docker compose -f docker-compose.yml -f docker-compose.hardened.yml config > /tmp/merged.yml
+          grep -q 'read_only: true' /tmp/merged.yml
+          grep -q 'no-new-privileges:true' /tmp/merged.yml
+          grep -q -- '- ALL' /tmp/merged.yml
+          grep -q 'max-size: 10m' /tmp/merged.yml
+          grep -q 'host_ip: 127.0.0.1' /tmp/merged.yml
+
+  hardened:
+    name: hub runs hardened (build and smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Hardened smoke test
+        run: ops-kit/tests/smoke-hardened.sh --build
+
+      - name: Cleanup
+        if: always()
+        run: |
+          COMPOSE_PROJECT_NAME=opskit-smoke docker compose --project-directory servers/pm2go/deploy \
+            -f servers/pm2go/deploy/docker-compose.yml -f servers/pm2go/deploy/docker-compose.hardened.yml \
+            -f servers/pm2go/deploy/docker-compose.build.yml down -v --remove-orphans || true

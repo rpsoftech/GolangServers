@@ -10,6 +10,9 @@
 #
 # Run from servers/pm2go/deploy.
 #
+# Hardened (read-only filesystem, no capabilities, limits, log rotation):
+#   docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d --wait
+#
 # The image comes from GHCR, published by .github/workflows/pm2go-image.yml:
 #   ghcr.io/rpsoftech/pm2go-hub:production   promoted, manual release (default)
 #   ghcr.io/rpsoftech/pm2go-hub:staging      every push to main
@@ -18,7 +21,9 @@
 # the override file:  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   hub:
-    image: ghcr.io/rpsoftech/pm2go-hub:${PM2GO_IMAGE_TAG:-production}
+    # PM2GO_IMAGE is set by ops-kit/deploy/update.sh (update and rollback by
+    # image id); by hand, leave it unset and choose the channel with PM2GO_IMAGE_TAG.
+    image: ${PM2GO_IMAGE:-ghcr.io/rpsoftech/pm2go-hub:${PM2GO_IMAGE_TAG:-production}}
     pull_policy: always
     container_name: pm2go-hub
     restart: unless-stopped
@@ -32,7 +37,7 @@ services:
 
   caddy:
     profiles: [caddy]
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     container_name: pm2go-caddy
     restart: unless-stopped
     environment:

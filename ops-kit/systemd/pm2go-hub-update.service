@@ -1,0 +1,14 @@
+[Unit]
+Description=Update the pm2go hub container to the newest image of its channel
+Documentation=https://github.com/rpsoftech/GolangServers/blob/main/ops-kit/README.md
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Settings (image tag, health URL, backup) come from the .env next to the
+# compose file; see ops-kit/README.md. @DEPLOY_DIR@ is replaced by install.sh.
+ExecStart=@DEPLOY_DIR@/update.sh --channel staging
+Nice=10
+TimeoutStartSec=15min

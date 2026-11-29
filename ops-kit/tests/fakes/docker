@@ -1,0 +1,68 @@
+#!/bin/sh
+# Fake docker for the ops-kit tests. Logs every call to $FAKE_LOG; behaviour
+# comes from files in $FAKE_DIR (see tests/lib.sh).
+printf 'docker %s\n' "$*" >>"$FAKE_LOG"
+f() { [ -f "$FAKE_DIR/$1" ]; }
+case $1 in
+compose)
+	shift
+	while [ $# -gt 0 ]; do
+		case $1 in --project-directory | -f | -p) shift 2 ;; *) break ;; esac
+	done
+	sub=$1
+	shift
+	case $sub in
+	ps) cat "$FAKE_DIR/container_id" 2>/dev/null; exit 0 ;;
+	pull)
+		if f pull_fail; then echo "pull access denied" >&2; exit 1; fi
+		exit 0
+		;;
+	up)
+		printf '  env image=%s\n' "${PM2GO_IMAGE:-}" >>"$FAKE_LOG"
+		case ${PM2GO_IMAGE:-} in
+		sha256:*)
+			if f up_fail_rollback; then exit 1; fi
+			printf '%s\n' "$PM2GO_IMAGE" >"$FAKE_DIR/running_image"
+			echo c1 >"$FAKE_DIR/container_id"
+			exit 0
+			;;
+		esac
+		if f up_fail; then exit 1; fi
+		cp "$FAKE_DIR/pulled_id" "$FAKE_DIR/running_image"
+		echo c1 >"$FAKE_DIR/container_id"
+		exit 0
+		;;
+	stop) if f stop_fail; then exit 1; fi; exit 0 ;;
+	start) exit 0 ;;
+	exec) if f backup_cmd_fail; then exit 1; fi; exit 0 ;;
+	*) exit 0 ;;
+	esac
+	;;
+inspect)
+	case $* in
+	*Mounts*) cat "$FAKE_DIR/volume" 2>/dev/null; exit 0 ;;
+	*) cat "$FAKE_DIR/running_image" 2>/dev/null; exit 0 ;;
+	esac
+	;;
+image)
+	cat "$FAKE_DIR/pulled_id"
+	exit 0
+	;;
+ps)
+	cat "$FAKE_DIR/docker_ps" 2>/dev/null
+	if f docker_down; then exit 1; fi
+	exit 0
+	;;
+run)
+	if f backup_fail; then echo "tar: error" >&2; exit 1; fi
+	dir=
+	prev=
+	for a in "$@"; do
+		case $a in *:/backup) dir=${a%:/backup} ;; esac
+		case $prev in czf) : >"$dir/${a#/backup/}" ;; esac
+		prev=$a
+	done
+	exit 0
+	;;
+esac
+exit 0

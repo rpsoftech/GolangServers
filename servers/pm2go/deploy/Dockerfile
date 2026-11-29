@@ -1,6 +1,8 @@
 # pm2go hub (web dashboard + API). Build from the repository root:
 #   docker build -f servers/pm2go/deploy/Dockerfile -t pm2go-hub .
-FROM golang:1.26-alpine AS build
+# Base images are pinned by digest; Dependabot (docker ecosystem) refreshes them
+# by pull request. The tag stays for readability, the digest is what is used.
+FROM golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -11,7 +13,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${VERSION}" \
     -o /out/pm2go ./servers/pm2go
 
-FROM alpine:3.21
+FROM alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
 RUN apk add --no-cache ca-certificates tzdata wget \
  && addgroup -S pm2go && adduser -S -G pm2go -h /data pm2go \
  && mkdir -p /data && chown pm2go:pm2go /data

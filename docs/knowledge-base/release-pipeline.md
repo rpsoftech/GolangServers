@@ -36,7 +36,7 @@ Why: an `actions/cache` entry is saved only when its exact key does not exist ye
 
 ## pm2go hub image
 
-The pm2go hub Docker image follows the same STAGING and PRODUCTION model through `.github/workflows/pm2go-image.yml`: a push to `main` that touches `servers/pm2go` publishes `ghcr.io/<owner>/pm2go-hub:staging`; production is a manual promotion of a published staging image (workflow dispatch or tag `release/PRODUCTION/pm2go-hub/<version>`). Details: `pm2go-deploy.md`, section "Image channels".
+The pm2go hub Docker image follows the same STAGING and PRODUCTION model through `.github/workflows/pm2go-image.yml`: a push to `main` that touches `servers/pm2go` publishes `ghcr.io/<owner>/pm2go-hub:staging`; production is a manual promotion of a published staging image (workflow dispatch or tag `release/PRODUCTION/pm2go-hub/<version>`). The staging build is also tagged `:sha-<commit>` (full commit id, immutable); `:latest` is never published and the `ops-kit` workflow fails if a workflow file mentions it. Base images are pinned by digest. Details: `pm2go-deploy.md`, section "Image channels"; the update script, timer and watchdog that consume the tags: `pm2go-ops-kit.md`.
 
 ## Dependency PRs
 
