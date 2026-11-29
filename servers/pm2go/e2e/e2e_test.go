@@ -49,7 +49,7 @@ func startChild(t *testing.T, m *daemon.Manager, name, mode string, maxRestarts 
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg := common.AppConfig{Name: name, Script: exe, Cwd: t.TempDir(),
+	cfg := common.AppConfig{Name: name, Script: exe, Cwd: scratchDir(t),
 		Env: map[string]string{"E2E_CHILD": mode}, MaxRestarts: maxRestarts, RestartDelayMs: 50}
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func startChild(t *testing.T, m *daemon.Manager, name, mode string, maxRestarts 
 
 func TestHubAgentDaemonEndToEnd(t *testing.T) {
 	// Agent state (link.json, child logs) lives in a private PMGO_HOME.
-	t.Setenv("PMGO_HOME", t.TempDir())
+	t.Setenv("PMGO_HOME", scratchDir(t))
 
 	tg := newFakeTelegram(t)
 	h := newTestHub(t, tg)
@@ -66,7 +66,7 @@ func TestHubAgentDaemonEndToEnd(t *testing.T) {
 
 	// Real daemon manager with real children, and the real agent.
 	m := daemon.NewManager()
-	t.Cleanup(m.StopAll)
+	t.Cleanup(func() { m.StopAll(); _, _ = m.Delete("all") }) // delete closes the log files
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	go m.RunMonitor(ctx, 200*time.Millisecond)

@@ -230,3 +230,24 @@ func (c *client) login(password string) {
 	c.t.Helper()
 	c.mustDo("POST", "/api/login", map[string]string{"username": "admin", "password": password})
 }
+
+// scratchDir is t.TempDir without the failure on Windows, where a log file that
+// the daemon still holds open (an errored process keeps its log handles until
+// it is deleted) makes the removal fail after the test body has passed.
+// Removal is retried briefly and then ignored.
+func scratchDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp("", "pm2go-e2e-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		for i := 0; i < 20; i++ {
+			if os.RemoveAll(dir) == nil {
+				return
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+	})
+	return dir
+}
