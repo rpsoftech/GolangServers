@@ -14,7 +14,7 @@ async function pageOverview() {
         return h('div', { class: 'card click', on: { click: () => location.hash = '#/server/' + encodeURIComponent(s.name) } },
           h('div', { class: 'row spread' }, h('div', { class: 'row' }, h('span', { class: 'dot ' + (s.online ? 'on' : 'off') }), h('b', {}, s.name)),
             s.alert_level ? badge(s.alert_level) : null),
-          h('div', { class: 'sub', style: 'margin:2px 0 10px' }, s.online ? s.hostname : 'offline, last seen ' + ago(s.last_seen)),
+          h('div', { class: 'sub', style: 'margin:2px 0 10px' }, s.online ? s.hostname : 'offline, last seen ' + ago(s.last_seen), versionChip(s)),
           sy && s.online ? [
             h('div', { class: 'row spread' }, h('span', {}, 'CPU'), h('span', {}, sy.cpu.toFixed(0) + '%')), meter(sy.cpu),
             h('div', { class: 'row spread' }, h('span', {}, 'Memory'), h('span', {}, `${sy.mem_percent.toFixed(0)}% of ${fmtBytes(sy.mem_total)}`)), meter(sy.mem_percent),

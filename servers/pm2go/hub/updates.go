@@ -2,7 +2,9 @@ package hub
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
+	"net/http"
 	"os"
 	"regexp"
 	"strconv"
@@ -59,6 +61,14 @@ func (h *updateHub) clock() time.Time {
 // request.
 func defaultFetch(ctx context.Context, channel, osName, arch string) (int, error) {
 	cfg := updater.Config{Component: updater.PM2GoProjectName, Env: channel, RequireHTTPS: true, KVBaseURL: os.Getenv("PMGO_UPDATE_KV_URL")}
+	if ca := os.Getenv("PMGO_UPDATE_CA_FILE"); ca != "" { // private mirror, like ca_file in a host's update.json
+		pool, err := common.CAPool(ca)
+		if err != nil {
+			return 0, err
+		}
+		cfg.HTTPClient = &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment,
+			TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}}
+	}
 	rel, _, err := updater.LatestFor(ctx, cfg, osName, arch, 0)
 	if err != nil {
 		return 0, err
