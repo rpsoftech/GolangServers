@@ -1,0 +1,16 @@
+[Unit]
+Description=pm2go daemon (user)
+
+[Service]
+Type=simple
+WorkingDirectory=/home/alice
+Environment=PMGO_HOME=/home/alice/.pm2go
+ExecStart=/home/alice/.local/bin/pm2go daemon --resurrect
+Restart=always
+RestartSec=3
+KillMode=process
+TimeoutStopSec=30
+LimitNOFILE=65536
+
+[Install]
+WantedBy=default.target

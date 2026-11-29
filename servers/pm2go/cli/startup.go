@@ -22,6 +22,9 @@ func unitName(kind string) string { return "pm2go-" + kind + ".service" }
 // cmdStartup installs (install=true) or removes a systemd unit. kind is
 // "daemon" (default) or "hub".
 func cmdStartup(args []string, install bool) error {
+	if opts, rest, ok := parseUserFlags(args, install); ok {
+		return cmdStartupUser(opts, rest, install)
+	}
 	kind := "daemon"
 	var extra []string
 	if len(args) > 0 {
@@ -67,6 +70,15 @@ func cmdStartup(args []string, install bool) error {
 }
 
 func renderUnit(kind, exe, username, home string, extra []string) string {
+	return renderUnitMode(kind, exe, username, home, extra, false)
+}
+
+// renderUnitMode renders a system unit, or a user unit when userMode is set
+// (see startup_user.go: no User= line, WantedBy=default.target).
+func renderUnitMode(kind, exe, username, home string, extra []string, userMode bool) string {
+	if userMode {
+		return renderUserUnit(kind, exe, home, extra)
+	}
 	args := "daemon --resurrect"
 	if kind == "hub" {
 		args = strings.TrimSpace("hub " + strings.Join(extra, " "))
