@@ -5,7 +5,9 @@ name: pm2go hub image
 # docs/knowledge-base/release-pipeline.md).
 #
 # Auto:    every push to main that touches servers/pm2go builds the image and
-#          publishes it as :staging and :staging-<run number>-<sha7>.
+#          publishes it as :staging, :staging-<run number> and :sha-<commit>
+#          (the full commit id, an immutable pin for rollbacks). :latest is
+#          never published (ops-kit/tests/check-no-latest.sh checks this).
 #          PRODUCTION is never automatic.
 # Manual:  Actions > pm2go hub image > Run workflow.
 #            env STAGING    builds the chosen ref and publishes the staging tags.
@@ -166,6 +168,7 @@ jobs:
           tags: |
             ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:staging
             ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:staging-${{ github.run_number }}
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

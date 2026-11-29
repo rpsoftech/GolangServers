@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fake systemctl: log only.
+printf 'systemctl %s\n' "$*" >>"$FAKE_LOG"
+[ -f "$FAKE_DIR/systemctl_fail" ] && exit 1
+exit 0

@@ -2,9 +2,9 @@
 
 How to publish the hub (web dashboard) behind Caddy and how to put the agent and daemon on Linux hosts. Design and behaviour are in `pm2go.md`; what is done and open is in `pm2go-status.md`.
 
-Files live in `servers/pm2go/deploy/`: `Dockerfile`, `docker-compose.yml` (pulls the published image), `docker-compose.build.yml` (override: build from the checkout), `Caddyfile.host`, `Caddyfile.container`, `.env.example`, `Dockerfile.dockerignore`.
+Files live in `servers/pm2go/deploy/`: `Dockerfile` (base images pinned by digest), `docker-compose.yml` (pulls the published image), `docker-compose.hardened.yml` (overlay: read-only filesystem and more, see "Hardening and operations kit"), `docker-compose.build.yml` (override: build from the checkout), `update.sh` (update with backup and rollback), `Caddyfile.host`, `Caddyfile.container`, `.env.example`, `Dockerfile.dockerignore`. The scripts, systemd units, watchdog and tests behind them are in the repository's `ops-kit/` (see `pm2go-ops-kit.md`).
 
-> The Docker and Caddy files were written on a laptop without Docker or Caddy and have not been run by hand. The `pm2go` GitHub workflow (`.github/workflows/pm2go.yml`) builds the image and smoke-tests `/healthz` and the health check on every pull request that touches pm2go, but a real deployment (Caddy, DNS, Telegram) is still unverified: do the verification steps at the end the first time (issue #106).
+> The Docker and Caddy files were written on a laptop without Docker or Caddy and have not been run by hand. The `pm2go` GitHub workflow (`.github/workflows/pm2go.yml`) builds the image and smoke-tests `/healthz` and the health check on every pull request that touches pm2go, and the `ops-kit` workflow starts the hardened hub and runs the shell tests of the update script and the watchdog, but a real deployment (Caddy, DNS, Telegram) is still unverified: do the verification steps at the end the first time (issue #106).
 
 ## Released artifacts
 
@@ -53,9 +53,9 @@ On the hub server, from a checkout of this repository:
 ```bash
 cd servers/pm2go/deploy
 cp .env.example .env        # set PM2GO_DOMAIN and PM2GO_IMAGE_TAG (production, staging or a version)
-docker compose pull && docker compose up -d     # published image from GHCR
+docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d --wait   # published image from GHCR, hardened (drop the second -f for a plain start)
 # or build from this checkout instead:
-# docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# docker compose -f docker-compose.yml -f docker-compose.hardened.yml -f docker-compose.build.yml up -d --build --wait
 docker compose logs hub     # first start prints the initial admin password (user `admin`, must be changed at first login) and a first agent key (`first-host`) ONCE
 ```
 
@@ -171,6 +171,7 @@ The hub image is published to GitHub Container Registry by `.github/workflows/pm
 | Image tag | What it is | How it gets there |
 |-----------|-----------|-------------------|
 | `ghcr.io/rpsoftech/pm2go-hub:staging` | newest build from `main` | automatic on every push to `main` that touches `servers/pm2go` (also `:staging-<run number>` for pinning) |
+| `ghcr.io/rpsoftech/pm2go-hub:sha-<commit>` | the staging build of exactly that commit (full 40 character id), an immutable pin for rollbacks and rehearsals | published together with `:staging` |
 | `ghcr.io/rpsoftech/pm2go-hub:production` | the version you promoted | manual only |
 | `ghcr.io/rpsoftech/pm2go-hub:<version>` (for example `1.4.0`) | a promoted production version, never overwritten | created together with `:production` |
 
@@ -178,21 +179,32 @@ Promote to production: **Actions, "pm2go hub image", Run workflow**, `env` PRODU
 
 One-time setup on GitHub: after the first publish, open the package `pm2go-hub` under the owner's Packages and set its visibility (a private package needs `docker login ghcr.io` on the server with a token that has `read:packages`) and give the repository write access to it so the workflow can push.
 
+`:latest` is never published; the `ops-kit` workflow fails if any workflow file mentions it (`ops-kit/tests/check-no-latest.sh`).
+
 Which channel to run: a test hub follows `staging`; the real hub follows `production` (the default) or a pinned `<version>`. Rolling back is `PM2GO_IMAGE_TAG=<older version>` and `docker compose up -d`.
 
 ## 6. Operate
 
 | Task | Command |
 |------|---------|
-| Update the hub | `docker compose pull && docker compose up -d` (data volume is kept); to move to another channel change `PM2GO_IMAGE_TAG`. To build from source: `git pull` and the build override. The hub does not update itself over the air (see "Updating the hub" below) |
+| Update the hub | `./update.sh` in `servers/pm2go/deploy` (pull, backup, restart the hub only, health check, rollback); to move to another channel change `PM2GO_IMAGE_TAG` or pass `--channel`. To build from source: `git pull` and the build override. The hub does not update itself over the air (see "Updating the hub" below) |
 | Logs | `docker compose logs -f hub` |
-| Back up | `docker run --rm -v pm2go_hub-data:/data -v "$PWD":/backup alpine tar czf /backup/pm2go-hub.tgz -C /data .` (volume name is `<compose project>_hub-data`) |
+| Back up | `./update.sh` does it before every version change; by hand: `docker run --rm -v pm2go_hub-data:/data -v "$PWD":/backup alpine tar czf /backup/pm2go-hub.tgz -C /data .` (volume name is `<compose project>_hub-data`) |
 | Restore | stop the hub, extract the archive back into the volume, start the hub |
 | Change retention | edit `retention_days` in `config.json`, restart (default 7 days) |
 
 ### Updating the hub
 
-Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deployment is updated by replacing the image: `docker compose pull && docker compose up -d`. The data volume keeps the database, and schema migrations run when the new version starts (a hub binary never opens a database that is newer than it knows). The dashboard shows the hub version on the Updates page. Update the hub before the hosts when a release changes the agent protocol; the protocol only gains optional fields, so older agents keep working against a newer hub.
+Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deployment is updated by replacing the image, with `servers/pm2go/deploy/update.sh` (it does what `docker compose pull && docker compose up -d` does, plus lock, backup, health check and rollback). The data volume keeps the database, and schema migrations run when the new version starts (a hub binary never opens a database that is newer than it knows). The dashboard shows the hub version on the Updates page. Update the hub before the hosts when a release changes the agent protocol; the protocol only gains optional fields, so older agents keep working against a newer hub.
+
+## Hardening and operations kit
+
+The overlay `docker-compose.hardened.yml` runs the hub with a read-only root filesystem (only the `hub-data` volume at `/data` and a 16 MB tmpfs on `/tmp` are writable), all Linux capabilities dropped, `no-new-privileges`, the non-root image user `pm2go`, `pids_limit` 256, 512 MB memory, json-file log rotation (5 files of 10 MB) and a health check that settles in seconds so `up --wait` returns quickly. The hub writes only below `PMGO_HUB_HOME=/data` (config, SQLite database with its `-wal` and `-shm` files, `acme/`, `profiles/`, `backups/`); the Go binary needs nothing else. A bind mount instead of the named volume must be owned by the `pm2go` user (uid and gid of the image user). Only `127.0.0.1:8080` is published. CI starts the hub with the overlay and checks all of this (`ops-kit/tests/smoke-hardened.sh`, workflow `ops-kit`).
+
+- **Update script** `update.sh`: lock, pull, exit quietly when the image id did not change, backup before a version change (volume snapshot until the hub has `pm2go hub backup`; set `OPSKIT_BACKUP_COMMAND="exec -T hub pm2go hub backup"` in `.env` then), restart the `hub` service only, wait for the health check, probe `/healthz`, roll back to the previous image on failure. `--dry-run`, `--force`, `--channel`. Details and variables: `pm2go-ops-kit.md`.
+- **Staging timer**: `sudo ops-kit/systemd/install.sh --deploy-dir <path to servers/pm2go/deploy> update` checks every 5 minutes (staging hosts only).
+- **Host watchdog**: `ops-kit/watchdog/watchdog.sh` from a timer (`install.sh watchdog`) reports disk, memory, stopped or unhealthy containers and a failing local `/healthz` to Telegram or a JSON webhook.
+- **Images**: base images in the Dockerfile and the compose file are pinned by digest. A Dependabot docker entry for `/servers/pm2go/deploy` refreshes them by pull request (the entry lives in `.github/dependabot.yml`, owned by the CI hygiene issue #144).
 
 ## Security notes
 

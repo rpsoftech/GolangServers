@@ -1,0 +1,5 @@
+# local deployment state, never commit
+.env
+.opskit-update.lock
+.opskit-update.lock.d/
+backups/

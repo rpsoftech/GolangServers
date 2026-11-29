@@ -1,0 +1,33 @@
+# Hardening overlay for the hub. Use it on every real deployment:
+#   docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d --wait
+#
+# - read-only root filesystem; the only writable places are the data volume
+#   (/data: config.json, the SQLite database with its -wal and -shm files,
+#   acme/, profiles/, backups/) and a small tmpfs on /tmp
+# - no Linux capabilities, no privilege gain, non-root user (the image user)
+# - process, memory and log limits
+# - a health check that turns healthy quickly, so `up --wait` returns fast
+# The hub listens on 127.0.0.1:8080 only (docker-compose.yml).
+services:
+  hub:
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    user: pm2go:pm2go
+    pids_limit: 256
+    mem_limit: 512m
+    memswap_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
