@@ -59,8 +59,8 @@ Every open item below is tracked as a GitHub issue (#89 to #106). The issue boar
 
 ### Features not built yet
 - [x] Go SDK for custom metrics, actions and error reports, with a daemon socket for apps (#103, merged)
-- [ ] transaction tracing (HTTP request traces) (#104)
-- [ ] CPU and heap profiling from the dashboard (pprof) (#105)
+- [x] transaction tracing: SDK middleware, route statistics, traces, waterfall, latency and error-rate alerts (#104, merged)
+- [x] remote CPU, heap, goroutine, mutex and block profiling with flamegraph and download (#105, merged)
 - [x] deployment tracking: git revision per process, deployments list, chart markers, `deployment` alert rule (#96, merged)
 - [x] `pm2go deploy` over ssh and git (#97, merged; real ssh checked by hand against a throwaway local sshd)
 - [x] daemon restart keeps managed processes running, new daemon adopts them (#99, merged; Linux CI green after fixing two adoption races)
