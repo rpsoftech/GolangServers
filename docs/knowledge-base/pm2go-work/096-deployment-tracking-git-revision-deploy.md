@@ -1,8 +1,8 @@
 # #96: Deployment tracking (git revision, deploy markers)
 
-Status: in review
+Status: done
 Branch: feat/deployment-tracking
-PR: (set when opened)
+PR: https://github.com/rpsoftech/GolangServers/pull/118
 Issue: https://github.com/rpsoftech/GolangServers/issues/96
 Size: M | Lane: daemon+hub | Needs first: #89, #90
 Hot files: `common/types.go`, `hub/registry.go`, UI charts
@@ -28,6 +28,7 @@ Progress, what was verified, what was not, gotchas. Newest at the bottom.
 
 - 2026-11-29: implemented daemon collection, hub detection, API, alert rule, UI (chips, marks, lists). Verified: unit tests (temp git repos, fake snapshots, role matrix, fake-clock alert), manual run in the browser with a real hub, daemon and agent: two commits plus restarts gave two deployments, chips, 10 markers (2 on each of 5 host charts) and the lists; remote credentials were stripped.
 - Docs: `docs/knowledge-base/pm2go-deployments.md`.
+- CI: fixed a pre-existing race in `cli` `TestEndToEnd` (asserted `online` right after `start`, which returns while launching); it now polls up to 30 s. Both workflows green on the PR.
 
 
 ## Handoff
