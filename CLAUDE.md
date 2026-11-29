@@ -21,3 +21,4 @@ Go monorepo (module `github.com/rpsoftech/golang-servers`).
 
 - `docs/knowledge-base/` holds reference notes per component (design decisions, lessons, release process). Start at `docs/knowledge-base/README.md`, which lists the files and the repo-wide conventions. Read the matching file before changing that component and update it with the change.
 - `docs/knowledge-base/graph/` holds a generated code graph and knowledge graph for `servers/pm2go` (start with `GRAPH.md`). Read it before exploring that component; regenerate with `go run docs/knowledge-base/graph/gen.go`.
+- Documentation rule: every rule, decision or lesson goes into `docs/knowledge-base/` in the same change (see `orchestration-playbook.md`). CI must run only what a change needs (change detector, `ci-ok`).
