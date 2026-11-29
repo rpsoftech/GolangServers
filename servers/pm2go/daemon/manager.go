@@ -37,6 +37,9 @@ type Manager struct {
 	onAppErr func(common.AppError) // error reports from the SDK
 	traces   traceHooks            // trace and route statistics reports from the SDK (sdktrace.go)
 
+	probes    chan struct{} // limits running health probes, see health.go
+	probeOnce sync.Once
+
 	sampler *Sampler
 	sysMu   sync.Mutex
 	sys     SystemSample
@@ -126,7 +129,7 @@ func validate(cfg *common.AppConfig) error {
 			return fmt.Errorf("cron_restart: %w", err)
 		}
 	}
-	return nil
+	return validateHealthAndOrder(cfg)
 }
 
 func (m *Manager) addProc(cfg common.AppConfig, instance int, env []string) *Proc {
@@ -142,6 +145,9 @@ func (m *Manager) addProc(cfg common.AppConfig, instance int, env []string) *Pro
 func (m *Manager) Start(sp common.StartParams) ([]common.ProcessInfo, error) {
 	cfg := sp.Config
 	if err := validate(&cfg); err != nil {
+		return nil, err
+	}
+	if err := m.checkDependencyCycle(cfg); err != nil {
 		return nil, err
 	}
 	env := sp.CLIEnv
@@ -241,6 +247,9 @@ func (m *Manager) Restart(target string) ([]common.ProcessInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	if levels := m.orderLevels(ps); len(levels) > 1 {
+		return m.restartOrdered(ps, levels), nil
+	}
 	parallel(ps, func(p *Proc) {
 		p.Stop()
 		p.mu.Lock()
@@ -265,25 +274,29 @@ func (m *Manager) Reload(target string) ([]common.ProcessInfo, error) {
 	for _, p := range ps {
 		groups[p.name()] = append(groups[p.name()], p)
 	}
-	var wg sync.WaitGroup
 	var errMu sync.Mutex
 	var errs []error
-	for _, g := range groups {
-		sort.Slice(g, func(i, j int) bool { return g[i].instance < g[j].instance })
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for _, p := range g {
-				if err := reloadProc(p); err != nil {
-					errMu.Lock()
-					errs = append(errs, fmt.Errorf("%s[%d]: %w", p.name(), p.instance, err))
-					errMu.Unlock()
-					return // keep the remaining instances on the old code
+	// Apps reload in start order: a level (apps with the same depth in
+	// depends_on) runs in parallel, the next level after it; see order.go.
+	for _, level := range m.reloadLevels(groups) {
+		var wg sync.WaitGroup
+		for _, g := range level {
+			sort.Slice(g, func(i, j int) bool { return g[i].instance < g[j].instance })
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for _, p := range g {
+					if err := reloadProc(p); err != nil {
+						errMu.Lock()
+						errs = append(errs, fmt.Errorf("%s[%d]: %w", p.name(), p.instance, err))
+						errMu.Unlock()
+						return // keep the remaining instances on the old code
+					}
 				}
-			}
-		}()
+			}()
+		}
+		wg.Wait()
 	}
-	wg.Wait()
 	return m.infos(ps), errors.Join(errs...)
 }
 
@@ -531,6 +544,11 @@ func (m *Manager) Resurrect() ([]common.ProcessInfo, error) {
 		return nil, fmt.Errorf("parse dump: %w", err)
 	}
 	var out []common.ProcessInfo
+	if ordered, err := common.StartOrder(cfgs); err == nil { // dependencies first; a bad dump keeps the file order
+		cfgs = ordered
+	} else {
+		fmt.Fprintln(os.Stderr, "pm2go: resurrect:", err)
+	}
 	for _, c := range cfgs {
 		m.mu.Lock()
 		exists := len(m.byName(c.Name)) > 0

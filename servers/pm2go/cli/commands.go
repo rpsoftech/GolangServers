@@ -267,7 +267,7 @@ func resolveStartTargets(o *startOpts, target string, scriptArgs []string) ([]co
 	if len(cfgs) == 0 {
 		return nil, errors.New("no app matches --only")
 	}
-	return cfgs, nil
+	return common.StartOrder(cfgs) // dependencies first (depends_on); a cycle is an error
 }
 
 // buildStartConfig builds the config of one command from the start flags.
