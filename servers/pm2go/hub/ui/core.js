@@ -91,9 +91,11 @@ function matchPage(parts) {
   }
   return null;
 }
+// hashQuery() reads the ?a=b part of the hash (#/logs?server=x), which the router ignores.
+const hashQuery = () => new URLSearchParams((location.hash.split('?')[1]) || '');
 async function route() {
   clearPage();
-  const parts = (location.hash || '#/').slice(2).split('/').map(decodeURIComponent);
+  const parts = (location.hash || '#/').split('?')[0].slice(2).split('/').map(decodeURIComponent);
   try {
     ME = await api('/api/me');
     if (ME.must_change_password) return showPasswordChange();
