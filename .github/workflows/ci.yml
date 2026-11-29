@@ -26,6 +26,7 @@ jobs:
       utility: ${{ steps.c.outputs.utility }}
       servers_other: ${{ steps.c.outputs.servers_other }}
       workflows: ${{ steps.c.outputs.workflows }}
+      repo_wide: ${{ steps.c.outputs.repo_wide }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,7 +37,7 @@ jobs:
   repo:
     name: repo (vet and test ./...)
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.repo_wide == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -156,7 +157,7 @@ jobs:
   govulncheck:
     name: govulncheck
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.repo_wide == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

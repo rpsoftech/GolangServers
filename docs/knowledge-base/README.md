@@ -17,6 +17,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2-go-feature-analysis.md](pm2-go-feature-analysis.md) | PM2 and PM2 Plus feature research behind pm2go |
 | [engineering-practices.md](engineering-practices.md) | engineering practices checklist with status per practice, what is planned, what is reference for other projects |
 | [ci-hygiene.md](ci-hygiene.md) | change detector, `ci-ok` aggregate check, govulncheck, actionlint, shellcheck, compose validation, Dependabot, PR template |
+| [orchestration-playbook.md](orchestration-playbook.md) | how parallel sessions are coordinated: roles, branch and PR flow, conflict rules, worker prompt checklist, CI cost rules, documentation rule |
 | [lessons.md](lessons.md) | dated notes about surprises (what happened, why, what to do) |
 | [graph/GRAPH.md](graph/GRAPH.md) | generated code graph and knowledge graph for pm2go (JSON for agents) |
 
