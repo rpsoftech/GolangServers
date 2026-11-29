@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -93,6 +94,12 @@ func TestLoadEnvFiles(t *testing.T) {
 	got, err = loadEnvFiles(dir, []string{"open.env"}, func(m string) { warns = append(warns, m) })
 	if err != nil || !reflect.DeepEqual(got, []string{"C=3"}) {
 		t.Fatalf("world-writable file still loads: %q %v", got, err)
+	}
+	if runtime.GOOS == "windows" { // no unix permission bits: no warning is expected
+		if len(warns) != 0 {
+			t.Fatalf("unexpected warnings on windows: %v", warns)
+		}
+		return
 	}
 	if len(warns) != 1 || !strings.Contains(warns[0], "world-writable") {
 		t.Fatalf("warnings = %v, want one world-writable warning", warns)
