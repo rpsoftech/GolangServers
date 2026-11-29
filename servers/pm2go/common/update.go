@@ -199,4 +199,9 @@ const (
 // Agent to hub message and hub to agent actions.
 const (
 	MsgUpdateStatus = "update_status" // agent -> hub
+
+	ActionUpdateCheck    = "update_check"    // hub -> agent
+	ActionUpdateApply    = "update_apply"    // version, channel, force
+	ActionUpdateRollback = "update_rollback" //
+	ActionUpdatePolicy   = "update_policy"   // policy
 )

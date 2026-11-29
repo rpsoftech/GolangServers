@@ -163,3 +163,9 @@ func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+// PublicKeyB64 is the trusted test key, for building a binary that trusts it
+// (-ldflags "-X github.com/rpsoftech/golang-servers/utility/updater.releasePublicKeyB64=...").
+func (s *Server) PublicKeyB64() string {
+	return base64.StdEncoding.EncodeToString(s.priv.Public().(ed25519.PublicKey))
+}

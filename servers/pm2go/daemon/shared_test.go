@@ -56,6 +56,9 @@ func TestMain(m *testing.M) {
 	if appPath != "" {
 		_ = os.RemoveAll(filepath.Dir(appPath))
 	}
+	if otaBuildDir != "" {
+		_ = os.RemoveAll(otaBuildDir)
+	}
 	os.Exit(code)
 }
 

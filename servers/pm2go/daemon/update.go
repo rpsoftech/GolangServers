@@ -149,6 +149,19 @@ func executablePath() string {
 	return p
 }
 
+// otaOverride lets a test build (-ldflags "-X ...daemon.otaOverride=1") run the
+// update path on a development laptop. Release builds never set it.
+var otaOverride string
+
+// otaSupported is false where the restart and adoption machinery does not
+// exist (everything but Linux). Tests set it to run on a laptop.
+var otaSupported = runtime.GOOS == "linux" || otaOverride != ""
+
+// ExecInstalled starts the binary at the install path in place of this
+// process (or returns when a supervisor will do it). Used after Recover
+// asked for a restart.
+func (u *Updater) ExecInstalled() error { return execSelf(u.d.ExePath) }
+
 func (u *Updater) running() int { return updater.ParseVersion(u.d.Version) }
 
 func (u *Updater) published() bool { return u.d.BuildEnv != "" }
@@ -422,7 +435,7 @@ func (u *Updater) precheck(p common.UpdateParams, cfg common.UpdateConfig) (chan
 	if p.Version < 0 {
 		return "", errors.New("version must be a positive number")
 	}
-	if runtime.GOOS != "linux" {
+	if !otaSupported {
 		return "", fmt.Errorf("over-the-air updates are supported on Linux only (this is %s)", runtime.GOOS)
 	}
 	channel = p.Channel
@@ -631,7 +644,7 @@ func (u *Updater) Rollback(ctx context.Context, remote bool) error {
 		return errors.New("another update operation is running")
 	}
 	defer u.opMu.Unlock()
-	if runtime.GOOS != "linux" {
+	if !otaSupported {
 		return fmt.Errorf("over-the-air updates are supported on Linux only (this is %s)", runtime.GOOS)
 	}
 	if err := u.d.CheckUnit(); err != nil {
