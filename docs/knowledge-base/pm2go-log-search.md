@@ -32,7 +32,7 @@ Defaults: 3 days and 512 MB (`log_retention_days`, `log_max_mb` in `config.json`
 - deletes lines older than the retention period, 5000 rows per statement;
 - when the data is above the size limit it merges the text index (dead entries of deleted rows only leave the file after a merge), deletes the oldest rows down to 90% of the limit, merges again, runs `incremental_vacuum` (`auto_vacuum=INCREMENTAL` is set when the file is created) and truncates the WAL (`journal_size_limit` 4 MB).
 
-The file can grow past the limit by what is ingested between two prune runs (at most 500 lines/s per process for one minute, a few MB per busy process) plus the WAL (a few MB). The soak test writes about 15 times the limit and checks the file stays below 1.5 times the limit after a prune and below 4 times at any point. A hub that already has a `logs.db` from a version without `auto_vacuum` keeps working but only shrinks the file by deleting it.
+The file can grow past the limit by what is ingested between two prune runs (at most 500 lines/s per process for one minute, a few MB per busy process) plus the WAL (a few MB). The soak test writes 8 to 12 times the limit (less under the race detector, where the SQLite build is about 20 times slower) and checks the database file stays below 1.5 times the limit after a prune and file plus WAL below 4 times at any point. A hub that already has a `logs.db` from a version without `auto_vacuum` keeps working but only shrinks the file by deleting it.
 
 ## HTTP API
 

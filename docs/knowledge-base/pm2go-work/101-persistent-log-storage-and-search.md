@@ -27,6 +27,7 @@ Format: `- <date>: <decision>. Why: <reason>.`
 ## Log
 
 - 2026-11-29: implemented store, writer, search, retention, API, ring preload, Logs page. Verified in a browser (pickers, range, text/phrase search with highlight, `%` and `<b>` text, errors only, load older on scroll, follow live without duplicates, context panel, hub restart keeps lines and refills the ring, admin buttons shown). Tests: store (filters, pagination of 2500 lines in 7 pages, injection strings, context, fingerprint, truncation, stalled writer with counted drops, 5k lines/s for 3 s, per-process rate limit with fake clock, age and size retention soak, delete, restart and ring preload), HTTP (search, context, stats, role split, retention and delete with audit, 503 without store) and the role matrix.
+- Race detector: the SQLite build is about 20 times slower, so the 5k lines/s and soak tests shrink under `-race` (`race_on_test.go`); the whole hub package takes about 50 s with `-race`.
 - Not verified: soak with the real one-minute pruner tick (tests call `Prune` directly); Windows and macOS runtime (vet only).
 
 ## Handoff
