@@ -161,9 +161,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Latest 1.26 patch release, not the go.mod floor (1.26.0): the floor has many
+      # known standard library vulnerabilities that later patches fixed, and this job
+      # should report what the code itself needs. Raising the floor is a go.mod change.
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version: "1.26"
           cache: true
 
       - name: Install dependencies
@@ -171,9 +174,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
 
+      # Pinned version and the allow-list live in ops-kit/ci/.
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
-
+        run: bash ops-kit/ci/govulncheck.sh
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest

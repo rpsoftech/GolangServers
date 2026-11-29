@@ -45,7 +45,7 @@ while IFS= read -r f; do
     .github/workflows/* | .github/actions/*) everything=true; workflows=true ;;
   esac
   case "$f" in
-    docs/* | *.md | LICENSE | .github/pull_request_template.md | .github/ISSUE_TEMPLATE/*) ;;
+    docs/* | *.md | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
     *) docs_only=false ;;
   esac
   case "$f" in

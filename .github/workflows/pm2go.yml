@@ -156,7 +156,7 @@ jobs:
           set -euo pipefail
           docker run -d --name hub -p 127.0.0.1:18080:8080 pm2go-hub:smoke
           ok=0
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if [ "$(curl -s http://127.0.0.1:18080/healthz || true)" = "ok" ]; then ok=1; break; fi
             sleep 1
           done

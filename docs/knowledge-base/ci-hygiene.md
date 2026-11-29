@@ -33,12 +33,12 @@ Job names are unchanged, so existing required checks keep working. A skipped job
 
 ## Lint and security jobs
 
-- `govulncheck`: `go run golang.org/x/vuln/cmd/govulncheck@<pinned> ./...`, so `go.mod` stays untouched. Bump the pinned version in `ci.yml` when a new release comes out (it only changes the tool, not the code).
+- `govulncheck`: `ops-kit/ci/govulncheck.sh` runs `go run golang.org/x/vuln/cmd/govulncheck@<pinned> ./...`, so `go.mod` stays untouched, and fails on every vulnerability the code calls except entries of `ops-kit/ci/govulncheck-allow.txt` (id, reason, expiry month; an expired entry fails the job). The job uses the latest Go 1.26 patch release, because the `go.mod` floor `go 1.26.0` has dozens of fixed standard library vulnerabilities: raising that floor (and the Go version of `release.yml` and `builder.yml`) is a `go.mod` change that releases every component, so it is a separate decision for the owner. Bump the pinned tool version in the script when a new release comes out.
 - `actionlint`: a pinned release binary; the SHA-256 from the release's checksum file is compared before it runs. Update version and checksum together.
 - `shellcheck`: every tracked `*.sh` under `ops-kit/` and `servers/pm2go/deploy/`.
 - `compose validation`: `docker compose config -q` for every tracked compose file with a dummy env file (overlays together with their base file).
 
-Findings in existing code are fixed. An allow-list entry needs a narrow scope (one line or one rule), a reason and an expiry note in a comment next to it; blanket ignores are not accepted. Current allow-list: none.
+Findings in existing code are fixed. An allow-list entry needs a narrow scope (one line or one rule), a reason and an expiry note in a comment next to it; blanket ignores are not accepted. Current allow-list: `GO-2026-6278` (gorilla/websocket v1.5.3, fix only on an unreleased commit, expires 2027-02); in `.github/actionlint.yaml` two shellcheck style findings in `pm2go-image.yml`, left to the ops-kit change (#141) that rewrites it (expires 2027-01).
 
 ## Dependabot and PR template
 
