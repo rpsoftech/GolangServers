@@ -22,7 +22,7 @@ function backupSection() {
       hb.placeholder = s.heartbeat_set ? 'Heartbeat URL is set (type a new one to replace, - to remove)' : hb.placeholder;
       const good = d.last_good;
       box.replaceChildren(
-        d.stale ? h('div', { class: 'alert critical' }, badge('critical'), h('b', {}, 'No recent good backup'), h('span', { class: 'd' }, good ? 'The last good backup is ' + ago(good.finished_at) + '.' : 'No good backup exists yet.')) : null,
+        ...(d.stale ? [h('div', { class: 'alert critical' }, badge('critical'), h('b', {}, 'No recent good backup'), h('span', { class: 'd' }, good ? 'The last good backup is ' + ago(good.finished_at) + '.' : 'No good backup exists yet.'))] : []),
         h('div', { class: 'sub' }, good ? 'Last good backup ' + ago(good.finished_at) + ', ' + backupBytes(good.bytes) + '.' : 'No good backup yet.',
           ' Archives contain secrets: store them private and encrypted.'),
         h('div', { class: 'row', style: 'margin:8px 0' }, h('button', { class: 'primary', on: { click: async (ev) => {
@@ -32,9 +32,9 @@ function backupSection() {
         } } }, 'Back up now')),
         h('div', { class: 'tablewrap' }, h('table', {}, h('thead', {}, h('tr', {}, ['When', 'Kind', 'Status', 'Size', 'Files', ''].map(x => h('th', {}, x)))),
           h('tbody', {}, d.runs.slice(0, 15).map(r => h('tr', {}, h('td', {}, new Date(r.started_at).toLocaleString()), h('td', {}, r.kind),
-            h('td', {}, badge(r.status, r.status === 'ok' ? 'ok' : r.status === 'running' ? 'info' : 'critical'), r.error ? h('div', { class: 'sub' }, r.error) : null),
+            h('td', {}, badge(r.status, r.status === 'ok' ? 'ok' : r.status === 'running' ? 'info' : 'critical'), ...(r.error ? [h('div', { class: 'sub' }, r.error)] : [])),
             h('td', {}, r.status === 'ok' ? backupBytes(r.bytes) : ''), h('td', {}, r.status === 'ok' ? String(r.files) : ''),
-            h('td', {}, r.status === 'ok' ? h('a', { href: '/api/backups/' + r.id + '/download', download: '' }, 'Download') : null)))))),
+            h('td', {}, r.status === 'ok' ? h('a', { href: '/api/backups/' + r.id + '/download', download: '' }, 'Download') : '')))))),
         h('h2', {}, 'Schedule'),
         h('div', { class: 'form' }, h('div', {}, h('label', {}, 'Schedule'), schedule), h('div', {}, h('label', {}, 'Keep every backup of the last hours'), keep),
           h('div', {}, h('label', {}, 'Warn after (backup_max_age)'), maxAge), h('div', {}, h('label', {}, 'Heartbeat URL'), hb)),
