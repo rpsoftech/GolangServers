@@ -20,6 +20,12 @@ outputs:
   workflows:
     description: Workflow files changed
     value: ${{ steps.detect.outputs.workflows }}
+  pm2go_runtime:
+    description: pm2go code that ships in the binary or image changed (or everything)
+    value: ${{ steps.detect.outputs.pm2go_runtime }}
+  repo_wide:
+    description: Something outside pm2go-only, docs, ops-kit and .github changed (or everything)
+    value: ${{ steps.detect.outputs.repo_wide }}
 runs:
   using: composite
   steps:
@@ -36,5 +42,5 @@ runs:
           bash ops-kit/ci/changes.sh "origin/$BASE_REF" "$HEAD_SHA" | tee -a "$GITHUB_OUTPUT"
         else
           # Not a pull request: run everything.
-          printf '%s\n' docs_only=false pm2go=true utility=true servers_other=true workflows=false | tee -a "$GITHUB_OUTPUT"
+          printf '%s\n' docs_only=false pm2go=true utility=true servers_other=true workflows=false pm2go_runtime=true repo_wide=true | tee -a "$GITHUB_OUTPUT"
         fi

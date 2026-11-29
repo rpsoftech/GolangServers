@@ -46,6 +46,9 @@ jobs:
       # pm2go imports shared packages (utility/updater and others), so a change
       # there also counts.
       relevant: ${{ steps.c.outputs.pm2go == 'true' || steps.c.outputs.utility == 'true' }}
+      # The Windows run and the hub image only matter when code that ships in the
+      # binary or image (or a shared package) changed, not for sdk/ or docs.
+      heavy: ${{ steps.c.outputs.pm2go_runtime == 'true' || steps.c.outputs.utility == 'true' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -113,7 +116,7 @@ jobs:
   windows:
     name: tests on windows
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: needs.changes.outputs.heavy == 'true'
     runs-on: windows-latest
     continue-on-error: true
     steps:
@@ -130,7 +133,8 @@ jobs:
   image:
     name: hub image (build and smoke test)
     runs-on: ubuntu-latest
-    needs: test
+    needs: [changes, test]
+    if: needs.changes.outputs.heavy == 'true'
     steps:
       - uses: actions/checkout@v5
 
