@@ -217,6 +217,8 @@ type inMsg struct {
 	Code    string          `json:"code"`
 	Message string          `json:"message"`
 	Fatal   bool            `json:"fatal"`
+	Kind    string          `json:"kind"`    // profile_call
+	Seconds int             `json:"seconds"` // profile_call
 }
 
 func envInt(k string) int {
@@ -342,6 +344,9 @@ func (c *client) readLoop(ctx context.Context, conn net.Conn) error {
 		case "action_call":
 			c.wg.Add(1)
 			go c.callAction(ctx, m)
+		case "profile_call":
+			c.wg.Add(1)
+			go c.profileCall(ctx, m)
 		case "notice":
 			if m.Fatal && m.Code == "forbidden" {
 				return errForbidden

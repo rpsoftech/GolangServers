@@ -26,6 +26,7 @@ type API struct {
 	engine    *Engine
 	notif     *Dispatcher
 	logdb     *LogStore // persistent log search, nil in tests that do not need it
+	profiles  *Profiles // remote profiling storage, nil in tests that do not need it
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -56,6 +57,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
 	a.tracingRoutes(mux, viewer)                                            // route statistics and traces (api_traces.go)
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
+	a.profileRoutes(mux, viewer, operator, admin)                           // remote profiling (api_profiles.go)
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
 	mux.HandleFunc("GET /api/logs/search", viewer(a.logSearch))
 	mux.HandleFunc("GET /api/logs/context", viewer(a.logContext))

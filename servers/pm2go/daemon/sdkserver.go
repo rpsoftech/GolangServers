@@ -51,7 +51,8 @@ type sdkServer struct {
 	path string
 	ln   net.Listener
 
-	actionWait time.Duration // how long an action call waits for the app
+	actionWait  time.Duration // how long an action call waits for the app
+	profileWait time.Duration // extra time a profile capture may take beyond its duration, 0 = default
 
 	mu       sync.Mutex
 	conns    map[*sdkConn]struct{}
@@ -73,6 +74,7 @@ func (m *Manager) ServeSDK(path string) error {
 	s := &sdkServer{m: m, path: path, ln: ln, actionWait: defaultActionWait,
 		conns: map[*sdkConn]struct{}{}, handlers: map[string]sdkHandler{}}
 	s.registerBuiltins()
+	s.registerProfile()
 	if !m.sdk.CompareAndSwap(nil, s) {
 		ln.Close()
 		return errors.New("sdk server already running")
@@ -171,6 +173,7 @@ type sdkConn struct {
 	seq     int
 	lim     map[string]*bucket
 	noticed map[string]time.Time
+	prof    *profileJob // profile capture in flight (sdkprofile.go)
 }
 
 type actionReply struct {

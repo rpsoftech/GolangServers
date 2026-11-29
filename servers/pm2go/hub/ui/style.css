@@ -78,3 +78,9 @@ header .who{color:var(--dim);padding:6px 10px;border-radius:6px}header .who.on,h
 .logctx .logs{position:relative}
 .chip{display:inline-flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:12px;white-space:nowrap}.chip b{color:var(--accent)}.chip .dirty,.dirty{color:var(--warn);font-size:11px}
 .mark-hit{cursor:help}
+/* profiling (page-profiling.js) */
+.fg{position:relative;overflow:hidden;background:#0a0d11;border:1px solid var(--line);border-radius:8px}
+.fg svg{display:block}.fg .fgn{cursor:pointer}.fg .fgn:hover rect{stroke:#fff;stroke-width:1}
+.fg text.fgt{fill:#111;font:11px var(--mono);pointer-events:none}
+.fg-tip{position:absolute;z-index:6;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 9px;max-width:420px;word-break:break-all;pointer-events:none;font-size:12px}
+tr.pointer{cursor:pointer}tr.pointer:hover{background:var(--panel2)}
