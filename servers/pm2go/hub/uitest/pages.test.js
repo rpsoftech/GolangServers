@@ -1,0 +1,83 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { ui } = require('./env.js');
+const logs = ui('page-logs.js');
+const req = ui('page-requests.js');
+const prof = ui('page-profiling.js');
+const custom = ui('page-custom.js');
+const dep = ui('deployments.js');
+
+test('logTerms splits words and quoted phrases, at most 8 terms', () => {
+  assert.deepEqual(logs.logTerms('foo bar'), ['foo', 'bar']);
+  assert.deepEqual(logs.logTerms('"hello world"  x'), ['hello world', 'x']);
+  assert.deepEqual(logs.logTerms('   '), []);
+  assert.deepEqual(logs.logTerms('a "b c'), ['a', 'b c'], 'an unterminated quote runs to the end');
+  assert.equal(logs.logTerms('1 2 3 4 5 6 7 8 9 10').length, 8);
+});
+
+test('highlight wraps terms case-insensitively and merges overlaps', () => {
+  assert.deepEqual(logs.highlight('plain', []), ['plain']);
+  const out = logs.highlight('Error: boom', ['error']);
+  assert.equal(out.length, 2);
+  assert.equal(out[0].tag, 'mark');
+  assert.equal(out[0].textContent, 'Error', 'the original case is kept');
+  assert.equal(out[1], ': boom');
+  const merged = logs.highlight('abcd', ['ab', 'bc']);
+  assert.equal(merged.length, 2);
+  assert.equal(merged[0].textContent, 'abc');
+  assert.equal(merged[1], 'd');
+  assert.deepEqual(logs.highlight('no hit', ['zzz']), ['no hit']);
+});
+
+test('the error filter matches whole words only', () => {
+  for (const s of ['ERROR failed', 'level=fatal msg=x', 'panic: nil pointer', 'Traceback (most recent call last)', 'no error here'])
+    assert.ok(logs.LOG_ERR_RE.test(s), s);
+  for (const s of ['errors: 0', 'terror', 'all fine'])
+    assert.ok(!logs.LOG_ERR_RE.test(s), s);
+  assert.equal(logs.LOG_RANGES['1h'], 3600000);
+  assert.equal(logs.LOG_RANGES.all, 0);
+});
+
+test('request formatters', () => {
+  assert.equal(req.fmtMs(1500), '1.50 s');
+  assert.equal(req.fmtMs(250), '250 ms');
+  assert.equal(req.fmtMs(2.5), '2.5 ms');
+  assert.equal(req.fmtMs(0.5), '500 µs');
+  assert.equal(req.fmtMsAxis(250), '250ms');
+  assert.equal(req.fmtPct(0), '0%');
+  assert.equal(req.fmtPct(0.0005), '<0.1%');
+  assert.equal(req.fmtPct(0.05), '5.0%');
+  assert.equal(req.fmtPct(0.5), '50%');
+});
+
+test('profile formatters and colours', () => {
+  assert.equal(prof.fmtProfValue(2.5e9, 'nanoseconds'), '2.50 s');
+  assert.equal(prof.fmtProfValue(1.5e6, 'nanoseconds'), '1.5 ms');
+  assert.equal(prof.fmtProfValue(2500, 'nanoseconds'), '2.5 µs');
+  assert.equal(prof.fmtProfValue(999, 'nanoseconds'), '999 ns');
+  assert.equal(prof.fmtProfValue(2048, 'bytes'), '2 KB');
+  assert.equal(prof.fmtProfValue(42, 'count'), '42');
+  assert.equal(prof.pctOf(1, 0), '0%');
+  assert.equal(prof.pctOf(50, 200), '25.0%');
+  assert.equal(prof.pctOf(1, 10000), '0.01%');
+  assert.equal(prof.frameColor('a'), 'hsl(17,82%,53%)');
+  assert.equal(prof.frameColor(''), 'hsl(10,65%,52%)');
+  assert.equal(prof.frameColor('main.handler'), prof.frameColor('main.handler'));
+  assert.match(prof.frameColor('runtime.gopark'), /^hsl\(\d+,\d+%,\d+%\)$/);
+});
+
+test('fmtCustom keeps three significant figures with k, M and G', () => {
+  const cases = [[0, '0'], [5, '5.00'], [-0.5, '-0.50'], [12.345, '12.3'], [1500, '1.5k'], [150000, '150k'],
+    [2.5e6, '2.5M'], [3e9, '3.0G'], [-2500, '-2.5k']];
+  for (const [v, want] of cases) assert.equal(custom.fmtCustom(v), want, `fmtCustom(${v})`);
+});
+
+test('deployment helpers', () => {
+  assert.equal(dep.shortRev('abcdef0123456'), 'abcdef0');
+  assert.equal(dep.shortRev(null), '');
+  assert.deepEqual(dep.deployMarks(null), []);
+  assert.deepEqual(dep.deployMarks([{ ts: 5, revision: 'abcdef0123', name: 'api', subject: 'fix', author: 'me' }]),
+    [{ t: 5, label: 'abcdef0 api: fix\ndt:5 · me' }]);
+  assert.deepEqual(dep.deployMarks([{ ts: 6, revision: 'abc', name: 'web' }]), [{ t: 6, label: 'abc web\ndt:6' }]);
+});

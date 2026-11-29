@@ -131,3 +131,4 @@ async function pageTrace(id) {
   pick(t.spans[0]);
 }
 registerPage('trace/:id', pageTrace);
+if (typeof module !== 'undefined' && module.exports) module.exports = { fmtMs, fmtMsAxis, fmtPct };

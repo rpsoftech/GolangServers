@@ -30,3 +30,4 @@ function deploymentsTable(list, { showName = true } = {}) {
       h('td', { class: 'mono' }, shortRev(d.revision), d.dirty ? h('span', { class: 'dirty' }, ' dirty') : null), h('td', {}, d.branch || ''), h('td', {}, d.subject || ''),
       h('td', {}, d.author || ''), h('td', { class: 'mono' }, shortRev(d.prev_revision))))));
 }
+if (typeof module !== 'undefined' && module.exports) module.exports = { shortRev, deployMarks };

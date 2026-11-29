@@ -2,7 +2,8 @@ name: pm2go
 
 # CI for servers/pm2go, Linux release binaries and the hub Docker image.
 #
-# PR / push to main touching pm2go: format, vet, race tests, Linux build, and
+# PR / push to main touching pm2go: format, vet, race tests, Linux build, dashboard JS
+#   unit tests, a non-blocking Windows test run, and
 #   a build of the hub image with a smoke test (image is not pushed).
 # Tag pm2go-v*: the same checks, then linux/amd64 and linux/arm64 binaries plus
 #   SHA256SUMS on a GitHub release (manual installs; hosts update themselves
@@ -77,6 +78,39 @@ jobs:
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go vet ./servers/pm2go/...
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet ./servers/pm2go/...
 
+  # Unit tests of the pure helpers in hub/ui/*.js (formatters, chart geometry, router, log
+  # filters) with Node's built-in runner: no npm install, no new dependencies.
+  js:
+    name: dashboard JS unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: node --test
+        run: node --test servers/pm2go/hub/uitest/*.test.js
+
+  # Windows is a development target. The suite runs here without -race (it needs cgo). Not
+  # blocking yet: continue-on-error until it has been green for a few runs, then remove the
+  # line (see docs/knowledge-base/pm2go-testing.md).
+  windows:
+    name: tests on windows
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test -count=1 -timeout 15m ./servers/pm2go/...
+
   image:
     name: hub image (build and smoke test)
     runs-on: ubuntu-latest
@@ -132,7 +166,7 @@ jobs:
     name: release binaries
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    needs: [test, image]
+    needs: [test, js, image]
     permissions:
       contents: write
     steps:
