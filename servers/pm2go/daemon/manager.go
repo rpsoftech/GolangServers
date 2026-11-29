@@ -33,6 +33,7 @@ type Manager struct {
 	onEv     func(common.Event)
 	onLog    func(common.LogLine)
 	onAppErr func(common.AppError) // error reports from the SDK
+	traces   traceHooks            // trace and route statistics reports from the SDK (sdktrace.go)
 
 	sampler *Sampler
 	sysMu   sync.Mutex

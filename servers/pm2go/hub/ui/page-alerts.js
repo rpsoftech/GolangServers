@@ -4,7 +4,8 @@ const RULE_TYPES = {
   system_cpu: ['Server CPU %', 'threshold'], system_memory: ['Server memory %', 'threshold'], system_disk: ['Server disk %', 'threshold'],
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
   proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
-  custom_metric: ['Custom metric (SDK)', 'custom']
+  custom_metric: ['Custom metric (SDK)', 'custom'],
+  route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route']
 };
 const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
 async function pageAlerts() {
@@ -51,6 +52,8 @@ function describeRule(r) {
     case 'log_errors': return `${r.count} log lines in ${fmtDur(r.window_s * 1000)}` + (r.pattern ? ` matching /${r.pattern}/` : '') + (r.stream ? ` (${r.stream})` : '');
     case 'deployment': return 'new git revision' + (r.window_s ? ` (alert stays ${fmtDur(r.window_s * 1000)})` : '');
     case 'custom_metric': return `${r.metric} ${r.comparison} ${r.threshold}${d}`;
+    case 'route_latency': return `${r.route && r.route !== '*' ? r.route : 'any route'}: p95 > ${r.threshold} ms over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
+    case 'route_error_rate': return `${r.route && r.route !== '*' ? r.route : 'any route'}: 5xx > ${r.threshold}% over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
     case 'proc_status': return 'process errored' + d;
     case 'server_offline': return 'no data' + (r.duration_s ? ' for ' + fmtDur(r.duration_s * 1000) : '');
   }
@@ -75,12 +78,13 @@ async function ruleForm(rule, done) {
     log: () => [inp('count', 'Matching lines', 'number'), inp('window_s', 'Window (seconds)', 'number'), inp('pattern', 'Regex (empty = error/fatal/panic/exception)'), h('div', {}, h('label', {}, 'Stream'), f.stream)],
     window: () => [inp('window_s', 'Stay active for (seconds, empty = 60)', 'number')],
     dur: () => [inp('duration_s', 'Must hold for (seconds)', 'number')],
+    route: () => [inp('route', 'Route (as shown on the process page, empty = every route)'), inp('threshold', 'Threshold (ms for p95, percent for error rate)', 'number'), inp('window_s', 'Window (seconds, empty = 300)', 'number'), inp('count', 'Fewest requests in the window (empty = 10)', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
     custom: () => [inp('metric', 'Metric name (as reported by the SDK, e.g. queue_len or latency.p95)'), h('div', {}, h('label', {}, 'Alert when the value is'), f.cmp), inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
   };
   const dyn = h('div', { class: 'form full', style: 'grid-column:1/-1' });
   function sync() {
     const kind = RULE_TYPES[f.type.value][1];
-    dyn.replaceChildren(...(kind === 'threshold' ? groups.threshold() : kind === 'count' ? groups.count() : kind === 'log' ? groups.log() : kind === 'window' ? groups.window() : kind === 'custom' ? groups.custom() : groups.dur()));
+    dyn.replaceChildren(...(kind === 'threshold' ? groups.threshold() : kind === 'count' ? groups.count() : kind === 'log' ? groups.log() : kind === 'window' ? groups.window() : kind === 'custom' ? groups.custom() : kind === 'route' ? groups.route() : groups.dur()));
   }
   const modal = h('div', { class: 'modal', on: { click: e => { if (e.target === modal) modal.remove(); } } }, h('div', { class: 'card' },
     h('h1', {}, rule ? 'Edit rule' : 'New rule'),
@@ -92,11 +96,11 @@ async function ruleForm(rule, done) {
         destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
-      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], '': ['duration_s'] }[kind] || [];
+      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], '': ['duration_s'] }[kind] || [];
       const num = k => (f[k] && vis.includes(k) ? Number(f[k].value) || 0 : (k === 'repeat_s' ? Number(f[k].value) || 0 : 0));
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
-        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '',
+        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
         chats: (r.chats || []).filter(id => !dests.some(d => d.kind === 'telegram' && d.chat_id === id)) }; // keep only chat ids no channel covers, so the rule's reach never widens
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }

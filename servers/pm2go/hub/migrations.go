@@ -23,6 +23,7 @@ var migrations = []migration{
 	{version: 3, name: "deployments", sql: schemaV3},
 	{version: 4, name: "alert channels, silences, delivery results", sql: schemaV4, fn: migrateTelegramToChannels},
 	{version: 6, name: "custom metrics and app error reports", sql: schemaV6},
+	{version: 7, name: "transaction tracing: route statistics and traces", sql: schemaV7}, // tracing.go
 }
 
 const schemaV2 = `

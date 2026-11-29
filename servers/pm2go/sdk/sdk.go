@@ -67,6 +67,7 @@ type client struct {
 
 	connected atomic.Bool
 	out       chan []byte      // action results, written by the session loop
+	pub       chan []byte      // lines from Publish (tracing and other add-on packages)
 	errs      chan errorReport // error reports
 	wake      chan struct{}    // re-send the action list
 	flush     chan struct{}    // send metrics now
@@ -110,7 +111,7 @@ func Init(opts ...Option) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &client{cfg: cfg, ctx: ctx, cancel: cancel, done: make(chan struct{}),
-		out: make(chan []byte, 64), errs: make(chan errorReport, 64),
+		out: make(chan []byte, 64), pub: make(chan []byte, 512), errs: make(chan errorReport, 64),
 		wake: make(chan struct{}, 1), flush: make(chan struct{}, 1)}
 	global.c = c
 	go c.run()
@@ -318,6 +319,7 @@ func (c *client) session(conn net.Conn) error {
 		case r := <-c.errs:
 			b = mustJSON(map[string]any{"type": "error", "message": r.Message, "stack": r.Stack, "fingerprint": r.Fingerprint, "level": r.Level})
 		case b = <-c.out:
+		case b = <-c.pub:
 		}
 		if err := write(conn, b); err != nil {
 			return err
