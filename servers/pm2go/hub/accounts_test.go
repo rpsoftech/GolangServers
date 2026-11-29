@@ -113,6 +113,7 @@ var routeMatrix = []route{
 	{"PUT", "/api/logs/retention", `{"days":3,"max_mb":100}`, roleAdmin, false},
 	{"DELETE", "/api/logs", "", roleAdmin, false},
 	{"GET", "/api/events", "", roleViewer, false},
+	{"GET", "/api/deployments", "", roleViewer, false},
 	{"GET", "/api/issues", "", roleViewer, false},
 	{"POST", "/api/issues/status", `{"status":"open"}`, roleOperator, false},
 	{"GET", "/api/alerts/rules", "", roleViewer, false},

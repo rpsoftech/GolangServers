@@ -1,6 +1,7 @@
 'use strict';
 // Line chart and chart colours.
-function lineChart({ title, series, unit = '', max = null, fmt = v => v.toFixed(1) }) {
+// marks: optional [{ t, label }] drawn as vertical lines (deployments); label is the tooltip.
+function lineChart({ title, series, unit = '', max = null, fmt = v => v.toFixed(1), marks = [] }) {
   const W = 420, H = 130, L = 38, R = 8, T = 6, B = 18;
   const pts = series.flatMap(s => s.points);
   const box = h('div', { class: 'chart' });
@@ -24,6 +25,14 @@ function lineChart({ title, series, unit = '', max = null, fmt = v => v.toFixed(
     if (s.points.length < 2) continue;
     const d = s.points.map((p, i) => (i ? 'L' : 'M') + x(p.t).toFixed(1) + ' ' + y(p.v).toFixed(1)).join(' ');
     el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 1.6, 'stroke-linejoin': 'round' });
+  }
+  for (const m of marks) {
+    if (m.t < t0 || m.t > t1) continue;
+    const xx = x(m.t).toFixed(1);
+    el('line', { x1: xx, x2: xx, y1: T, y2: H - B, stroke: C.amber, 'stroke-width': 1, 'stroke-dasharray': '3 3', class: 'mark' });
+    // a wide transparent line is the hover target; the title child is the tooltip
+    const hit = el('line', { x1: xx, x2: xx, y1: T, y2: H - B, stroke: 'transparent', 'stroke-width': 9, class: 'mark-hit' });
+    const tip = document.createElementNS(NS, 'title'); tip.textContent = m.label || 'deployment'; hit.append(tip);
   }
   box.append(svg);
   if (series.length > 1) box.append(h('div', { class: 'legend' }, series.map(s => h('span', {}, h('i', { style: 'background:' + s.color }), s.label))));

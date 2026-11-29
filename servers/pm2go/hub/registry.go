@@ -127,6 +127,7 @@ type Registry struct {
 
 	Issues *Issues
 	seq    uint64
+	deploy deployTracker
 }
 
 func NewRegistry(store *Store, issues *Issues) *Registry {
@@ -221,12 +222,14 @@ func (r *Registry) OnSnapshot(server string, s common.Snapshot) {
 		r.mu.Unlock()
 		return
 	}
+	s.Processes = cleanGit(s.Processes)
 	st.Snapshot, st.LastSeen, st.Online = &s, now.UnixMilli(), true
 	due := now.Sub(r.lastMet[server]) >= metricEvery
 	if due {
 		r.lastMet[server] = now
 	}
 	r.mu.Unlock()
+	r.observeDeployments(server, s.Processes, now)
 	if due {
 		r.persistMetrics(server, s)
 	}

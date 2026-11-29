@@ -3,20 +3,22 @@
 async function pageServer(name) {
   const main = shell('#/');
   let range = '1h';
-  const head = h('div'), charts = h('div', { class: 'charts' }), procs = h('div');
+  const head = h('div'), charts = h('div', { class: 'charts' }), procs = h('div'), deploys = h('div');
   const rangeSel = h('select', { on: { change: e => { range = e.target.value; loadCharts(); } } },
     ['15m', '1h', '6h', '24h', '7d'].map(r => h('option', { value: r, selected: r === range }, r)));
   main.append(head, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Host metrics'), h('span', { class: 'right' }, rangeSel)),
-    charts, h('h2', {}, 'Processes'), procs, h('h2', {}, 'Recent events'), h('div', { id: 'events' }));
+    charts, h('h2', {}, 'Processes'), procs, h('h2', {}, 'Deployments'), deploys, h('h2', {}, 'Recent events'), h('div', { id: 'events' }));
   async function loadCharts() {
     try {
       const m = await api(`/api/servers/${encodeURIComponent(name)}/metrics?range=${range}`);
+      const dl = await fetchDeployments(name, range), marks = deployMarks(dl);
+      deploys.replaceChildren(deploymentsTable(dl));
       charts.replaceChildren(
-        lineChart({ title: 'CPU', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'cpu', color: C.blue, points: pointsOf(m.system, p => p.cpu) }] }),
-        lineChart({ title: 'Memory', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'mem', color: C.purple, points: pointsOf(m.system, p => p.mem_pct) }] }),
-        lineChart({ title: 'Load (1m)', series: [{ label: 'load', color: C.amber, points: pointsOf(m.system, p => p.load1) }], fmt: v => v.toFixed(2) }),
-        lineChart({ title: 'Disk', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'disk', color: C.green, points: pointsOf(m.system, p => p.disk_pct) }] }),
-        lineChart({ title: 'Network', unit: '/s', fmt: fmtBytes, series: [{ label: 'in', color: C.green, points: pointsOf(m.system, p => p.rx) }, { label: 'out', color: C.blue, points: pointsOf(m.system, p => p.tx) }] }));
+        lineChart({ marks, title: 'CPU', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'cpu', color: C.blue, points: pointsOf(m.system, p => p.cpu) }] }),
+        lineChart({ marks, title: 'Memory', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'mem', color: C.purple, points: pointsOf(m.system, p => p.mem_pct) }] }),
+        lineChart({ marks, title: 'Load (1m)', series: [{ label: 'load', color: C.amber, points: pointsOf(m.system, p => p.load1) }], fmt: v => v.toFixed(2) }),
+        lineChart({ marks, title: 'Disk', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'disk', color: C.green, points: pointsOf(m.system, p => p.disk_pct) }] }),
+        lineChart({ marks, title: 'Network', unit: '/s', fmt: fmtBytes, series: [{ label: 'in', color: C.green, points: pointsOf(m.system, p => p.rx) }, { label: 'out', color: C.blue, points: pointsOf(m.system, p => p.tx) }] }));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   async function loadEvents() {

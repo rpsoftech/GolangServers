@@ -175,6 +175,7 @@ type ProcessInfo struct {
 	OutLog    string    `json:"out_log"`
 	ErrLog    string    `json:"err_log"`
 	Config    AppConfig `json:"config"`
+	Git       *GitInfo  `json:"git,omitempty"` // checkout of the working directory, nil outside a repository
 }
 
 // ExportedEnvKeys are variables injected into each child process.

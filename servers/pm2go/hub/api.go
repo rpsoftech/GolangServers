@@ -61,6 +61,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/logs/retention", admin(a.logSetRetention))
 	mux.HandleFunc("DELETE /api/logs", admin(a.logDelete))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
+	mux.HandleFunc("GET /api/deployments", viewer(a.deployments))
 	mux.HandleFunc("GET /api/issues", viewer(a.issues))
 	mux.HandleFunc("POST /api/issues/status", operator(a.issueStatus))
 

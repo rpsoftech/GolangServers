@@ -76,3 +76,5 @@ header .who{color:var(--dim);padding:6px 10px;border-radius:6px}header .who.on,h
 .logctx{margin-top:12px}.logctx .logs{height:260px}
 .stat{color:var(--dim);font-size:12px;margin-top:8px}.stat b{color:var(--text);font-weight:600}.stat .bad{color:var(--warn)}
 .logctx .logs{position:relative}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:12px;white-space:nowrap}.chip b{color:var(--accent)}.chip .dirty,.dirty{color:var(--warn);font-size:11px}
+.mark-hit{cursor:help}
