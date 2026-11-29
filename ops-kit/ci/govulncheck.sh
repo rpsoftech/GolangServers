@@ -23,7 +23,7 @@ if [ -f "$allow" ]; then
   while IFS='|' read -r id reason expires; do
     id="$(echo "$id" | xargs)"
     case "$id" in "" | \#*) continue ;; esac
-    exp="$(echo "$expires" | sed 's/[^0-9-]//g')"
+    exp="${expires//[^0-9-]/}"
     if [ -z "$(echo "$reason" | xargs)" ] || [ -z "$exp" ]; then
       echo "::error::allow-list entry $id needs a reason and an expiry month" >&2
       exit 1

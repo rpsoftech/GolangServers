@@ -166,7 +166,7 @@ jobs:
           docker logs hub 2>&1 | grep -q "initial admin password"
           docker logs hub 2>&1 | grep -q "agent key:"
           # The image HEALTHCHECK must turn healthy.
-          for i in $(seq 1 40); do
+          for _ in $(seq 1 40); do
             s=$(docker inspect -f '{{.State.Health.Status}}' hub)
             [ "$s" = healthy ] && break
             sleep 2
