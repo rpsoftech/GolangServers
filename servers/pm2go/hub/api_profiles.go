@@ -238,8 +238,8 @@ func (a *API) runProfileJob(j ProfileJob) {
 // uploadProfile receives a profile from an agent:
 // PUT /agent/profiles?job=&machine=&pid= with the agent key; the body is the pprof file.
 func (a *API) uploadProfile(w http.ResponseWriter, r *http.Request) {
-	if !a.auth.agentKeyOK(r) {
-		httpErr(w, 401, "bad agent key")
+	ident, ok := a.auth.agentAuth(w, r)
+	if !ok {
 		return
 	}
 	p := a.profilesOr503(w)
@@ -250,6 +250,10 @@ func (a *API) uploadProfile(w http.ResponseWriter, r *http.Request) {
 	job, ok := p.Job(q.Get("job"))
 	if !ok || job.Server != q.Get("machine") || job.Proc != q.Get("proc") || job.Kind != q.Get("kind") {
 		httpErr(w, 404, "unknown capture")
+		return
+	}
+	if msg, ok := a.auth.agentMachineOK(r, ident, job.Server, false); !ok {
+		httpErr(w, 403, msg)
 		return
 	}
 	if job.State != "running" {

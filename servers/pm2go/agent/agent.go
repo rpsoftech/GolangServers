@@ -158,10 +158,13 @@ func (a *Agent) run(ctx context.Context, link common.LinkConfig) {
 		if ctx.Err() != nil {
 			return
 		}
-		fmt.Fprintf(os.Stderr, "pm2go agent: %v; retrying in %s\n", err, backoff)
 		if time.Since(start) > time.Minute {
 			backoff = time.Second
 		}
+		if refusedByHub(err) { // revoked, expired or wrong key: retrying fast cannot help
+			backoff = 30 * time.Second
+		}
+		fmt.Fprintf(os.Stderr, "pm2go agent: %v; retrying in %s\n", err, backoff)
 		select {
 		case <-ctx.Done():
 			return
@@ -200,9 +203,9 @@ func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
 		return err
 	}
 	hdr := map[string][]string{"Authorization": {"Bearer " + link.Key}}
-	conn, _, err := d.DialContext(ctx, u, hdr)
+	conn, resp, err := d.DialContext(ctx, u, hdr)
 	if err != nil {
-		return err
+		return dialRefusal(err, resp)
 	}
 	defer conn.Close()
 

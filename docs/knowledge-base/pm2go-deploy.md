@@ -56,10 +56,10 @@ cp .env.example .env        # set PM2GO_DOMAIN and PM2GO_IMAGE_TAG (production, 
 docker compose pull && docker compose up -d     # published image from GHCR
 # or build from this checkout instead:
 # docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
-docker compose logs hub     # first start prints the initial admin password (user `admin`, must be changed at first login) and the agent key ONCE
+docker compose logs hub     # first start prints the initial admin password (user `admin`, must be changed at first login) and a first agent key (`first-host`) ONCE
 ```
 
-The hub keeps everything (config, secrets, SQLite database) in the `hub-data` volume (`/data` in the container). Print the agent key (and the initial admin password, which stops working once `admin` has changed it) again any time:
+The hub keeps everything (config, secrets, SQLite database) in the `hub-data` volume (`/data` in the container). Agent keys are stored hashed, so they cannot be printed again: create more under Agent keys in the dashboard. `--show-keys` prints the initial admin password (it stops working once `admin` has changed it) and, on an upgraded install where the legacy shared key is still on, that key:
 
 ```bash
 docker compose exec hub pm2go hub --show-keys
@@ -128,16 +128,9 @@ Open `https://<your domain>/`, sign in as `admin` with the printed initial passw
 
 1. Channels: add a Telegram channel (bot token and chat id) with a minimum level, press "Send test".
 2. Alerts: review the 13 default rules and adjust thresholds.
-3. Settings shows the exact `pm2go link` command for hosts.
+3. Agent keys: create one key per host. Settings and Agent keys show the exact `pm2go link` command for it (see `pm2go-agent-keys.md`).
 
-Change your own password under Account, or reset another user's under Users. If the `admin` password is lost, run `pm2go hub --reset-admin` (it prints a new temporary one and ends admin's sessions). Create one account per person under Users; scripts use API tokens (Account). `admin_password` in `config.json` is only read on the very first start, to create the `admin` user; changing it later has no effect. Rotate the agent key by editing `config.json` in the volume and restarting the hub:
-
-```bash
-docker compose exec hub vi /data/config.json   # or edit through a volume mount
-docker compose restart hub
-```
-
-Changing the agent key disconnects every agent until they are re-linked with the new key.
+Change your own password under Account, or reset another user's under Users. If the `admin` password is lost, run `pm2go hub --reset-admin` (it prints a new temporary one and ends admin's sessions). Create one account per person under Users; scripts use API tokens (Account). `admin_password` in `config.json` is only read on the very first start, to create the `admin` user; changing it later has no effect. Rotate an agent key under Agent keys (the old key keeps working for a grace period you choose, so hosts can be re-linked without a gap) and revoke a key to disconnect its host at once. Upgraded installs still accept the old shared key from `config.json` until an admin disables it there (`pm2go-agent-keys.md`).
 
 ## 4. Put pm2go on a monitored host
 
@@ -204,6 +197,6 @@ Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deploy
 ## Security notes
 
 - Local accounts with roles and an audit log (see `pm2go-accounts.md`); no SSO yet. Passwords are argon2id hashed. Still keep the hub behind TLS and, if it is public, behind a VPN or Caddy `basicauth`.
-- The agent key lets any holder push data and receive commands for a machine name. Treat it like a password.
+- An agent key lets its holder push data and receive commands for the one machine name it is bound to. Treat it like a password and revoke it when a host is retired. The legacy shared key can act as any machine: disable it once every host has its own key.
 - Remote commands can restart, stop, delete and start processes on any linked host. Starting a process runs an arbitrary command as the daemon's user.
 - The Telegram bot token is stored unencrypted in the hub database; the API never returns it.

@@ -76,9 +76,10 @@ func (r *ring) since(ts int64) []logEntry {
 }
 
 type agentConn struct {
-	name string
-	conn *websocket.Conn
-	wmu  sync.Mutex
+	name  string
+	conn  *websocket.Conn
+	wmu   sync.Mutex
+	keyID int64 // agent key it authenticated with (legacyKeyID = shared key), guarded by Registry.mu
 
 	pmu     sync.Mutex
 	pending map[string]chan common.CommandResult

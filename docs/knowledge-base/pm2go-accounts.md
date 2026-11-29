@@ -6,9 +6,9 @@ Phase 1 of issue #102: local accounts. SSO (OIDC) is phase 2 and not built. Code
 
 | Role | Can do |
 |------|--------|
-| viewer | read everything except secrets (agent key, alert channels, users, audit log) |
+| viewer | read everything except secrets (agent keys beyond their names, alert channels, users, audit log) |
 | operator | viewer plus process commands (restart, reload, stop, scale, flush, save) and issue status. `start` and `delete` need admin: `start` runs an arbitrary command as the daemon user on that host |
-| admin | everything: alert rules, alert channels, delete a process, users, audit log, the agent key |
+| admin | everything: alert rules, alert channels, delete a process, users, audit log, agent keys |
 
 A request's effective role is the user's role, lowered by the API token's `role_cap` for token requests. The check is `auth.requireRole(min, handler)`; the UI hides what a role cannot use but never decides anything.
 
@@ -17,12 +17,14 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | Route | Minimum role |
 |-------|--------------|
 | `GET /`, `/healthz`, `POST /api/login`, `POST /api/logout` | none |
-| `GET /agent/ws` | agent key (not a user) |
+| `GET /agent/ws`, `PUT /agent/profiles` | agent key (not a user); see `pm2go-agent-keys.md` |
 | `GET /api/me` | any signed-in user, also while a password change is pending |
 | `POST /api/password` | any session (not a token), also while a change is pending |
 | `GET /api/servers`, `/servers/{name}`, `/servers/{name}/metrics`, `/servers/{name}/logs`, `/logs/ws`, `/events`, `/issues` | viewer |
 | `GET /api/alerts/rules`, `/alerts/active`, `/alerts/history` | viewer |
-| `GET /api/settings/info` | viewer (`agent_key` only in the admin response) |
+| `GET /api/settings/info` | viewer (the legacy `agent_key`, only while that key is enabled, and its flag only in the admin response) |
+| `GET /api/agent-keys` | viewer (names and state only; admins also see prefix, machine, last use and IP) |
+| `POST /api/agent-keys`, `POST /api/agent-keys/{id}/revoke`, `POST /api/agent-keys/{id}/rotate`, `PUT /api/agent-keys/legacy` | admin, session only |
 | `POST /api/servers/{name}/command` | operator; actions `delete` and `start` need admin |
 | `POST /api/issues/status` | operator |
 | `POST /api/alerts/rules`, `PUT`/`DELETE /api/alerts/rules/{id}` | admin |
@@ -58,7 +60,7 @@ The cookie `pm2go_session` holds 32 random bytes; the `sessions` table stores on
 
 ## Audit log
 
-Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `channel.create|update|delete|test`, `silence.create|delete`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`. Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
+Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `channel.create|update|delete|test`, `silence.create|delete`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`, `agentkey.create|revoke|rotate|legacy`, `agentkey.auth` (failed agent authentication: wrong, revoked, expired, legacy-disabled or wrong machine; the key itself is never logged). Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
 
 ## Not done
 

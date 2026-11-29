@@ -22,6 +22,9 @@ type auth struct {
 
 	mu    sync.Mutex
 	fails map[string]failure
+
+	clock func() time.Time // nil = time.Now; tests set a fake clock (expiry, grace, backoff)
+	seen  legacySeen       // last use of the legacy shared agent key, see agentkeys.go
 }
 
 type failure struct {
@@ -36,6 +39,14 @@ func newAuth(cfg Config, store *Store) (*auth, error) {
 		return nil, err
 	}
 	return &auth{cfg: cfg, store: store, trust: cfg.TrustProxy, fails: map[string]failure{}}, nil
+}
+
+// now is the auth layer's clock.
+func (a *auth) now() time.Time {
+	if a.clock != nil {
+		return a.clock()
+	}
+	return time.Now()
 }
 
 func eq(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
@@ -110,11 +121,6 @@ func (a *auth) requireSession(min string, next http.HandlerFunc) http.HandlerFun
 	return a.guard(min, false, true, next)
 }
 
-func (a *auth) agentKeyOK(r *http.Request) bool {
-	h := r.Header.Get("Authorization")
-	return strings.HasPrefix(h, "Bearer ") && eq(strings.TrimPrefix(h, "Bearer "), a.cfg.AgentKey)
-}
-
 // With trust set (Config.TrustProxy) the hub believes X-Forwarded-For and
 // X-Forwarded-Proto. Turn it on only when every request comes through a reverse
 // proxy you control (Caddy), otherwise clients can forge their address.
@@ -151,11 +157,11 @@ func (a *auth) wait(key string) time.Duration {
 	if !ok {
 		return 0
 	}
-	if time.Since(f.last) > failIdle {
+	if a.now().Sub(f.last) > failIdle {
 		delete(a.fails, key)
 		return 0
 	}
-	if d := time.Duration(min(f.n, 6))*2*time.Second - time.Since(f.last); d > 0 {
+	if d := time.Duration(min(f.n, 6))*2*time.Second - a.now().Sub(f.last); d > 0 {
 		return d
 	}
 	return 0
@@ -168,7 +174,7 @@ func (a *auth) fail(keys ...string) {
 		}
 		f := a.fails[k]
 		f.n++
-		f.last = time.Now()
+		f.last = a.now()
 		a.fails[k] = f
 	}
 }
@@ -180,7 +186,7 @@ func (a *auth) makeRoom() {
 		return
 	}
 	for k, f := range a.fails {
-		if time.Since(f.last) > failIdle {
+		if a.now().Sub(f.last) > failIdle {
 			delete(a.fails, k)
 		}
 	}

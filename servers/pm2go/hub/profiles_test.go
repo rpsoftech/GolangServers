@@ -446,11 +446,14 @@ func TestUploadNeedsTheAgentKey(t *testing.T) {
 	j, _ := api.profiles.StartJob(ProfileJob{Server: "box1", Proc: "api", Kind: "heap"})
 	q := "job=" + j.ID + "&machine=box1&proc=api&kind=heap&pid=5"
 	body := mkProfile(t)
+	clk := useFakeClock(api.auth) // failed agent keys back off per IP (agentkeys.go): let the clock pass between tries
 	for _, key := range []string{"", "wrong", "pm2go_nonsense"} {
+		clk.Advance(time.Minute)
 		if r := upload(t, srv, key, q, body); r.StatusCode != 401 {
 			t.Fatalf("key %q = %d", key, r.StatusCode)
 		}
 	}
+	clk.Advance(time.Minute)
 	// a user session is not an agent
 	ad := mkSession(t, api, mkUser(t, api, "ad", roleAdmin))
 	req, _ := http.NewRequest("PUT", srv.URL+"/agent/profiles?"+q, bytes.NewReader(body))

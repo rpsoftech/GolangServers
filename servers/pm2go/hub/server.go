@@ -46,11 +46,23 @@ func Run(args []string) error {
 		fmt.Printf("user admin has a new password (change required at next login): %s\n", pw)
 		return nil
 	}
-	if *showKeys || created {
-		fmt.Printf("initial admin password (user admin, must be changed at first login): %s\nagent key: %s\nconfig:    %s/config.json\n", cfg.AdminPassword, cfg.AgentKey, home)
-		if *showKeys {
-			return nil
+	if *showKeys {
+		store, err := OpenStore(home)
+		if err != nil {
+			return err
 		}
+		defer store.Close()
+		if created { // nothing existed before: same as a first start
+			return firstRunKeys(store, cfg, home)
+		}
+		fmt.Printf("initial admin password (user admin, must be changed at first login): %s\n", cfg.AdminPassword)
+		if store.LegacyAgentKeyEnabled() {
+			fmt.Printf("agent key: %s (legacy shared key, create per-host keys in the dashboard under Agent keys)\n", cfg.AgentKey)
+		} else {
+			fmt.Println("agent keys are stored hashed and shown once: create them in the dashboard under Agent keys")
+		}
+		fmt.Printf("config:    %s/config.json\n", home)
+		return nil
 	}
 	trust := *proxy || os.Getenv("PMGO_TRUST_PROXY") == "1"
 	cfg.TrustProxy = trust
@@ -86,6 +98,12 @@ func Run(args []string) error {
 		return err
 	}
 	defer store.Close()
+	if created {
+		// New install: no shared key. Print a first per-host key (the smoke tests look for "agent key:").
+		if err := firstRunKeys(store, cfg, home); err != nil {
+			return err
+		}
+	}
 	issues := NewIssues(store)
 	reg := NewRegistry(store, issues)
 	logs, err := OpenLogStore(home, LogOptions{RetentionDays: cfg.LogRetentionDays, MaxMB: cfg.LogMaxMB, RatePerSec: cfg.LogRatePerSec})
@@ -181,5 +199,21 @@ wait:
 	if err := srv.Shutdown(ctx); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
+	return nil
+}
+
+// firstRunKeys prints the first-start secrets: the initial admin password and
+// one unbound agent key. The shared key from config.json stays unused (legacy
+// switched off) on a new install.
+func firstRunKeys(store *Store, cfg Config, home string) error {
+	if err := store.SetLegacyAgentKeyEnabled(false); err != nil {
+		return err
+	}
+	k, secret, err := store.CreateAgentKey("first-host", "", "install", 0, time.Now().UnixMilli())
+	if err != nil {
+		return err
+	}
+	store.Audit(AuditEntry{User: "install", IP: "local", Action: "agentkey.create", Target: k.Name, Detail: fmt.Sprintf("id=%d first start", k.ID), Success: true})
+	fmt.Printf("initial admin password (user admin, must be changed at first login): %s\nagent key: %s (name first-host, shown once; create more under Agent keys)\nconfig:    %s/config.json\n", cfg.AdminPassword, secret, home)
 	return nil
 }
