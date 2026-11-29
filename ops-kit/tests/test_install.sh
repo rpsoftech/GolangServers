@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for systemd/install.sh with a fake systemctl on PATH.
-# shellcheck source=lib.sh
+# shellcheck source=/dev/null
 . "$(dirname "$0")/lib.sh"
 
 INSTALL=$KIT/systemd/install.sh

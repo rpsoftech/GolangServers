@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for watchdog/watchdog.sh with fake docker, curl, df and free on PATH.
-# shellcheck source=lib.sh
+# shellcheck source=/dev/null
 . "$(dirname "$0")/lib.sh"
 
 WATCHDOG=$KIT/watchdog/watchdog.sh

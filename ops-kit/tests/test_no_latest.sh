@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for tests/check-no-latest.sh.
-# shellcheck source=lib.sh
+# shellcheck source=/dev/null
 . "$(dirname "$0")/lib.sh"
 
 CHECK=$KIT/tests/check-no-latest.sh

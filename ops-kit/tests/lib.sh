@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # Shared helpers for the ops-kit shell tests (sourced by test_*.sh).
 # shellcheck disable=SC2034
 # Plain POSIX sh, no bats. Fake docker, curl, df, free, flock and systemctl in

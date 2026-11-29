@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests for deploy/update.sh with fake docker, curl and flock on PATH.
-# shellcheck source=lib.sh
+# shellcheck source=/dev/null
 . "$(dirname "$0")/lib.sh"
 
 UPDATE=$KIT/deploy/update.sh
