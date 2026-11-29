@@ -771,3 +771,18 @@ func TestRotationFailureKeepsLogging(t *testing.T) {
 		t.Fatalf("lines = %q", got)
 	}
 }
+
+func TestDeleteRightAfterAdoptStillKillsTheProcess(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		m := testManager(t)
+		rec, _ := orphan(t, "quick", "sleep 60")
+		writeState(t, 6, rec)
+		if m.Adopt() != 1 {
+			t.Fatal("not adopted")
+		}
+		if _, err := m.Delete("quick"); err != nil { // before the supervise loop may have run
+			t.Fatal(err)
+		}
+		eventually(t, 5*time.Second, "adopted process killed", func() bool { return gone(rec.PID) })
+	}
+}

@@ -307,7 +307,12 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 	for {
 		p.mu.Lock()
 		if p.stopping {
+			orphan := p.adopted // stopped before the loop took over an adopted process
+			p.adopted = nil
 			p.mu.Unlock()
+			if orphan != nil {
+				p.terminate(orphan)
+			}
 			p.setStatus(common.StatusStopped, "manual")
 			return
 		}

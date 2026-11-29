@@ -83,6 +83,7 @@ func (m *Manager) adoptRecord(r procRecord) bool {
 		if why == "" {
 			p.mu.Lock()
 			p.adopted = newAdoptedChild(r)
+			p.pid, p.pidStart, p.pidCmd, p.status = r.PID, r.StartTime, r.Cmdline, common.StatusOnline
 			p.mu.Unlock()
 			m.lns.adopt(r.Config, r.PID)
 			p.Start()
