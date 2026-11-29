@@ -4,6 +4,8 @@
 // docs/knowledge-base/pm2go-tracing.md). requestsSection(server, name) returns
 // the element; page-process.js appends it.
 const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms >= 10 ? ms.toFixed(0) + ' ms' : ms >= 1 ? ms.toFixed(1) + ' ms' : (ms * 1000).toFixed(0) + ' µs';
+// chart axis labels: no space, so they fit the narrow left margin
+const fmtMsAxis = ms => fmtMs(ms).replace(' ', '');
 const fmtPct = r => r === 0 ? '0%' : r < 0.001 ? '<0.1%' : (r * 100).toFixed(r < 0.1 ? 1 : 0) + '%';
 const statusBadge = s => badge(String(s), s >= 500 ? 'errored' : s >= 400 ? 'waiting' : 'online');
 const KIND_COLOR = { server: C.blue, db: C.purple, http: C.green, internal: C.amber };
@@ -44,10 +46,10 @@ function requestsSection(server, name) {
       hint.textContent = 'No request data in this range. Wrap your HTTP handler with trace.Middleware from the Go SDK (servers/pm2go/sdk/trace) to see throughput, latency and slow requests here.';
       filter.textContent = route ? 'only ' + route.method + ' ' + route.route + ' (click the row again to clear)' : '';
       const pts = f => r.series.map(p => ({ t: p.ts, v: f(p) }));
-      const step = r.series.length > 1 ? (r.series[1].ts - r.series[0].ts) / 1000 : 60;
+      const step = (r.step_ms || 60000) / 1000;
       charts.replaceChildren(...(has ? [
-        lineChart({ title: 'Throughput', unit: ' req/s', fmt: v => v.toFixed(v < 10 ? 2 : 1), series: [{ label: 'requests', color: C.blue, points: pts(p => p.rps) }, { label: 'errors', color: C.red, points: pts(p => p.errors / (p.count ? p.count / p.rps : step)) }] }),
-        lineChart({ title: 'Latency', fmt: fmtMs, series: [{ label: 'p50', color: C.green, points: pts(p => p.p50_ms) }, { label: 'p95', color: C.amber, points: pts(p => p.p95_ms) }, { label: 'p99', color: C.red, points: pts(p => p.p99_ms) }] })] : []));
+        lineChart({ title: 'Throughput', unit: ' req/s', fmt: v => v.toFixed(v < 10 ? 2 : 1), series: [{ label: 'requests', color: C.blue, points: pts(p => p.rps) }, { label: 'errors', color: C.red, points: pts(p => p.errors / step) }] }),
+        lineChart({ title: 'Latency', fmt: fmtMsAxis, series: [{ label: 'p50', color: C.green, points: pts(p => p.p50_ms) }, { label: 'p95', color: C.amber, points: pts(p => p.p95_ms) }, { label: 'p99', color: C.red, points: pts(p => p.p99_ms) }] })] : []));
       table.replaceChildren();
       if (has) renderTable(r.routes);
       loadList();
@@ -122,7 +124,7 @@ async function pageTrace(id) {
   main.append(h('div', { class: 'sub' }, h('a', { href: '#/server/' + encodeURIComponent(t.server) + '/proc/' + encodeURIComponent(t.proc) }, '← ' + t.server + ' / ' + t.proc)),
     h('div', { class: 'row' }, h('h1', {}, t.method + ' ' + t.route), statusBadge(t.status), h('span', { class: 'right sub', style: 'margin:0' }, dt(t.ts) + ' · ' + fmtMs(t.duration_us / 1000) + ' · ' + t.spans.length + ' spans'
       + (t.dropped_spans ? ' (' + t.dropped_spans + ' not recorded)' : ''))),
-    t.error ? h('div', { class: 'card', style: 'color:var(--crit)' }, t.error) : null,
+    ...(t.error ? [h('div', { class: 'card', style: 'color:var(--crit)' }, t.error)] : []), // main.append would print null
     h('div', { class: 'card', style: 'margin-top:12px;overflow:auto' }, waterfall(t, pick)),
     h('div', { class: 'legend', style: 'margin-top:8px' }, Object.entries(KIND_COLOR).map(([k, c]) => h('span', {}, h('i', { style: 'background:' + c }), k))),
     detail, h('div', { class: 'sub' }, 'Trace id ' + t.trace_id));

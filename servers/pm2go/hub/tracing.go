@@ -364,6 +364,7 @@ type RouteReport struct {
 	From    int64          `json:"from"`
 	To      int64          `json:"to"`
 	Seconds float64        `json:"seconds"` // the time rps is computed over
+	StepMs  int64          `json:"step_ms"` // width of a series bucket
 	Routes  []RouteSummary `json:"routes"`
 	Series  []SeriesPoint  `json:"series"`
 }
@@ -436,7 +437,7 @@ func (t *Tracing) Routes(server, proc string, from, to int64, route, method stri
 		start = firstAll
 	}
 	seconds := math.Max(float64(to-start)/1000, 1)
-	rep := RouteReport{From: from, To: to, Seconds: seconds, Routes: []RouteSummary{}, Series: []SeriesPoint{}}
+	rep := RouteReport{From: from, To: to, Seconds: seconds, StepMs: step, Routes: []RouteSummary{}, Series: []SeriesPoint{}}
 	for k, a := range byRoute {
 		rep.Routes = append(rep.Routes, summarize(k.route, k.method, a, seconds))
 	}
