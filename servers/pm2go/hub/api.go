@@ -26,9 +26,10 @@ type API struct {
 	reg       *Registry
 	engine    *Engine
 	notif     *Dispatcher
-	logdb     *LogStore  // persistent log search, nil in tests that do not need it
-	profiles  *Profiles  // remote profiling storage, nil in tests that do not need it
-	ops       *Heartbeat // dead man's switch (heartbeat.go), nil in tests that do not need it
+	logdb     *LogStore      // persistent log search, nil in tests that do not need it
+	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
+	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
+	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -95,6 +96,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
 	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)       // hub name and heartbeat settings (api_ops.go)
+	a.backupRoutes(mux, admin)    // backups (api_backup.go)
 	return a.observe(secureHeaders(mux))
 }
 

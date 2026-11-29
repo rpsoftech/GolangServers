@@ -16,7 +16,7 @@ Anything another session must know: new interfaces, protocol or schema changes, 
 Format: `- <date>: <decision>. Why: <reason>.`
 
 - 2026-11-30: `httpErr` now writes JSON `{"error","request_id"}`; every `http.Error` in the hub was replaced by it. Why: one error shape with the request id. New hub handlers must call `httpErr`, not `http.Error`.
-- 2026-11-30: for #133 (backup): call `Heartbeat.PingBackup(ctx)` (`hub/heartbeat.go`) after a good backup; it is a no-op without `heartbeat_backup_url`. The hub holds the manager as `API.ops`.
+- 2026-11-30: the backup ping stays with #133: its setting `heartbeat_backup_url` (backup settings) is the only backup monitor URL; #142 has no second one. Why: two settings with one name would clash.
 - 2026-11-30: for #130: `Engine.LastTick()` is fed by one line in `Engine.Evaluate` (`alerts.go`). Alert messages carry `Message.Hub`.
 - 2026-11-30: unknown keys in `config.json` are now an error (`LoadConfig` and `--check-config`). New config fields must be added to `Config` with a json tag, or the hub refuses to start with them.
 - 2026-11-30: trust proxy with a non-loopback listener needs `PMGO_TRUST_PROXY_ACK=1` (set in the Dockerfile). Why: the check must not break the container image, where Caddy is the only client.

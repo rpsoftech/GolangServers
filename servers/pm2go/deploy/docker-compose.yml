@@ -32,7 +32,6 @@ services:
       # Optional, from .env (see .env.example): alert prefix, dead man's switch, log settings.
       PMGO_HUB_NAME: ${PMGO_HUB_NAME:-}
       PMGO_HEARTBEAT_URL: ${PMGO_HEARTBEAT_URL:-}
-      PMGO_HEARTBEAT_BACKUP_URL: ${PMGO_HEARTBEAT_BACKUP_URL:-}
       PMGO_LOG_LEVEL: ${PMGO_LOG_LEVEL:-}
       PMGO_LOG_FORMAT: ${PMGO_LOG_FORMAT:-}
     volumes:

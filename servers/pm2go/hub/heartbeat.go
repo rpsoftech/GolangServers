@@ -11,8 +11,7 @@ import (
 )
 
 // Heartbeat runs the dead man's switch of the hub: it pings the heartbeat_url
-// push monitor while the hub is healthy, and the backup monitor after each good
-// backup. See pm2go-ops-logging.md.
+// push monitor while the hub is healthy. See pm2go-ops-logging.md.
 type Heartbeat struct {
 	store  *Store
 	health func() (bool, string)
@@ -22,7 +21,6 @@ type Heartbeat struct {
 	mu      sync.Mutex
 	cancel  context.CancelFunc
 	main    *heartbeat.Client
-	backup  *heartbeat.Client
 	done    chan struct{}
 }
 
@@ -43,10 +41,7 @@ func (h *Heartbeat) Apply() {
 		<-h.done
 		h.cancel = nil
 	}
-	h.main, h.backup = nil, nil
-	if o.HeartbeatBackupURL != "" {
-		h.backup = &heartbeat.Client{URL: o.HeartbeatBackupURL, Logger: slog.Default().With("component", "backup-heartbeat")}
-	}
+	h.main = nil
 	if o.HeartbeatURL == "" {
 		return
 	}
@@ -74,23 +69,9 @@ func (h *Heartbeat) Stop() {
 	}
 }
 
-// PingBackup tells the backup monitor that a backup succeeded. The backup job
-// (#133) calls it only after a good backup. It does nothing without
-// heartbeat_backup_url.
-func (h *Heartbeat) PingBackup(ctx context.Context) error {
-	h.mu.Lock()
-	c := h.backup
-	h.mu.Unlock()
-	if c == nil {
-		return nil
-	}
-	return c.Beat(ctx)
-}
-
 // HeartbeatStatus is what the dashboard shows.
 type HeartbeatStatus struct {
-	Main   heartbeat.Status `json:"main"`
-	Backup heartbeat.Status `json:"backup"`
+	Main heartbeat.Status `json:"main"`
 }
 
 // Status returns the state of both heartbeats. It never contains a URL.
@@ -100,9 +81,6 @@ func (h *Heartbeat) Status() HeartbeatStatus {
 	var s HeartbeatStatus
 	if h.main != nil {
 		s.Main = h.main.Status()
-	}
-	if h.backup != nil {
-		s.Backup = h.backup.Status()
 	}
 	return s
 }

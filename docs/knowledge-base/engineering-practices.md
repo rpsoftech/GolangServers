@@ -50,7 +50,7 @@ Reusable code lives in two places in this repository, so another program can cop
 | Practice | Status | Notes |
 |----------|--------|-------|
 | Alerts first, dashboards second | Done | the alert engine and channels are the core of the hub |
-| Dead man's switch: ping an outside monitor only while healthy; backup heartbeat only after a good backup | Hub done (#142), backup ping needs #133 | an external Uptime Kuma push monitor on another server; `heartbeat_url`, `heartbeat_backup_url` |
+| Dead man's switch: ping an outside monitor only while healthy; backup heartbeat only after a good backup | Done (#142, #133) | an external Uptime Kuma push monitor on another server; `heartbeat_url`, `heartbeat_backup_url` |
 | Outside monitor on a different server or provider | Reference | document in the deploy guide; not code |
 | Inside watchdog for disk, memory, unhealthy containers, local health | Planned (#141) | the pm2go agent already reports host disk and memory; the watchdog covers the container host itself |
 | Alert levels with a minimum level per destination | Done | info, warning, critical; per-chat minimum level |
@@ -71,11 +71,11 @@ Reusable code lives in two places in this repository, so another program can cop
 
 | Practice | Status | Notes |
 |----------|--------|-------|
-| Consistent backups of every data file | Planned (#133) | |
-| Retention ladder (daily, weekly, monthly, yearly, plus recent hours) | Planned (#133) | |
-| Record every run in a table, show admins, warn when the last good backup is too old | Planned (#133) | |
-| Retry with backoff, catch up at start-up when stale | Planned (#133) | |
-| Real restore test | Planned (#133) | an automated round trip in CI; a rehearsal on real infrastructure is part of #106 |
+| Consistent backups of every data file | Done | `pm2go hub backup`, see [pm2go-backup.md](pm2go-backup.md) |
+| Retention ladder (daily, weekly, monthly, yearly, plus recent hours) | Done | `ladderKeep` |
+| Record every run in a table, show admins, warn when the last good backup is too old | Done | `backup_runs`, Settings page, `backup_stale` event and rule |
+| Retry with backoff, catch up at start-up when stale | Done | 1, 2, 4, 8 minutes, five tries |
+| Real restore test | Done (CI round trip), rehearsal planned (#106) | an automated round trip in the hub tests; a rehearsal on real infrastructure is part of #106 |
 | Second bucket with its own token, encrypted dumps (age), incremental file copy, read-only token for the admin screen | Later | needs a decision on new dependencies (a `go.mod` change releases every component) |
 
 ## Database

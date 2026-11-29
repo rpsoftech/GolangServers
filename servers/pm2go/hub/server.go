@@ -17,6 +17,9 @@ import (
 
 // Run starts the hub. args are the flags after "hub".
 func Run(args []string) error {
+	if handled, err := RunBackupCommand(args, os.Stdout); handled { // "hub backup" and "hub restore", backup_cmd.go
+		return err
+	}
 	if len(args) > 0 && args[0] == "test-alert" {
 		return runTestAlert(args[1:], os.Stdout)
 	}
@@ -171,6 +174,8 @@ func Run(args []string) error {
 	hb.Apply()
 	defer hb.Stop()
 	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles, ops: hb}
+	defer holdHome(home)()                       // hub.pid, so "hub restore" refuses while this hub runs (restore.go)
+	api.backup = startBackups(store, home, stop) // scheduled backups (backup_sched.go)
 	handler := api.Handler()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 2)

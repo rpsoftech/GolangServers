@@ -275,7 +275,7 @@ func TestHeartbeatManagerPingsOnlyWhenHealthy(t *testing.T) {
 	st := newTestStore(t)
 	healthy := &atomicBool{}
 	healthy.Set(true)
-	saveOpsSettings(st, OpsSettings{HeartbeatURL: mon.URL + "/api/push/TOK", HeartbeatInterval: 5, HeartbeatBackupURL: mon.URL + "/api/push/BACKUP"})
+	saveOpsSettings(st, OpsSettings{HeartbeatURL: mon.URL + "/api/push/TOK", HeartbeatInterval: 5})
 	hb := NewHeartbeat(st, func() (bool, string) {
 		if healthy.Get() {
 			return true, ""
@@ -287,13 +287,6 @@ func TestHeartbeatManagerPingsOnlyWhenHealthy(t *testing.T) {
 	waitFor(t, "first heartbeat", func() bool { return hits.Get("/api/push/TOK") >= 1 })
 	if s := hb.Status(); s.Main.LastOK.IsZero() || s.Main.Host == "" {
 		t.Fatalf("status %+v", s)
-	}
-	// the backup heartbeat is sent only when the backup job asks for it
-	if hits.Get("/api/push/BACKUP") != 0 {
-		t.Fatal("backup pinged without a backup")
-	}
-	if err := hb.PingBackup(context.Background()); err != nil || hits.Get("/api/push/BACKUP") != 1 {
-		t.Fatalf("backup ping: %v %d", err, hits.Get("/api/push/BACKUP"))
 	}
 	// direct beat while unhealthy sends nothing
 	healthy.Set(false)

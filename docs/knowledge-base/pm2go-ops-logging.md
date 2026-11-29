@@ -41,14 +41,13 @@ Hub settings (Settings page, "Operations", admin; API `GET`/`PUT /api/settings/o
 | `heartbeat_url` | Push URL of an outside monitor. Write-only: the API returns `heartbeat_url_set` and the host only. `clear_heartbeat_url: true` removes it. |
 | `heartbeat_interval` | Seconds, 5 to 3600, default 60. |
 | `heartbeat_when` | `healthy` (default) or `always`. |
-| `heartbeat_backup_url` | Pinged by the backup job (#133) after a good backup via `Heartbeat.PingBackup`. |
 | `hub_name` | See below. |
 
-`PMGO_HEARTBEAT_URL`, `PMGO_HEARTBEAT_BACKUP_URL` and `PMGO_HUB_NAME` fill values that are not set in the dashboard (compose passes them from `.env`).
+`PMGO_HEARTBEAT_URL` and `PMGO_HUB_NAME` fill values that are not set in the dashboard (compose passes them from `.env`).
 
 Healthy means: the database answers, all migrations are applied, agents that are connected deliver metrics (some metric in the last 3 minutes), the alert engine evaluated in the last minute, and the log store had no write error since the last check. When not healthy the ping is skipped and the reason is shown on the Settings page (the monitor raises the alarm when pings stop). The Settings page shows last ok, last error and the skip reason.
 
-Uptime Kuma: create a monitor of type "Push" on a different server, set the heartbeat interval a little above `heartbeat_interval` (for example 90 s for 60 s), copy the push URL into `heartbeat_url`. For backups create a second Push monitor with an interval of a little over the backup period and put its URL in `heartbeat_backup_url`.
+Uptime Kuma: create a monitor of type "Push" on a different server, set the heartbeat interval a little above `heartbeat_interval` (for example 90 s for 60 s), copy the push URL into `heartbeat_url`. For backups create a second Push monitor with an interval of a little over the backup period and put its URL into the backup settings (`heartbeat_backup_url`, pinged after each verified backup, see `pm2go-backup.md`); it is separate from `heartbeat_url`.
 
 ## Alert polish
 

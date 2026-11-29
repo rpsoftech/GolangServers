@@ -183,9 +183,6 @@ func checkStoredSettings(home string, c *envcheck.Checker) {
 		if o.HeartbeatURL != "" {
 			c.URL("heartbeat_url", o.HeartbeatURL, "http", "https")
 		}
-		if o.HeartbeatBackupURL != "" {
-			c.URL("heartbeat_backup_url", o.HeartbeatBackupURL, "http", "https")
-		}
 		if v := o.HeartbeatInterval; v != 0 && (v < minHeartbeatInterval || v > maxHeartbeatInterval) {
 			c.Addf("heartbeat_interval is %d, allowed range is %d to %d seconds", v, minHeartbeatInterval, maxHeartbeatInterval)
 		}
@@ -194,7 +191,7 @@ func checkStoredSettings(home string, c *envcheck.Checker) {
 		}
 	}
 	// environment fallbacks are checked too: a typo there must not be silent
-	for _, name := range []string{"PMGO_HEARTBEAT_URL", "PMGO_HEARTBEAT_BACKUP_URL"} {
+	for _, name := range []string{"PMGO_HEARTBEAT_URL"} {
 		c.URL(name, strings.TrimSpace(os.Getenv(name)), "http", "https")
 	}
 }

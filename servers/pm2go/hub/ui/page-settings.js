@@ -10,6 +10,7 @@ async function pageSettings() {
       keyCreator(), info.legacy_agent_key_enabled ? h('div', { class: 'sub', style: 'margin-top:12px' }, 'The legacy shared key is still accepted; disable it under Agent keys once every host has its own key.') : null)]),
     ...(!admin ? [] : [h('h2', {}, 'Alert notifications'), h('div', { class: 'card' }, 'Telegram, Slack, webhook and email destinations, quiet hours and maintenance silences moved to ', h('a', { href: '#/channels' }, 'Channels'), ' and ', h('a', { href: '#/alerts' }, 'Alerts'), '.')]),
     ...(!admin ? [] : [h('h2', {}, 'Operations'), await opsCard()]),
+    ...(!admin ? [] : [backupSection()]), // backup.js
     h('div', { class: 'sub', style: 'margin-top:12px' }, `Metrics, events and alert history are kept for ${info.retention_days} days.`));
 }
 registerNav('#/settings', 'Settings');
@@ -20,7 +21,6 @@ async function opsCard() {
   const o = await api('/api/settings/ops');
   const name = h('input', { value: o.hub_name || '', placeholder: o.hub_name_effective + ' (default: host name)' });
   const url = h('input', { type: 'password', autocomplete: 'off', placeholder: o.heartbeat_url_set ? '•••••••• (saved, leave blank to keep)' : 'https://uptime.example.com/api/push/TOKEN?status=up' });
-  const burl = h('input', { type: 'password', autocomplete: 'off', placeholder: o.heartbeat_backup_url_set ? '•••••••• (saved, leave blank to keep)' : 'push URL pinged after each good backup' });
   const iv = h('input', { type: 'number', min: 5, max: 3600, value: o.heartbeat_interval, style: 'width:90px' });
   const when = h('select', {}, ['healthy', 'always'].map(w => h('option', { value: w, selected: w === o.heartbeat_when }, w)));
   const st = o.status.main || {};
@@ -30,9 +30,7 @@ async function opsCard() {
   const save = async clear => {
     const body = { hub_name: name.value, heartbeat_interval: Number(iv.value) || 0, heartbeat_when: when.value };
     if (url.value) body.heartbeat_url = url.value;
-    if (burl.value) body.heartbeat_backup_url = burl.value;
     if (clear === 'main') body.clear_heartbeat_url = true;
-    if (clear === 'backup') body.clear_heartbeat_backup_url = true;
     try { await api('/api/settings/ops', { method: 'PUT', body }); toast('saved'); route(); } catch (e) { toast(e.message, true); }
   };
   return h('div', { class: 'card' },
@@ -41,10 +39,8 @@ async function opsCard() {
       h('div', {}, h('label', {}, 'Hub name'), name),
       h('div', { class: 'full' }, h('label', {}, 'Heartbeat URL'), url),
       h('div', {}, h('label', {}, 'Interval (seconds)'), iv),
-      h('div', {}, h('label', {}, 'Ping when'), when),
-      h('div', { class: 'full' }, h('label', {}, 'Backup heartbeat URL'), burl)),
+      h('div', {}, h('label', {}, 'Ping when'), when)),
     h('div', { class: 'sub', style: 'margin:8px 0' }, stText),
     h('div', {}, h('button', { class: 'primary', on: { click: () => save() } }, 'Save'),
-      o.heartbeat_url_set ? h('button', { on: { click: () => save('main') } }, 'Remove heartbeat URL') : null,
-      o.heartbeat_backup_url_set ? h('button', { on: { click: () => save('backup') } }, 'Remove backup URL') : null));
+      o.heartbeat_url_set ? h('button', { on: { click: () => save('main') } }, 'Remove heartbeat URL') : null));
 }

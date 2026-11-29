@@ -15,20 +15,19 @@ func (a *API) opsRoutes(mux *http.ServeMux, admin func(http.HandlerFunc) http.Ha
 }
 
 type opsView struct {
-	HubName               string          `json:"hub_name"`
-	HubNameEffective      string          `json:"hub_name_effective"`
-	HeartbeatURLSet       bool            `json:"heartbeat_url_set"`
-	HeartbeatURLHost      string          `json:"heartbeat_url_host,omitempty"`
-	HeartbeatBackupURLSet bool            `json:"heartbeat_backup_url_set"`
-	HeartbeatInterval     int             `json:"heartbeat_interval"`
-	HeartbeatWhen         string          `json:"heartbeat_when"`
-	Status                HeartbeatStatus `json:"status"`
+	HubName           string          `json:"hub_name"`
+	HubNameEffective  string          `json:"hub_name_effective"`
+	HeartbeatURLSet   bool            `json:"heartbeat_url_set"`
+	HeartbeatURLHost  string          `json:"heartbeat_url_host,omitempty"`
+	HeartbeatInterval int             `json:"heartbeat_interval"`
+	HeartbeatWhen     string          `json:"heartbeat_when"`
+	Status            HeartbeatStatus `json:"status"`
 }
 
 func (a *API) opsView() opsView {
 	o := LoadOpsSettings(a.store)
 	v := opsView{HubName: o.HubName, HubNameEffective: o.EffectiveHubName(),
-		HeartbeatURLSet: o.HeartbeatURL != "", HeartbeatBackupURLSet: o.HeartbeatBackupURL != "",
+		HeartbeatURLSet:   o.HeartbeatURL != "",
 		HeartbeatInterval: o.EffectiveInterval(), HeartbeatWhen: o.EffectiveWhen()}
 	if o.HeartbeatURL != "" {
 		v.HeartbeatURLHost = heartbeat.Host(o.HeartbeatURL)
@@ -45,13 +44,11 @@ func (a *API) getOps(w http.ResponseWriter, r *http.Request) { writeJSON(w, a.op
 // URLs are write-only: send a value to set one, clear_* to remove one.
 func (a *API) putOps(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		HubName              *string `json:"hub_name"`
-		HeartbeatURL         *string `json:"heartbeat_url"`
-		ClearHeartbeatURL    bool    `json:"clear_heartbeat_url"`
-		HeartbeatBackupURL   *string `json:"heartbeat_backup_url"`
-		ClearHeartbeatBackup bool    `json:"clear_heartbeat_backup_url"`
-		HeartbeatInterval    *int    `json:"heartbeat_interval"`
-		HeartbeatWhen        *string `json:"heartbeat_when"`
+		HubName           *string `json:"hub_name"`
+		HeartbeatURL      *string `json:"heartbeat_url"`
+		ClearHeartbeatURL bool    `json:"clear_heartbeat_url"`
+		HeartbeatInterval *int    `json:"heartbeat_interval"`
+		HeartbeatWhen     *string `json:"heartbeat_when"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -85,8 +82,7 @@ func (a *API) putOps(w http.ResponseWriter, r *http.Request) {
 		changed = append(changed, name)
 		return true
 	}
-	if !setURL(&o.HeartbeatURL, in.HeartbeatURL, in.ClearHeartbeatURL, "heartbeat_url") ||
-		!setURL(&o.HeartbeatBackupURL, in.HeartbeatBackupURL, in.ClearHeartbeatBackup, "heartbeat_backup_url") {
+	if !setURL(&o.HeartbeatURL, in.HeartbeatURL, in.ClearHeartbeatURL, "heartbeat_url") {
 		return
 	}
 	if in.HeartbeatInterval != nil {
