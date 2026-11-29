@@ -55,7 +55,16 @@ func TestEndToEnd(t *testing.T) {
 	if c != 0 {
 		t.Fatalf("start: %d %q %q", c, o, e)
 	}
-	contains(t, o, "e2e", "online")
+	contains(t, o, "e2e")
+	// start returns while the child is still launching; wait (generously, CI is slow) until it is online
+	for end := time.Now().Add(30 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if _, o, _ = run("ls"); strings.Contains(o, "online") {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("e2e never came online:\n%s", o)
+		}
+	}
 
 	if c, o, _ = run("ls"); c != 0 {
 		t.Fatalf("ls: %d", c)

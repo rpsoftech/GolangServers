@@ -20,7 +20,7 @@ type migration struct {
 var migrations = []migration{
 	{version: 1, name: "initial schema", sql: schemaV1},
 	{version: 2, name: "users, sessions, api tokens, audit log", sql: schemaV2},
-	// version 3 is reserved for deployment tracking (#96)
+	{version: 3, name: "deployments", sql: schemaV3},
 	{version: 4, name: "alert channels, silences, delivery results", sql: schemaV4, fn: migrateTelegramToChannels},
 }
 
@@ -49,6 +49,16 @@ CREATE TABLE audit (
   action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
   success INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX audit_ts ON audit(ts);
+`
+
+const schemaV3 = `
+CREATE TABLE deployments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, server TEXT NOT NULL, name TEXT NOT NULL,
+  revision TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '', dirty INTEGER NOT NULL DEFAULT 0, prev_revision TEXT NOT NULL DEFAULT '');
+CREATE INDEX deployments_server_ts ON deployments(server, ts);
+CREATE TABLE deploy_baseline (
+  server TEXT NOT NULL, name TEXT NOT NULL, revision TEXT NOT NULL, PRIMARY KEY (server, name));
 `
 
 const schemaV4 = `
@@ -96,8 +106,8 @@ CREATE INDEX IF NOT EXISTS alert_history_ts ON alert_history(ts);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `
 
-// migrate applies every migration newer than the recorded version, each in
-// its own transaction together with its schema_migrations row.
+// migrate applies every migration that is not recorded yet, in version order,
+// each in its own transaction together with its schema_migrations row.
 func migrate(db *sql.DB, list []migration) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
   version INTEGER PRIMARY KEY, name TEXT, applied_at INTEGER)`); err != nil {
@@ -107,13 +117,32 @@ func migrate(db *sql.DB, list []migration) error {
 	if err := db.QueryRow(`SELECT COALESCE(MAX(version),0) FROM schema_migrations`).Scan(&cur); err != nil {
 		return fmt.Errorf("migrations: %w", err)
 	}
+	known := map[int]bool{}
 	latest := 0
-	if n := len(list); n > 0 {
-		latest = list[n-1].version
+	for _, m := range list {
+		known[m.version] = true
+		latest = max(latest, m.version)
 	}
-	if cur > latest {
-		return fmt.Errorf("migrations: database schema version %d is newer than this binary supports (%d); upgrade pm2go", cur, latest)
+	// A recorded version this binary does not know means the database comes
+	// from a newer build: refuse instead of guessing.
+	rows, err := db.Query(`SELECT version FROM schema_migrations`)
+	if err != nil {
+		return fmt.Errorf("migrations: %w", err)
 	}
+	applied := map[int]bool{}
+	for rows.Next() {
+		var v int
+		if err := rows.Scan(&v); err != nil {
+			rows.Close()
+			return fmt.Errorf("migrations: %w", err)
+		}
+		applied[v] = true
+		if !known[v] {
+			rows.Close()
+			return fmt.Errorf("migrations: database schema version %d is newer than this binary supports (%d); upgrade pm2go", v, latest)
+		}
+	}
+	rows.Close()
 	if cur == 0 && len(list) > 0 {
 		// Database created before versioning existed: tables are there, no
 		// version rows. Record version 1 without running it.
@@ -126,11 +155,14 @@ func migrate(db *sql.DB, list []migration) error {
 				list[0].version, list[0].name, time.Now().UnixMilli()); err != nil {
 				return fmt.Errorf("migration %d (%s): %w", list[0].version, list[0].name, err)
 			}
-			cur = list[0].version
+			applied[list[0].version] = true
 		}
 	}
+	// Apply every migration that is not recorded yet, in version order. This is
+	// set based (not "newer than the maximum") so branches that merged out of
+	// order, for example version 4 before version 3, still get both.
 	for _, m := range list {
-		if m.version <= cur {
+		if applied[m.version] {
 			continue
 		}
 		if err := applyMigration(db, m); err != nil {

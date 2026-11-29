@@ -55,6 +55,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
+	mux.HandleFunc("GET /api/deployments", viewer(a.deployments))
 	mux.HandleFunc("GET /api/issues", viewer(a.issues))
 	mux.HandleFunc("POST /api/issues/status", operator(a.issueStatus))
 
