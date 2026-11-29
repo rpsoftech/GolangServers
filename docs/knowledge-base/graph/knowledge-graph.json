@@ -43,13 +43,14 @@
   {
    "id": "comp:logging",
    "kind": "component",
-   "name": "Rotating log writer",
-   "summary": "Children write through RotatingFile: size rotation, gzip, per-line callback that feeds the agent. Source of the 'children die with the daemon' limitation (#99).",
+   "name": "Log tailing and rotation",
+   "summary": "Children write straight to their log files (O_APPEND). logTail follows each file by offset, reports complete lines to the agent hook and rotates by copy-truncate with gzip archives. Files stay valid across daemon restarts (#99).",
    "code": [
-    "type:daemon.RotatingFile"
+    "type:daemon.logTail"
    ],
    "docs": [
-    "pm2go.md"
+    "pm2go.md",
+    "pm2go-daemon-restart.md"
    ]
   },
   {
@@ -387,10 +388,10 @@
    "summary": "feat/pm2go-process-manager collects every feature PR; PR #88 merges it to main once, because main runs release workflows on every push."
   },
   {
-   "id": "con:children-tied-to-daemon",
+   "id": "con:daemon-restart-adoption",
    "kind": "concept",
-   "name": "Children tied to the daemon",
-   "summary": "Child output goes through daemon pipes, so children die with the daemon. KillMode=control-group in the unit. Fix tracked in #99."
+   "name": "Daemon restart adoption",
+   "summary": "A state file records each child (pid, process start time, command line). A restarted daemon adopts children whose start time and command line still match, treats zombies as dead, and restarts the ones that exited meanwhile (#99). systemd unit uses KillMode=process."
   },
   {
    "id": "flow:start",
@@ -408,7 +409,7 @@
    "id": "flow:log-stream",
    "kind": "flow",
    "name": "Log stream",
-   "summary": "Child output -\u003e RotatingFile (file + line hook) -\u003e Agent batch (500 ms) -\u003e Registry ring + issue grouping + live subscribers -\u003e dashboard WebSocket."
+   "summary": "Child writes its log file -\u003e logTail reads new lines (file + line hook) -\u003e Agent batch (500 ms) -\u003e Registry ring + issue grouping + live subscribers -\u003e dashboard WebSocket."
   },
   {
    "id": "flow:alerting",
@@ -461,9 +462,14 @@
    }
   },
   {
-   "id": "code:type:daemon.RotatingFile",
+   "id": "code:type:daemon.logTail",
    "kind": "code",
-   "name": "type:daemon.RotatingFile"
+   "name": "type:daemon.logTail",
+   "summary": "logTail follows a log file that a child writes to directly (O_APPEND), so the file stays valid when the daemon restarts.",
+   "extra": {
+    "file": "servers/pm2go/daemon/logfile.go",
+    "line": "24"
+   }
   },
   {
    "id": "code:type:daemon.Sampler",
@@ -1364,8 +1370,8 @@
   },
   {
    "from": "comp:logging",
-   "to": "con:children-tied-to-daemon",
-   "kind": "causes"
+   "to": "con:daemon-restart-adoption",
+   "kind": "enables"
   },
   {
    "from": "flow:start",
@@ -1444,7 +1450,7 @@
   },
   {
    "from": "comp:logging",
-   "to": "code:type:daemon.RotatingFile",
+   "to": "code:type:daemon.logTail",
    "kind": "implemented_in"
   },
   {
@@ -1565,6 +1571,11 @@
   {
    "from": "comp:logging",
    "to": "doc:pm2go.md",
+   "kind": "documented_in"
+  },
+  {
+   "from": "comp:logging",
+   "to": "doc:pm2go-daemon-restart.md",
    "kind": "documented_in"
   },
   {
