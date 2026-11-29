@@ -22,6 +22,10 @@ type Config struct {
 	LogRetentionDays int `json:"log_retention_days,omitempty"`
 	LogMaxMB         int `json:"log_max_mb,omitempty"`
 	LogRatePerSec    int `json:"log_rate_per_sec,omitempty"`
+	// Stored profiles (pm2go-profiling.md): keep at most this many, none older than this many days.
+	// Zero = default (100 profiles, 14 days). Profiles can contain sensitive data.
+	ProfileMaxCount int `json:"profile_max_count,omitempty"`
+	ProfileMaxDays  int `json:"profile_max_days,omitempty"`
 	// Optional built-in TLS; command line flags override these.
 	TLSCert    string `json:"tls_cert,omitempty"`
 	TLSKey     string `json:"tls_key,omitempty"`
