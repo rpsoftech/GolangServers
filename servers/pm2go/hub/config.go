@@ -17,6 +17,11 @@ type Config struct {
 	AgentKey      string `json:"agent_key"`
 	SessionSecret string `json:"session_secret"`
 	RetentionDays int    `json:"retention_days"`
+	// Stored process logs (logs.db), see docs/knowledge-base/pm2go-log-search.md. Zero = default
+	// (3 days, 512 MB, 500 lines/s per process). Logs can hold secrets: keep retention short.
+	LogRetentionDays int `json:"log_retention_days,omitempty"`
+	LogMaxMB         int `json:"log_max_mb,omitempty"`
+	LogRatePerSec    int `json:"log_rate_per_sec,omitempty"`
 	// Optional built-in TLS; command line flags override these.
 	TLSCert    string `json:"tls_cert,omitempty"`
 	TLSKey     string `json:"tls_key,omitempty"`

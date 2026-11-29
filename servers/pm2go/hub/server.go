@@ -88,6 +88,13 @@ func Run(args []string) error {
 	defer store.Close()
 	issues := NewIssues(store)
 	reg := NewRegistry(store, issues)
+	logs, err := OpenLogStore(home, LogOptions{RetentionDays: cfg.LogRetentionDays, MaxMB: cfg.LogMaxMB, RatePerSec: cfg.LogRatePerSec})
+	if err != nil {
+		return err
+	}
+	defer logs.Close()
+	loadLogRetention(store, cfg, logs)
+	reg.AttachLogStore(logs)
 	notif := NewNotifier(store)
 	engine, err := NewEngine(store, reg, notif)
 	if err != nil {
@@ -115,7 +122,7 @@ func Run(args []string) error {
 	if err != nil {
 		return err
 	}
-	api := &API{cfg: cfg, auth: au, store: store, reg: reg, engine: engine, notif: notif}
+	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif}
 	handler := api.Handler()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 2)

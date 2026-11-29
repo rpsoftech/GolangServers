@@ -48,6 +48,7 @@ CLI ──unix socket JSON-RPC──> daemon (Manager, Procs) ──hooks──>
 | | `store.go` | `OpenStore` (runs migrations), settings key/value, `Prune` |
 | | `migrations.go` | `migrations` list (versioned SQL or Go-func steps), `migrate`, `schema_migrations` table |
 | | `registry.go` | connected agents, latest `ServerState`, log rings, crash tracking, live-log subscribers, `Command` (send command, wait result) |
+| | `logstore.go`, `logmigrations.go`, `api_logs.go`, `registry_logs.go` | persistent log search in a separate `logs.db` (FTS5), batching writer with drop counters, retention, ring preload at start; see `pm2go-log-search.md` |
 | | `alerts.go` | `Rule`, `Engine` (state machine, escalation, reminders), rule CRUD, history |
 | | `channels.go`, `telegram.go`, `notify.go`, `silences.go`, `api_channels.go` | `Channel`, `Destination`, Telegram/Slack/webhook/email senders, `Dispatcher` (queue, rate limit, retry, results), silences and their routes (see `pm2go-alert-channels.md`) |
 | | `issues.go` | error-line classification and fingerprinting |
@@ -123,5 +124,4 @@ Merge conflicts happen here, so keep edits small and in separate functions or ne
 
 - `cli` tests (`cli/*_test.go`) swap the package variables `dial` and `spawn` (`client.go`) for a fake daemon; `TestEndToEnd` runs a real daemon in-process. Use `shortHome(t)` for a short `PMGO_HOME`, `capture(t, f)` for stdout. Start flags live in `startOpts` (`buildStartConfig`, `resolveStartTargets`).
 - The hub UI has no automated tests (checked by hand in a browser).
-- Hub restart loses the live log ring.
 - `Registry.OnLogs` holds the registry lock while fanning out to subscribers (non-blocking sends, but still a lock on the hot path).
