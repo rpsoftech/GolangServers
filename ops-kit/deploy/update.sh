@@ -122,6 +122,7 @@ WAIT_TIMEOUT=${OPSKIT_WAIT_TIMEOUT:-120}
 SLEEP=${OPSKIT_SLEEP:-sleep}
 BACKUP=${OPSKIT_BACKUP:-auto}
 BACKUP_COMMAND=${OPSKIT_BACKUP_COMMAND:-}
+BACKUP_FALLBACK=${OPSKIT_BACKUP_FALLBACK:-none}
 BACKUP_MOUNT=${OPSKIT_BACKUP_MOUNT:-/data}
 BACKUP_DIR=${OPSKIT_BACKUP_DIR:-$COMPOSE_DIR/backups}
 BACKUP_KEEP=${OPSKIT_BACKUP_KEEP:-5}
@@ -137,6 +138,9 @@ for name in "$IMAGE_VAR" "$TAG_VAR"; do
 done
 case $SERVICE in *[!A-Za-z0-9_.-]*) fail 1 "bad service name: $SERVICE" ;; esac
 case $BACKUP in auto | none) ;; *) fail 1 "OPSKIT_BACKUP must be auto or none" ;; esac
+case $BACKUP_FALLBACK in none | snapshot) ;; *) fail 1 "OPSKIT_BACKUP_FALLBACK must be none or snapshot" ;; esac
+# "hub" is the shorthand for the pm2go hub backup command (consistent snapshot of the running hub, no downtime).
+[ "$BACKUP_COMMAND" != hub ] || BACKUP_COMMAND="exec -T $SERVICE pm2go hub backup"
 case $HEALTH_TRIES$HEALTH_INTERVAL$WAIT_TIMEOUT$BACKUP_KEEP in *[!0-9]*) fail 1 "numeric setting is not a number" ;; esac
 
 if [ -n "$CHANNEL" ]; then
@@ -257,16 +261,29 @@ if [ -z "$CID" ]; then
 	log "backup skipped: the service was not running"
 elif [ "$BACKUP" = none ]; then
 	log "backup skipped: OPSKIT_BACKUP=none"
-elif [ -n "$BACKUP_COMMAND" ]; then
-	log "backup: docker compose $BACKUP_COMMAND"
-	if [ "$DRY" = 1 ]; then
-		log "dry-run: would run: docker compose $BACKUP_COMMAND"
-	else
-		# shellcheck disable=SC2086
-		dc $BACKUP_COMMAND >/dev/null || fail 2 "backup command failed, update aborted, nothing changed"
-	fi
 else
-	log "backup: OPSKIT_BACKUP_COMMAND is not set, using the volume snapshot fallback (the service is stopped for the copy)"
+	SNAPSHOT=0
+	if [ -n "$BACKUP_COMMAND" ]; then
+		log "backup: docker compose $BACKUP_COMMAND"
+		if [ "$DRY" = 1 ]; then
+			log "dry-run: would run: docker compose $BACKUP_COMMAND"
+		else
+			# shellcheck disable=SC2086
+			if out=$(dc $BACKUP_COMMAND); then
+				log "backup done: $(printf '%s\n' "$out" | sed -n 1p)"
+			elif [ "$BACKUP_FALLBACK" = snapshot ]; then
+				log "backup command failed (an image older than the command?), using the volume snapshot fallback"
+				SNAPSHOT=1
+			else
+				fail 2 "backup command failed, update aborted, nothing changed"
+			fi
+		fi
+	else
+		SNAPSHOT=1
+		log "backup: OPSKIT_BACKUP_COMMAND is not set, using the volume snapshot fallback (the service is stopped for the copy)"
+	fi
+fi
+if [ "${SNAPSHOT:-0}" = 1 ]; then
 	VOL=$(docker inspect --format "{{range .Mounts}}{{if eq .Destination \"$BACKUP_MOUNT\"}}{{.Name}}{{end}}{{end}}" "$CID") || VOL=
 	[ -n "$VOL" ] || fail 2 "backup failed: no named volume mounted at $BACKUP_MOUNT, update aborted, nothing changed"
 	BACKUP_FILE="$SERVICE-$(date -u +%Y%m%dT%H%M%SZ)-$(short "$OLD_ID").tgz"
