@@ -830,6 +830,77 @@
    "comp:store",
    "comp:ci",
    "comp:supervisor"
+  ],
+  "128": [
+   "comp:cli",
+   "comp:daemon",
+   "comp:rpc",
+   "comp:supervisor"
+  ],
+  "129": [
+   "comp:supervisor",
+   "comp:ecosystem",
+   "comp:logging",
+   "comp:cli"
+  ],
+  "130": [
+   "comp:supervisor",
+   "comp:alert-engine",
+   "comp:dashboard-ui",
+   "comp:protocol"
+  ],
+  "131": [
+   "comp:supervisor",
+   "comp:sampler",
+   "comp:cli"
+  ],
+  "132": [
+   "comp:api",
+   "comp:store",
+   "comp:agent",
+   "comp:dashboard-ui"
+  ],
+  "133": [
+   "comp:hub",
+   "comp:store",
+   "comp:dashboard-ui"
+  ],
+  "134": [
+   "comp:hub",
+   "comp:daemon",
+   "comp:registry",
+   "comp:alert-engine"
+  ],
+  "135": [
+   "comp:api",
+   "comp:store",
+   "comp:dashboard-ui"
+  ],
+  "136": [
+   "comp:alert-engine",
+   "comp:notifier-telegram",
+   "comp:dashboard-ui"
+  ],
+  "137": [
+   "comp:dashboard-ui",
+   "comp:api",
+   "comp:store"
+  ],
+  "138": [
+   "comp:cli"
+  ],
+  "139": [
+   "comp:sampler",
+   "comp:ci",
+   "comp:dashboard-ui",
+   "comp:hub",
+   "comp:agent",
+   "comp:daemon"
+  ],
+  "140": [
+   "comp:sdk-runtime",
+   "comp:protocol",
+   "comp:ci"
   ]
  }
 }

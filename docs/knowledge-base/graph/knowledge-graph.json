@@ -1047,6 +1047,175 @@
    }
   },
   {
+   "id": "issue:128",
+   "kind": "issue",
+   "name": "#128 PM2 CLI parity commands (ecosystem, reset, sendSignal, env, report, serve, trigger)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/128",
+    "pr": "",
+    "size_lane_needs": "M | Lane: cli+daemon | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md"
+   }
+  },
+  {
+   "id": "issue:129",
+   "kind": "issue",
+   "name": "#129 Process options (run as another user, env files, merged logs, log timestamps)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/129",
+    "pr": "",
+    "size_lane_needs": "M-L | Lane: daemon | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/129-process-options-run-as-another-user-env.md"
+   }
+  },
+  {
+   "id": "issue:130",
+   "kind": "issue",
+   "name": "#130 Health checks and start order between apps",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/130",
+    "pr": "",
+    "size_lane_needs": "L | Lane: daemon+hub | Needs first: #129 (merge order)",
+    "work_file": "docs/knowledge-base/pm2go-work/130-health-checks-and-start-order-between-ap.md"
+   }
+  },
+  {
+   "id": "issue:131",
+   "kind": "issue",
+   "name": "#131 Cgroup v2 resource limits per app (Linux)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/131",
+    "pr": "",
+    "size_lane_needs": "M | Lane: daemon | Needs first: #129 (merge order)",
+    "work_file": "docs/knowledge-base/pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md"
+   }
+  },
+  {
+   "id": "issue:132",
+   "kind": "issue",
+   "name": "#132 Per-host agent keys (named, revocable) instead of one shared key",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/132",
+    "pr": "",
+    "size_lane_needs": "M-L | Lane: hub | Needs first: none (migration 10)",
+    "work_file": "docs/knowledge-base/pm2go-work/132-per-host-agent-keys-named-revocable-inst.md"
+   }
+  },
+  {
+   "id": "issue:133",
+   "kind": "issue",
+   "name": "#133 Backup and restore of hub data",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/133",
+    "pr": "",
+    "size_lane_needs": "M | Lane: hub | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/133-backup-and-restore-of-hub-data.md"
+   }
+  },
+  {
+   "id": "issue:134",
+   "kind": "issue",
+   "name": "#134 Prometheus metrics for the hub and the daemon",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/134",
+    "pr": "",
+    "size_lane_needs": "M | Lane: hub+daemon | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md"
+   }
+  },
+  {
+   "id": "issue:135",
+   "kind": "issue",
+   "name": "#135 Single sign-on with OIDC (phase 2 of accounts)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/135",
+    "pr": "",
+    "size_lane_needs": "L | Lane: hub | Needs first: #132 (merge order, migration 11)",
+    "work_file": "docs/knowledge-base/pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md"
+   }
+  },
+  {
+   "id": "issue:136",
+   "kind": "issue",
+   "name": "#136 Alert acknowledge, runbook links, flapping detection",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/136",
+    "pr": "",
+    "size_lane_needs": "M | Lane: hub | Needs first: none (migration 12 optional)",
+    "work_file": "docs/knowledge-base/pm2go-work/136-alert-acknowledge-runbook-links-flapping.md"
+   }
+  },
+  {
+   "id": "issue:137",
+   "kind": "issue",
+   "name": "#137 Server tags and groups, search, mobile layout, light theme, CSV export",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/137",
+    "pr": "",
+    "size_lane_needs": "L | Lane: hub UI | Needs first: #136 (merge order, migration 13)",
+    "work_file": "docs/knowledge-base/pm2go-work/137-server-tags-and-groups-search-mobile-lay.md"
+   }
+  },
+  {
+   "id": "issue:138",
+   "kind": "issue",
+   "name": "#138 User-level systemd units (pm2go startup --user)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/138",
+    "pr": "",
+    "size_lane_needs": "S-M | Lane: cli | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md"
+   }
+  },
+  {
+   "id": "issue:139",
+   "kind": "issue",
+   "name": "#139 Missing test layers (fake /proc, end-to-end hub+agent+daemon, JS unit tests, Windows CI job)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/139",
+    "pr": "",
+    "size_lane_needs": "M-L | Lane: tests+ci | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md"
+   }
+  },
+  {
+   "id": "issue:140",
+   "kind": "issue",
+   "name": "#140 Node.js and Python SDKs for custom metrics, actions and error reports",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/140",
+    "pr": "",
+    "size_lane_needs": "L | Lane: sdk | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
+   }
+  },
+  {
    "id": "doc:pm2go-work/000-project.md",
    "kind": "doc",
    "name": "000-project.md",
@@ -1204,6 +1373,110 @@
    "name": "122-over-the-air-updates.md",
    "extra": {
     "path": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md",
+   "kind": "doc",
+   "name": "128-pm2-cli-parity-commands-ecosystem-reset.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/129-process-options-run-as-another-user-env.md",
+   "kind": "doc",
+   "name": "129-process-options-run-as-another-user-env.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/129-process-options-run-as-another-user-env.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/130-health-checks-and-start-order-between-ap.md",
+   "kind": "doc",
+   "name": "130-health-checks-and-start-order-between-ap.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/130-health-checks-and-start-order-between-ap.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md",
+   "kind": "doc",
+   "name": "131-cgroup-v2-resource-limits-per-app-linux.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/132-per-host-agent-keys-named-revocable-inst.md",
+   "kind": "doc",
+   "name": "132-per-host-agent-keys-named-revocable-inst.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/132-per-host-agent-keys-named-revocable-inst.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/133-backup-and-restore-of-hub-data.md",
+   "kind": "doc",
+   "name": "133-backup-and-restore-of-hub-data.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/133-backup-and-restore-of-hub-data.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md",
+   "kind": "doc",
+   "name": "134-prometheus-metrics-for-the-hub-and-the-d.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md",
+   "kind": "doc",
+   "name": "135-single-sign-on-with-oidc-phase-2-of-acco.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/136-alert-acknowledge-runbook-links-flapping.md",
+   "kind": "doc",
+   "name": "136-alert-acknowledge-runbook-links-flapping.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/136-alert-acknowledge-runbook-links-flapping.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/137-server-tags-and-groups-search-mobile-lay.md",
+   "kind": "doc",
+   "name": "137-server-tags-and-groups-search-mobile-lay.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/137-server-tags-and-groups-search-mobile-lay.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md",
+   "kind": "doc",
+   "name": "138-user-level-systemd-units-pm2go-startup-u.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md",
+   "kind": "doc",
+   "name": "139-missing-test-layers-fake-proc-end-to-end.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md",
+   "kind": "doc",
+   "name": "140-node-js-and-python-sdks-for-custom-metri.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
    }
   }
  ],
@@ -2251,6 +2524,316 @@
   {
    "from": "issue:122",
    "to": "doc:pm2go-work/122-over-the-air-updates.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:128",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:128",
+   "to": "comp:daemon",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:128",
+   "to": "comp:rpc",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:128",
+   "to": "comp:supervisor",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:128",
+   "to": "doc:pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:129",
+   "to": "comp:supervisor",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:129",
+   "to": "comp:ecosystem",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:129",
+   "to": "comp:logging",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:129",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:129",
+   "to": "doc:pm2go-work/129-process-options-run-as-another-user-env.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:130",
+   "to": "issue:129",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:130",
+   "to": "comp:supervisor",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:130",
+   "to": "comp:alert-engine",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:130",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:130",
+   "to": "comp:protocol",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:130",
+   "to": "doc:pm2go-work/130-health-checks-and-start-order-between-ap.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:131",
+   "to": "issue:129",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:131",
+   "to": "comp:supervisor",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:131",
+   "to": "comp:sampler",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:131",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:131",
+   "to": "doc:pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:132",
+   "to": "comp:api",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:132",
+   "to": "comp:store",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:132",
+   "to": "comp:agent",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:132",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:132",
+   "to": "doc:pm2go-work/132-per-host-agent-keys-named-revocable-inst.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:133",
+   "to": "comp:hub",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:133",
+   "to": "comp:store",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:133",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:133",
+   "to": "doc:pm2go-work/133-backup-and-restore-of-hub-data.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:134",
+   "to": "comp:hub",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:134",
+   "to": "comp:daemon",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:134",
+   "to": "comp:registry",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:134",
+   "to": "comp:alert-engine",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:134",
+   "to": "doc:pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:135",
+   "to": "issue:132",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:135",
+   "to": "comp:api",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:135",
+   "to": "comp:store",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:135",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:135",
+   "to": "doc:pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:136",
+   "to": "comp:alert-engine",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:136",
+   "to": "comp:notifier-telegram",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:136",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:136",
+   "to": "doc:pm2go-work/136-alert-acknowledge-runbook-links-flapping.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:137",
+   "to": "issue:136",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:137",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:137",
+   "to": "comp:api",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:137",
+   "to": "comp:store",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:137",
+   "to": "doc:pm2go-work/137-server-tags-and-groups-search-mobile-lay.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:138",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:138",
+   "to": "doc:pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:sampler",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:ci",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:hub",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:agent",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "comp:daemon",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:139",
+   "to": "doc:pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:140",
+   "to": "comp:sdk-runtime",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:140",
+   "to": "comp:protocol",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:140",
+   "to": "comp:ci",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:140",
+   "to": "doc:pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md",
    "kind": "tracked_in"
   }
  ]
