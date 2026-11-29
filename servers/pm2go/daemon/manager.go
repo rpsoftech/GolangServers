@@ -23,6 +23,7 @@ type Manager struct {
 	procs  []*Proc
 	nextID int
 	lns    *listeners
+	tails  *tailTable                // log tailers shared by path, see logshare.go
 	sdk    atomic.Pointer[sdkServer] // SDK socket server, nil until ServeSDK
 	upd    atomic.Pointer[Updater]   // over-the-air updates, set by Run
 
@@ -42,7 +43,7 @@ type Manager struct {
 }
 
 func NewManager() *Manager {
-	return &Manager{sampler: NewSampler(), lns: newListeners(), dirty: make(chan struct{}, 1)}
+	return &Manager{sampler: NewSampler(), lns: newListeners(), tails: newTailTable(), dirty: make(chan struct{}, 1)}
 }
 
 // SetHooks registers receivers for process events and log lines. They run on
@@ -116,6 +117,9 @@ func validate(cfg *common.AppConfig) error {
 		default:
 			return fmt.Errorf("listen_network %q is not supported (tcp, tcp4, tcp6, unix)", network)
 		}
+	}
+	if _, err := resolveCred(*cfg); err != nil { // not root, unknown user, or not Linux
+		return err
 	}
 	if cfg.CronRestart != "" {
 		if _, err := cron.ParseStandard(cfg.CronRestart); err != nil {

@@ -2,6 +2,7 @@ package common
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 )
 
@@ -57,7 +58,46 @@ type AppConfig struct {
 	Listen                   string                       `json:"listen,omitempty"`         // shared socket, ":8080" or "unix:/run/app.sock"
 	ListenNetwork            string                       `json:"listen_network,omitempty"` // tcp (default), tcp4, tcp6, unix
 	WaitReady                bool                         `json:"wait_ready,omitempty"`
-	ListenTimeoutMs          int                          `json:"listen_timeout,omitempty"` // max wait for readiness
+	ListenTimeoutMs          int                          `json:"listen_timeout,omitempty"`  // max wait for readiness
+	UID                      IDRef                        `json:"uid,omitempty"`             // run as this user (name or number), needs a root daemon, Linux
+	GID                      IDRef                        `json:"gid,omitempty"`             // run with this group (name or number)
+	EnvFile                  StringList                   `json:"env_file,omitempty"`        // .env files read at every start
+	MergeLogs                bool                         `json:"merge_logs,omitempty"`      // all instances share one out and one error log file
+	Time                     bool                         `json:"time,omitempty"`            // stamp displayed log lines (docs/knowledge-base/pm2go-process-options.md)
+	LogDateFormat            string                       `json:"log_date_format,omitempty"` // Go time layout of the stamp, implies time
+}
+
+// DefaultLogDateFormat is the stamp layout used when time is on without log_date_format.
+const DefaultLogDateFormat = "2006-01-02 15:04:05"
+
+// IDRef is a user or group given by name or by number. In JSON and YAML both
+// "deploy" and 1000 (or "1000") are accepted; it is kept as a string.
+type IDRef string
+
+func (r *IDRef) UnmarshalJSON(b []byte) error {
+	var n json.Number
+	if err := json.Unmarshal(b, &n); err == nil {
+		*r = IDRef(n.String())
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(b, &s); err != nil {
+		return errors.New("uid and gid must be a name or a number")
+	}
+	*r = IDRef(strings.TrimSpace(s))
+	return nil
+}
+
+// LogStamp returns the layout used to stamp displayed log lines, and false
+// when stamps are off. log_date_format implies time.
+func (c AppConfig) LogStamp() (string, bool) {
+	if c.LogDateFormat != "" {
+		return c.LogDateFormat, true
+	}
+	if c.Time {
+		return DefaultLogDateFormat, true
+	}
+	return "", false
 }
 
 // UnmarshalJSON also collects `env_<profile>` keys into EnvProfiles.
@@ -72,7 +112,7 @@ func (c *AppConfig) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	for k, v := range raw {
-		if !strings.HasPrefix(k, "env_") || len(k) == 4 {
+		if !strings.HasPrefix(k, "env_") || len(k) == 4 || k == "env_file" { // env_file is the .env file option, so a profile cannot be named "file"
 			continue
 		}
 		var m map[string]string
@@ -175,7 +215,9 @@ type ProcessInfo struct {
 	OutLog    string    `json:"out_log"`
 	ErrLog    string    `json:"err_log"`
 	Config    AppConfig `json:"config"`
-	Git       *GitInfo  `json:"git,omitempty"` // checkout of the working directory, nil outside a repository
+	User      string    `json:"user,omitempty"`  // user the child runs as, empty for the daemon's own user
+	Error     string    `json:"error,omitempty"` // why the last start failed (env file, credentials), cleared by a successful start
+	Git       *GitInfo  `json:"git,omitempty"`   // checkout of the working directory, nil outside a repository
 	// Custom metrics and actions reported by the app through the SDK (empty
 	// when the app does not use it). See docs/knowledge-base/pm2go-sdk-protocol.md.
 	Custom      map[string]float64 `json:"custom,omitempty"`

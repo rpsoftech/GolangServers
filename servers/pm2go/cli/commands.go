@@ -193,6 +193,9 @@ type startOpts struct {
 	waitReady                          bool
 	listenTimeout                      int
 	envs                               multi
+	uid, gid, logDateFormat            string
+	envFiles                           multi
+	mergeLogs, timeStamps              bool
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -223,6 +226,12 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.BoolVar(&o.waitReady, "wait-ready", false, "wait for the app to signal ready")
 	fs.IntVar(&o.listenTimeout, "listen-timeout", 0, "ms to wait for ready (default 8000)")
 	fs.Var(&o.envs, "env", "KEY=VAL (repeatable)")
+	fs.StringVar(&o.uid, "uid", "", "run as this user (name or number, needs a root daemon, Linux)")
+	fs.StringVar(&o.gid, "gid", "", "run with this group (name or number)")
+	fs.Var(&o.envFiles, "env-file", ".env file read at every start (repeatable)")
+	fs.BoolVar(&o.mergeLogs, "merge-logs", false, "all instances write to one out and one error log file")
+	fs.BoolVar(&o.timeStamps, "time", false, "stamp log lines shown by logs and the dashboard")
+	fs.StringVar(&o.logDateFormat, "log-date-format", "", "Go time layout of the stamp (implies --time)")
 	return fs, o
 }
 
@@ -297,6 +306,15 @@ func buildStartConfig(o *startOpts, target string, scriptArgs []string) (common.
 			}
 			c.StopExitCodes = append(c.StopExitCodes, n)
 		}
+	}
+	c.UID, c.GID = common.IDRef(strings.TrimSpace(o.uid)), common.IDRef(strings.TrimSpace(o.gid))
+	c.MergeLogs, c.Time, c.LogDateFormat = o.mergeLogs, o.timeStamps, o.logDateFormat
+	for _, f := range o.envFiles { // stored absolute: the daemon resolves relative paths against cwd, the user typed them against the shell's
+		abs, err := filepath.Abs(f)
+		if err != nil {
+			return c, err
+		}
+		c.EnvFile = append(c.EnvFile, abs)
 	}
 	if o.noAuto {
 		f := false
@@ -391,6 +409,7 @@ func cmdLogs(args []string) error {
 	nostream := fs.Bool("nostream", false, "print and exit")
 	outOnly := fs.Bool("out", false, "stdout only")
 	errOnly := fs.Bool("err", false, "stderr only")
+	stamps := fs.Bool("timestamps", false, "stamp lines with the time they were read (apps with time or log_date_format always do)")
 	pos, _, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
@@ -403,7 +422,7 @@ func cmdLogs(args []string) error {
 	if err := call(common.MethodDescribe, common.TargetParams{Target: target}, &infos); err != nil {
 		return err
 	}
-	showLogs(infos, *lines, !*nostream, *outOnly, *errOnly)
+	showLogsStamped(infos, *lines, !*nostream, *outOnly, *errOnly, *stamps)
 	return nil
 }
 
