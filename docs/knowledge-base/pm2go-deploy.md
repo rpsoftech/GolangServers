@@ -2,26 +2,26 @@
 
 How to publish the hub (web dashboard) behind Caddy and how to put the agent and daemon on Linux hosts. Design and behaviour are in `pm2go.md`; what is done and open is in `pm2go-status.md`.
 
-Files live in `servers/pm2go/deploy/`: `Dockerfile`, `docker-compose.yml`, `Caddyfile.host`, `Caddyfile.container`, `.env.example`, `Dockerfile.dockerignore`.
+Files live in `servers/pm2go/deploy/`: `Dockerfile`, `docker-compose.yml` (pulls the published image), `docker-compose.build.yml` (override: build from the checkout), `Caddyfile.host`, `Caddyfile.container`, `.env.example`, `Dockerfile.dockerignore`.
 
 > The Docker and Caddy files were written on a laptop without Docker or Caddy and have not been run by hand. The `pm2go` GitHub workflow (`.github/workflows/pm2go.yml`) builds the image and smoke-tests `/healthz` and the health check on every pull request that touches pm2go, but a real deployment (Caddy, DNS, Telegram) is still unverified: do the verification steps at the end the first time (issue #106).
 
 ## Released artifacts
 
-Pushing a tag `pm2go-v<version>` runs the `pm2go` workflow: tests, then a GitHub release with Linux binaries and a published hub image.
+**Hub image**: published to GHCR with STAGING and PRODUCTION channels, see "Image channels" below (multi-arch amd64 and arm64):
+
+```bash
+docker pull ghcr.io/rpsoftech/pm2go-hub:production     # or :staging, or a promoted :<version>
+docker run -d --name pm2go-hub -p 127.0.0.1:8080:8080 -v pm2go-hub-data:/data ghcr.io/rpsoftech/pm2go-hub:production
+```
+
+If the package is private, run `docker login ghcr.io` with a token that has `read:packages` first.
+
+**Linux binaries for manual installs**: pushing a tag `pm2go-v<version>` runs the `pm2go` workflow (tests, then a GitHub release with the binaries and `SHA256SUMS`):
 
 ```bash
 git tag pm2go-v0.1.0 && git push origin pm2go-v0.1.0
 ```
-
-Pull the hub image (multi-arch amd64 and arm64):
-
-```bash
-docker pull ghcr.io/rpsoftech/pm2go-hub:pm2go-v0.1.0   # or :latest
-docker run -d --name pm2go-hub -p 127.0.0.1:8080:8080 -v pm2go-hub-data:/data ghcr.io/rpsoftech/pm2go-hub:latest
-```
-
-The image tag equals the git tag. If the package is private, run `docker login ghcr.io` with a token that has `read:packages` first.
 
 These tag releases are for manual installs. A binary from a GitHub release (and any binary you build yourself) has no release channel, so it never updates itself. Hosts that should update over the air run a binary built by the release pipeline (`utility/deploy`, component `pm2go`); see `pm2go-ota.md`.
 
@@ -52,8 +52,10 @@ On the hub server, from a checkout of this repository:
 
 ```bash
 cd servers/pm2go/deploy
-cp .env.example .env        # set PM2GO_DOMAIN and PM2GO_VERSION
-docker compose up -d --build
+cp .env.example .env        # set PM2GO_DOMAIN and PM2GO_IMAGE_TAG (production, staging or a version)
+docker compose pull && docker compose up -d     # published image from GHCR
+# or build from this checkout instead:
+# docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 docker compose logs hub     # first start prints the initial admin password (user `admin`, must be changed at first login) and the agent key ONCE
 ```
 
@@ -79,7 +81,7 @@ If Caddy runs in its own Docker container instead, put it on the `pm2go` compose
 ### Option B: no Caddy on the host
 
 ```bash
-docker compose --profile caddy up -d --build
+docker compose --profile caddy up -d
 ```
 
 Caddy gets a Let's Encrypt certificate for `PM2GO_DOMAIN` and listens on 80 and 443 (`Caddyfile.container`).
@@ -169,11 +171,27 @@ Machine names must be unique per hub. A second host with the same name replaces 
 - Kill a managed process twice quickly (`kill -9 <pid>`) and confirm a restart event, then trigger a test Telegram message from Settings.
 - Stop the daemon on a host (`pm2go kill`) and confirm the "Server offline" alert fires after about a minute.
 
+## Image channels (STAGING and PRODUCTION)
+
+The hub image is published to GitHub Container Registry by `.github/workflows/pm2go-image.yml`, with the same two channels as the other components (`release.yml`, `release-pipeline.md`).
+
+| Image tag | What it is | How it gets there |
+|-----------|-----------|-------------------|
+| `ghcr.io/rpsoftech/pm2go-hub:staging` | newest build from `main` | automatic on every push to `main` that touches `servers/pm2go` (also `:staging-<run number>` for pinning) |
+| `ghcr.io/rpsoftech/pm2go-hub:production` | the version you promoted | manual only |
+| `ghcr.io/rpsoftech/pm2go-hub:<version>` (for example `1.4.0`) | a promoted production version, never overwritten | created together with `:production` |
+
+Promote to production: **Actions, "pm2go hub image", Run workflow**, `env` PRODUCTION, `version` `1.4.0`, `source` the staging tag to promote (default `staging`, or `staging-42` to pick an exact build). Or push a tag `release/PRODUCTION/pm2go-hub/1.4.0`. Promotion copies the already published staging image to the production tags (no rebuild, same digest), so production runs exactly what staging ran. It uses the `Production` environment, so approvals configured there apply. A manual run with `env` STAGING builds the chosen ref and publishes the staging tags.
+
+One-time setup on GitHub: after the first publish, open the package `pm2go-hub` under the owner's Packages and set its visibility (a private package needs `docker login ghcr.io` on the server with a token that has `read:packages`) and give the repository write access to it so the workflow can push.
+
+Which channel to run: a test hub follows `staging`; the real hub follows `production` (the default) or a pinned `<version>`. Rolling back is `PM2GO_IMAGE_TAG=<older version>` and `docker compose up -d`.
+
 ## 6. Operate
 
 | Task | Command |
 |------|---------|
-| Update the hub | `git pull && docker compose up -d --build` (data volume is kept); or pull the published image and recreate the container. The hub does not update itself over the air (see "Updating the hub" below) |
+| Update the hub | `docker compose pull && docker compose up -d` (data volume is kept); to move to another channel change `PM2GO_IMAGE_TAG`. To build from source: `git pull` and the build override. The hub does not update itself over the air (see "Updating the hub" below) |
 | Logs | `docker compose logs -f hub` |
 | Back up | `docker run --rm -v pm2go_hub-data:/data -v "$PWD":/backup alpine tar czf /backup/pm2go-hub.tgz -C /data .` (volume name is `<compose project>_hub-data`) |
 | Restore | stop the hub, extract the archive back into the volume, start the hub |
@@ -181,7 +199,7 @@ Machine names must be unique per hub. A second host with the same name replaces 
 
 ### Updating the hub
 
-Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deployment is updated by replacing the image: `docker compose pull && docker compose up -d` for a published tag, or `git pull && docker compose up -d --build`. The data volume keeps the database, and schema migrations run when the new version starts (a hub binary never opens a database that is newer than it knows). The dashboard shows the hub version on the Updates page. Update the hub before the hosts when a release changes the agent protocol; the protocol only gains optional fields, so older agents keep working against a newer hub.
+Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deployment is updated by replacing the image: `docker compose pull && docker compose up -d`. The data volume keeps the database, and schema migrations run when the new version starts (a hub binary never opens a database that is newer than it knows). The dashboard shows the hub version on the Updates page. Update the hub before the hosts when a release changes the agent protocol; the protocol only gains optional fields, so older agents keep working against a newer hub.
 
 ## Security notes
 

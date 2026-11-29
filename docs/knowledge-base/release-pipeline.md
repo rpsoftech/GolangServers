@@ -33,3 +33,7 @@ Why: an `actions/cache` entry is saved only when its exact key does not exist ye
 ## pm2go
 
 `pm2go` (`./servers/pm2go`, linux amd64 and arm64) is a component like the others. The deploy tool injects `-X main.version=<N>`, which `servers/pm2go/main.go` copies into `cli.Version`, so the published number, `pm2go version` and the agent's hello are the same. Hosts update from these releases; see `pm2go-ota.md`. Any change under `servers/pm2go`, `utility/updater` or the packages they import releases `pm2go` to STAGING on the next push to `main`.
+
+## pm2go hub image
+
+The pm2go hub Docker image follows the same STAGING and PRODUCTION model through `.github/workflows/pm2go-image.yml`: a push to `main` that touches `servers/pm2go` publishes `ghcr.io/<owner>/pm2go-hub:staging`; production is a manual promotion of a published staging image (workflow dispatch or tag `release/PRODUCTION/pm2go-hub/<version>`). Details: `pm2go-deploy.md`, section "Image channels".

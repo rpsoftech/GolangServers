@@ -8,15 +8,18 @@
 #     A Caddy container gets the certificate and listens on 80/443.
 #     Set PM2GO_DOMAIN to your DNS name first.
 #
-# Run from servers/pm2go/deploy. The image is built from the repo root.
+# Run from servers/pm2go/deploy.
+#
+# The image comes from GHCR, published by .github/workflows/pm2go-image.yml:
+#   ghcr.io/rpsoftech/pm2go-hub:production   promoted, manual release (default)
+#   ghcr.io/rpsoftech/pm2go-hub:staging      every push to main
+#   ghcr.io/rpsoftech/pm2go-hub:<version>    a promoted production version
+# Choose with PM2GO_IMAGE_TAG in .env. To build from the checkout instead, add
+# the override file:  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 services:
   hub:
-    build:
-      context: ../../..
-      dockerfile: servers/pm2go/deploy/Dockerfile
-      args:
-        VERSION: ${PM2GO_VERSION:-dev}
-    image: pm2go-hub:${PM2GO_VERSION:-dev}
+    image: ghcr.io/rpsoftech/pm2go-hub:${PM2GO_IMAGE_TAG:-production}
+    pull_policy: always
     container_name: pm2go-hub
     restart: unless-stopped
     environment:

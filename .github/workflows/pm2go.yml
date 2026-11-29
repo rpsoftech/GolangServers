@@ -4,11 +4,14 @@ name: pm2go
 #
 # PR / push to main touching pm2go: format, vet, race tests, Linux build, and
 #   a build of the hub image with a smoke test (image is not pushed).
-# Tag pm2go-v*: the same checks, then
-#   - linux/amd64 and linux/arm64 binaries plus SHA256SUMS on a GitHub release
-#   - multi-arch image ghcr.io/<owner>/pm2go-hub:<tag> and :latest
+# Tag pm2go-v*: the same checks, then linux/amd64 and linux/arm64 binaries plus
+#   SHA256SUMS on a GitHub release (manual installs; hosts update themselves
+#   through the OTA channels, see pm2go-ota.md).
 #
-# Release by pushing a tag, for example: git tag pm2go-v0.1.0 && git push origin pm2go-v0.1.0
+# The hub image is published by pm2go-image.yml (STAGING and PRODUCTION
+# channels, same model as release.yml).
+#
+# Release binaries by pushing a tag, for example: git tag pm2go-v0.1.0 && git push origin pm2go-v0.1.0
 
 on:
   pull_request:
@@ -162,42 +165,3 @@ jobs:
             dist/pm2go-linux-arm64
             dist/SHA256SUMS
           generate_release_notes: true
-
-  publish-image:
-    name: publish hub image
-    if: github.ref_type == 'tag'
-    runs-on: ubuntu-latest
-    needs: [test, image]
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: docker/setup-qemu-action@v3
-
-      - uses: docker/setup-buildx-action@v3
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Lowercase image owner
-        id: owner
-        shell: bash
-        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
-
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: servers/pm2go/deploy/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          build-args: VERSION=${{ github.ref_name }}
-          tags: |
-            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
-            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:latest
-          cache-from: type=gha,scope=pm2go-hub
-          cache-to: type=gha,scope=pm2go-hub,mode=max

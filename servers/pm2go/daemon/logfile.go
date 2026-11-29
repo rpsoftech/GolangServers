@@ -138,10 +138,20 @@ func (t *logTail) feed(b []byte) {
 	t.partial = append([]byte(nil), data...)
 }
 
+// rotateAfterCopy is a test hook: it runs after the first copy and before the
+// catch-up passes, so a test can append bytes inside the copy window.
+var rotateAfterCopy = func() {}
+
+// maxCatchUpPasses bounds the catch-up loop under a very chatty child.
+const maxCatchUpPasses = 8
+
 // rotate copies the bytes read so far to a temporary file, truncates the log
 // and compresses the copy in the background. The child keeps its descriptor;
-// O_APPEND puts its next write at the new end. Bytes written between the copy
-// and the truncate are lost. Caller holds t.mu; f is the open log file.
+// O_APPEND puts its next write at the new end. Before truncating, bytes the
+// child appended during the copy are read again, reported and added to the
+// copy, until the file stops growing; only bytes written between the last
+// size check and the truncate itself (microseconds) can still be lost.
+// Caller holds t.mu; f is the open log file.
 func (t *logTail) rotate(f *os.File) {
 	pending := fmt.Sprintf("%s.%d.rot", t.path, time.Now().UnixNano())
 	out, err := os.OpenFile(pending, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
@@ -149,6 +159,26 @@ func (t *logTail) rotate(f *os.File) {
 		return
 	}
 	_, cerr := io.Copy(out, io.NewSectionReader(f, 0, t.off))
+	if cerr == nil {
+		rotateAfterCopy()
+		for pass := 0; pass < maxCatchUpPasses; pass++ {
+			st, err := f.Stat()
+			if err != nil || st.Size() <= t.off {
+				break
+			}
+			buf := make([]byte, st.Size()-t.off)
+			n, _ := f.ReadAt(buf, t.off)
+			if n <= 0 {
+				break
+			}
+			if _, err := out.Write(buf[:n]); err != nil {
+				cerr = err
+				break
+			}
+			t.off += int64(n)
+			t.feed(buf[:n])
+		}
+	}
 	if oerr := out.Close(); cerr != nil || oerr != nil {
 		os.Remove(pending)
 		return

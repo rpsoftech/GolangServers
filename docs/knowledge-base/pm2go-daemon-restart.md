@@ -18,7 +18,7 @@ The daemon used to pipe each child's stdout and stderr through its own writers. 
 
 ### 2. Rotation by copy-truncate
 
-When the file is larger than `log_max_size` the tailer first reads to the end, copies the file to `<name>.<ts>.rot`, truncates it, and gzips the copy to `name.1.gz` in the background (older files shift to `.2.gz` ... `.N.gz`, as before). `O_APPEND` makes the child continue at the new end. **Trade-off**: bytes written between the copy and the truncate are lost (a few lines under a very chatty app). Rename plus signal was rejected: it needs the app to reopen its files.
+When the file is larger than `log_max_size` the tailer first reads to the end, copies the file to `<name>.<ts>.rot`, truncates it, and gzips the copy to `name.1.gz` in the background (older files shift to `.2.gz` ... `.N.gz`, as before). `O_APPEND` makes the child continue at the new end. Bytes the child appends during the copy are read again, reported and added to the archive (up to 8 catch-up passes) before the truncate, so only bytes written in the microseconds between the last size check and the truncate itself can be lost. **Trade-off**: that tiny window remains, because the child owns its file descriptor. Rename plus signal was rejected: it needs the app to reopen its files.
 
 ### 3. State file
 

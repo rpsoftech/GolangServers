@@ -786,3 +786,65 @@ func TestDeleteRightAfterAdoptStillKillsTheProcess(t *testing.T) {
 		eventually(t, 5*time.Second, "adopted process killed", func() bool { return gone(rec.PID) })
 	}
 }
+
+// Lines the child appends while a rotation copy is in progress are reported
+// and archived, not lost (the catch-up passes before the truncate).
+func TestRotationKeepsLinesAppendedDuringTheCopy(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.log")
+	sink := &lineSink{}
+	tl, err := startTail(path, 200, 3, sink.add)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tl.Close()
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	extra := 0
+	old := rotateAfterCopy
+	rotateAfterCopy = func() { // the child writes inside the copy window, twice
+		for round := 0; round < 2; round++ {
+			for i := 0; i < 3; i++ {
+				fmt.Fprintf(f, "late %d\n", extra)
+				extra++
+			}
+		}
+	}
+	defer func() { rotateAfterCopy = old }()
+
+	for i := 0; i < 10; i++ { // 10 lines of 30 bytes: over the 200 byte limit
+		fmt.Fprintf(f, "line %02d %s\n", i, strings.Repeat("y", 20))
+	}
+	tl.sync()
+	rotateAfterCopy = old
+	tl.waitCompressed()
+
+	got := sink.all()
+	if len(got) != 10+extra {
+		t.Fatalf("%d lines reported, want %d (10 regular + %d appended during the copy): %v", len(got), 10+extra, extra, got)
+	}
+	// every line is in the archive too, in order
+	zf, err := os.Open(path + ".1.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zf.Close()
+	zr, err := gzip.NewReader(zf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(zr)
+	if n := strings.Count(string(b), "\n"); n != 10+extra {
+		t.Fatalf("archive holds %d lines, want %d", n, 10+extra)
+	}
+	if !strings.Contains(string(b), "late 0\n") || !strings.Contains(string(b), fmt.Sprintf("late %d\n", extra-1)) {
+		t.Fatalf("archive misses the late lines: %q", b)
+	}
+	if st, _ := os.Stat(path); st.Size() != 0 {
+		t.Fatalf("log not truncated, %d bytes left", st.Size())
+	}
+}

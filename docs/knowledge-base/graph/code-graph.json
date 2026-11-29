@@ -1,7 +1,7 @@
 {
  "generated_by": "docs/knowledge-base/graph/gen.go",
  "stats": {
-  "edges": 3973,
+  "edges": 3974,
   "files": 115,
   "funcs": 1003,
   "nodes": 1404,
@@ -337,7 +337,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
    "extra": {
-    "lines": "253"
+    "lines": "283"
    }
   },
   {
@@ -2272,7 +2272,7 @@
    "name": "gzipFile",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 204,
+   "line": 234,
    "doc": "gzipFile compresses src into dst, then removes src."
   },
   {
@@ -6399,7 +6399,7 @@
    "name": "Close",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 241,
+   "line": 271,
    "exported": true,
    "doc": "Close stops the tailer after a last read and reports a trailing partial line.",
    "extra": {
@@ -6412,7 +6412,7 @@
    "name": "Truncate",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 229,
+   "line": 259,
    "exported": true,
    "doc": "Truncate empties the file.",
    "extra": {
@@ -6425,7 +6425,7 @@
    "name": "drain",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 179,
+   "line": 209,
    "extra": {
     "receiver": "logTail"
    }
@@ -6436,7 +6436,7 @@
    "name": "enqueue",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 167,
+   "line": 197,
    "doc": "enqueue hands a rotated copy to the single compressor goroutine, which handles copies strictly in rotation order, so archive N is always the Nth newest rotation.",
    "extra": {
     "receiver": "logTail"
@@ -6472,7 +6472,7 @@
    "name": "rotate",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 145,
+   "line": 155,
    "doc": "rotate copies the bytes read so far to a temporary file, truncates the log and compresses the copy in the background.",
    "extra": {
     "receiver": "logTail"
@@ -6507,7 +6507,7 @@
    "name": "waitCompressed",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 201,
+   "line": 231,
    "doc": "waitCompressed blocks until every rotated copy queued so far is compressed.",
    "extra": {
     "receiver": "logTail"
@@ -24506,6 +24506,11 @@
   {
    "from": "method:daemon.logTail.rotate",
    "to": "method:daemon.logTail.enqueue",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.rotate",
+   "to": "method:daemon.logTail.feed",
    "kind": "calls"
   },
   {
