@@ -1,8 +1,9 @@
 'use strict';
 // Agent keys page (#/agent-keys, admin): one named, revocable key per host, plus the legacy shared key.
 // linkCommand and keyCreator are also used by the Settings page.
+// The key goes into a file (mode 0600), never onto the command line where `ps` shows it to other users.
 function linkCommand(key, machine) {
-  return `pm2go link --hub ${location.origin} --key ${key} --name ${machine || '<machine-name>'}`;
+  return `umask 077; echo '${key}' > ~/.pm2go-agent-key\npm2go link --hub ${location.origin} --key-file ~/.pm2go-agent-key --name ${machine || '<machine-name>'}`;
 }
 
 // keyCreator returns a form that creates a key and shows the exact pm2go link command, once.

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
@@ -155,6 +156,8 @@ type Engine struct {
 	mu     sync.Mutex
 	rules  []*Rule
 	states map[string]*AlertState
+
+	tick atomic.Int64 // unix nanoseconds of the last Evaluate, for the heartbeat health check
 }
 
 func NewEngine(store *Store, reg *Registry, n *Dispatcher) (*Engine, error) {
@@ -348,6 +351,7 @@ func (e *Engine) Run(every time.Duration, stop <-chan struct{}) {
 
 // Evaluate runs one pass over all enabled rules.
 func (e *Engine) Evaluate() {
+	e.tick.Store(time.Now().UnixNano())
 	e.mu.Lock()
 	rules := make([]*Rule, 0, len(e.rules))
 	for _, r := range e.rules {

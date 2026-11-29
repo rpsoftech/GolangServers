@@ -58,11 +58,15 @@ func (c *telegramChannel) Send(ctx context.Context, m Message) error {
 }
 
 func telegramText(m Message) string {
+	pre := ""
+	if m.Hub != "" {
+		pre = "<b>" + html.EscapeString("["+m.Hub+"]") + "</b> "
+	}
 	switch m.State {
 	case StateTest:
-		return FormatAlert(StateFiring, m.Level, m.Rule, m.Server, m.Process, m.Detail)
+		return pre + FormatAlert(StateFiring, m.Level, m.Rule, m.Server, m.Process, m.Detail)
 	}
-	return FormatAlert(m.State, m.Level, m.Rule, m.Server, m.Process, m.Detail)
+	return pre + FormatAlert(m.State, m.Level, m.Rule, m.Server, m.Process, m.Detail)
 }
 
 var levelIcon = map[string]string{"info": "🔵", "warning": "🟠", "critical": "🔴"}

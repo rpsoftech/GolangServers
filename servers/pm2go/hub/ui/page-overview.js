@@ -8,7 +8,7 @@ async function pageOverview() {
     try {
       const [servers, alerts] = await Promise.all([api('/api/servers'), api('/api/alerts/active')]);
       strip.replaceChildren(...alerts.filter(a => a.state === 'firing' && !a.suppressed).slice(0, 5).map(alertRow));
-      if (!servers.length) { grid.replaceChildren(h('div', { class: 'empty card' }, 'No servers yet. Run  pm2go link --hub <this url> --key <agent key>  on a host (create a key under Agent keys).')); return; }
+      if (!servers.length) { grid.replaceChildren(h('div', { class: 'empty card' }, 'No servers yet. Run  pm2go link --hub <this url> --key-file <file with the agent key>  on a host (create a key under Agent keys).')); return; }
       grid.replaceChildren(...servers.map(s => {
         const sy = s.system;
         return h('div', { class: 'card click', on: { click: () => location.hash = '#/server/' + encodeURIComponent(s.name) } },
