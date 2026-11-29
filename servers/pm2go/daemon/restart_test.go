@@ -80,12 +80,7 @@ func TestLogTailRotatesByCopyTruncate(t *testing.T) {
 			t.Fatalf("line %d = %q", i, l)
 		}
 	}
-	eventually(t, 3*time.Second, "background compression finished", func() bool {
-		pending, _ := filepath.Glob(path + ".*.rot")
-		tmp, _ := filepath.Glob(path + ".*.tmp")
-		_, err := os.Stat(path + ".1.gz")
-		return len(pending) == 0 && len(tmp) == 0 && err == nil
-	})
+	tl.waitCompressed()
 	st, _ := os.Stat(path)
 	if st.Size() > 1000+20*31 {
 		t.Fatalf("current file is %d bytes, rotation did not truncate", st.Size())
@@ -724,12 +719,7 @@ func TestFiftyRapidRotationsLoseNothing(t *testing.T) {
 		fmt.Fprintf(f, "rot %02d %s\n", i, strings.Repeat("y", 120))
 		tl.sync() // each sync rotates: the file is over the limit
 	}
-	eventually(t, 5*time.Second, "all archives compressed", func() bool {
-		pending, _ := filepath.Glob(path + ".*.rot")
-		tmp, _ := filepath.Glob(path + ".*.tmp")
-		_, err := os.Stat(path + ".50.gz")
-		return len(pending) == 0 && len(tmp) == 0 && err == nil
-	})
+	tl.waitCompressed()
 	// .1.gz is the newest, .50.gz the oldest: every line exactly once, in order.
 	for n := 1; n <= 50; n++ {
 		zf, err := os.Open(fmt.Sprintf("%s.%d.gz", path, n))
@@ -762,14 +752,14 @@ func TestRotationFailureKeepsLogging(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tl.Close()
+	t.Cleanup(tl.Close)
 	f, _ := os.OpenFile(path, os.O_WRONLY|os.O_APPEND, 0)
 	defer f.Close()
 	// Rotation cannot create its copy: the directory is read-only.
 	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(dir, 0o700)
+	t.Cleanup(func() { os.Chmod(dir, 0o700) })
 	fmt.Fprintln(f, strings.Repeat("z", 80))
 	tl.sync()
 	if _, err := fmt.Fprintln(f, "still writing"); err != nil {

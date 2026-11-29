@@ -23,7 +23,10 @@ const (
 // name.N.gz.
 type logTail struct {
 	mu      sync.Mutex
-	gzMu    sync.Mutex // serialises shifting and compressing rotated files
+	qMu     sync.Mutex // guards queue and working
+	queue   []string   // rotated copies waiting to be shifted in and compressed, oldest first
+	working bool
+	gzWG    sync.WaitGroup
 	path    string
 	maxSize int64 // 0 disables rotation
 	retain  int
@@ -155,17 +158,47 @@ func (t *logTail) rotate(f *os.File) {
 		return
 	}
 	t.off = 0
-	go func() {
-		t.gzMu.Lock()
-		defer t.gzMu.Unlock()
+	t.enqueue(pending)
+}
+
+// enqueue hands a rotated copy to the single compressor goroutine, which
+// handles copies strictly in rotation order, so archive N is always the Nth
+// newest rotation.
+func (t *logTail) enqueue(pending string) {
+	t.gzWG.Add(1)
+	t.qMu.Lock()
+	t.queue = append(t.queue, pending)
+	start := !t.working
+	t.working = true
+	t.qMu.Unlock()
+	if start {
+		go t.drain()
+	}
+}
+
+func (t *logTail) drain() {
+	for {
+		t.qMu.Lock()
+		if len(t.queue) == 0 {
+			t.working = false
+			t.qMu.Unlock()
+			return
+		}
+		pending := t.queue[0]
+		t.queue = t.queue[1:]
+		t.qMu.Unlock()
 		// Shift name.N-1.gz -> name.N.gz; the oldest falls off.
 		_ = os.Remove(fmt.Sprintf("%s.%d.gz", t.path, t.retain))
 		for i := t.retain - 1; i >= 1; i-- {
 			_ = os.Rename(fmt.Sprintf("%s.%d.gz", t.path, i), fmt.Sprintf("%s.%d.gz", t.path, i+1))
 		}
 		gzipFile(pending, t.path+".1.gz")
-	}()
+		t.gzWG.Done()
+	}
 }
+
+// waitCompressed blocks until every rotated copy queued so far is compressed.
+func (t *logTail) waitCompressed() { t.gzWG.Wait() }
 
 // gzipFile compresses src into dst, then removes src.
 func gzipFile(src, dst string) {
@@ -212,6 +245,7 @@ func (t *logTail) Close() {
 	defer t.mu.Unlock()
 	t.poll()
 	t.closed = true
+	defer t.waitCompressed()
 	if len(t.partial) > 0 && t.onLine != nil {
 		t.onLine(string(t.partial))
 		t.partial = nil
