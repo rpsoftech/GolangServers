@@ -29,3 +29,5 @@ A new dependency, even a test helper, makes the next push to `main` release ever
 ## 2026-11 A required check that is skipped must still report
 
 A job skipped by `if:` counts as success for branch protection, but a whole workflow skipped by `paths:` never reports, so a required check from it stays "pending" forever. The path filter on pull requests was replaced by the change detector plus an aggregate job (`ci-ok`, `pm2go-ok`) that always runs. See `ci-hygiene.md`.
+
+A demo line.
