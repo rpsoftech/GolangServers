@@ -7,4 +7,13 @@ import (
 	"github.com/rpsoftech/golang-servers/servers/pm2go/cli"
 )
 
-func main() { os.Exit(cli.Main(os.Args[1:])) }
+// version is the release number utility/deploy injects with
+// -ldflags "-X main.version=<N>"; empty for local and tag builds.
+var version string
+
+func main() {
+	if version != "" {
+		cli.Version = version
+	}
+	os.Exit(cli.Main(os.Args[1:]))
+}
