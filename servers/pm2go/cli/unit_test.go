@@ -701,7 +701,7 @@ func TestStartFlagsProcessOptions(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	fs, o := newStartFlagSet()
-	pos, rest, err := parseInterspersed(fs, []string{"app.sh", "--uid", "deploy", "--gid", "1000", "--env-file", "a.env", "--env-file", "/abs/b.env", "--merge-logs", "--time", "--log-date-format", "15:04"})
+	pos, rest, err := parseInterspersed(fs, []string{"app.sh", "--uid", "deploy", "--gid", "1000", "--env-file", "a.env", "--env-file", filepath.Join(dir, "abs", "b.env"), "--merge-logs", "--time", "--log-date-format", "15:04"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -711,7 +711,7 @@ func TestStartFlagsProcessOptions(t *testing.T) {
 	}
 	wd, _ := os.Getwd()
 	if c.UID != "deploy" || c.GID != "1000" || !c.MergeLogs || !c.Time || c.LogDateFormat != "15:04" ||
-		len(c.EnvFile) != 2 || c.EnvFile[0] != filepath.Join(wd, "a.env") || c.EnvFile[1] != "/abs/b.env" {
+		len(c.EnvFile) != 2 || c.EnvFile[0] != filepath.Join(wd, "a.env") || c.EnvFile[1] != filepath.Join(dir, "abs", "b.env") {
 		t.Fatalf("config = %+v", c)
 	}
 }

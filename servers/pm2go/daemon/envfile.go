@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -147,7 +148,7 @@ func loadEnvFiles(cwd string, paths []string, warn func(string)) ([]string, erro
 			return nil, fmt.Errorf("env_file: %w", err)
 		}
 		st, err := f.Stat()
-		if err == nil && st.Mode().Perm()&0o002 != 0 && warn != nil {
+		if err == nil && runtime.GOOS != "windows" && st.Mode().Perm()&0o002 != 0 && warn != nil { // Windows reports 0666 for every file
 			warn(fmt.Sprintf("env file %s is world-writable (mode %04o); anyone can change this app's environment", p, st.Mode().Perm()))
 		}
 		data, err := io.ReadAll(io.LimitReader(f, maxEnvFileBytes+1))
