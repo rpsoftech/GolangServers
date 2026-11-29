@@ -7,4 +7,5 @@ const (
 	MysqlBackupCmdProjectName      = "mysql_backup"
 	MysqlBackupExeProjectName      = "mysql_backup_exe"
 	SohamWhatsappClientProjectName = "soham-whatsapp-client"
+	PM2GoProjectName               = "pm2go"
 )
