@@ -1,0 +1,2 @@
+# One entry per line: OSV id | reason | expires (YYYY-MM). The job fails after the expiry month.
+GO-2026-6278 | gorilla/websocket v1.5.3 weak mask-key PRNG; the fix is only on an unreleased commit and needs a go.mod change, which releases every component. Revisit when a tagged release exists. | 2027-02

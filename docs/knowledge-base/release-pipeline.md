@@ -37,3 +37,11 @@ Why: an `actions/cache` entry is saved only when its exact key does not exist ye
 ## pm2go hub image
 
 The pm2go hub Docker image follows the same STAGING and PRODUCTION model through `.github/workflows/pm2go-image.yml`: a push to `main` that touches `servers/pm2go` publishes `ghcr.io/<owner>/pm2go-hub:staging`; production is a manual promotion of a published staging image (workflow dispatch or tag `release/PRODUCTION/pm2go-hub/<version>`). The staging build is also tagged `:sha-<commit>` (full commit id, immutable); `:latest` is never published and the `ops-kit` workflow fails if a workflow file mentions it. Base images are pinned by digest. Details: `pm2go-deploy.md`, section "Image channels"; the update script, timer and watchdog that consume the tags: `pm2go-ops-kit.md`.
+
+## Dependency PRs
+
+A `go.mod` or `go.sum` change releases every component to STAGING when it lands on `main`. Dependabot therefore opens one grouped PR per month (`.github/dependabot.yml`); majors come separately. Rules:
+
+- When two dependency PRs conflict, close them and combine the updates in one branch: apply the version changes, run `go mod tidy` to regenerate `go.sum`, run the tests, open one PR. Never edit `go.sum` by hand or resolve its conflict markers.
+- Read the log of a red dependency PR before blaming the update; the failure is often an unrelated flaky test or a moved base branch.
+- State in the PR that merging releases all components, and merge it when a STAGING release of everything is acceptable.
