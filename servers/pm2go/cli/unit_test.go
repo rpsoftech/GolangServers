@@ -124,7 +124,7 @@ func TestBuildStartConfigRelativeCwd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !filepath.IsAbs(c.Cwd) || !strings.HasSuffix(c.Cwd, "sub/dir") {
+	if !filepath.IsAbs(c.Cwd) || !strings.HasSuffix(c.Cwd, filepath.Join("sub", "dir")) { // OS path separator
 		t.Errorf("cwd = %q", c.Cwd)
 	}
 }
