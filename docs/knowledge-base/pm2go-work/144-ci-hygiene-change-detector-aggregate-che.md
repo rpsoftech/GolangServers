@@ -1,8 +1,8 @@
 # #144: CI hygiene: change detector, aggregate check, govulncheck, actionlint, PR template, grouped Dependabot, lessons page
 
-Status: open
-Branch:
-PR:
+Status: in progress
+Branch: ci/hygiene
+PR: (set when opened)
 Issue: https://github.com/rpsoftech/GolangServers/issues/144
 Size: M-L | Lane: ci | Needs first: none
 Hot files: `.github/workflows/*`, `.github/dependabot.yml`

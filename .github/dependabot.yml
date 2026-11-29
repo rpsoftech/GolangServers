@@ -1,0 +1,44 @@
+# Dependabot version updates.
+#
+# Updates are grouped and monthly on purpose: merging a go.mod or go.sum change
+# into main releases EVERY component to STAGING (see
+# docs/knowledge-base/release-pipeline.md), so we want few, reviewed dependency
+# PRs, not a stream of them. Majors get their own PRs so they get a real review.
+# Conflicting dependency PRs: combine them and regenerate go.sum with
+# "go mod tidy", never by hand (release-pipeline.md, "Dependency PRs").
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      go-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Base images of the pm2go hub Dockerfile.
+  - package-ecosystem: docker
+    directory: /servers/pm2go/deploy
+    schedule:
+      interval: monthly
+    groups:
+      docker-images:
+        patterns: ["*"]
+
+  # Images named in the compose files (for example Caddy).
+  - package-ecosystem: docker-compose
+    directory: /servers/pm2go/deploy
+    schedule:
+      interval: monthly
+    groups:
+      compose-images:
+        patterns: ["*"]
