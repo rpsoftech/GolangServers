@@ -62,20 +62,20 @@ Every open item below is tracked as a GitHub issue (#89 to #106). The issue boar
 - [ ] transaction tracing (HTTP request traces) (#104)
 - [ ] CPU and heap profiling from the dashboard (pprof) (#105)
 - [ ] deployment tracking (git revision per process, deploy markers on charts) (#96)
-- [ ] `pm2go deploy` over ssh (#97)
-- [ ] daemon restart without stopping children (today children are tied to the daemon by log pipes) (#99)
+- [x] `pm2go deploy` over ssh and git (#97, merged; real ssh checked by hand against a throwaway local sshd)
+- [x] daemon restart keeps managed processes running, new daemon adopts them (#99, merged; Linux CI green after fixing two adoption races)
 - [x] shared listening socket (fd passing) and `wait_ready` readiness (#98, merged; tested on macOS only)
-- [ ] YAML ecosystem files, richer `ignore_watch` globs (#92)
+- [x] YAML ecosystem files, `ignore_watch` globs (#92, merged)
 - [ ] more alert channels (email, Slack, webhook), quiet hours, alert silencing (#100)
-- [ ] multi-user accounts, roles, SSO, audit log (#102)
+- [x] local user accounts, roles (viewer, operator, admin), API tokens, audit log (#102, merged; SSO phase 2 not built)
 - [x] optional TLS inside the hub: certificate files with reload, autocert, `--hub-ca` for agents (#95, merged; the Let's Encrypt path is not verified against the real service)
 - [ ] long-range log storage and search (today: 5000-line in-memory ring per process) (#101)
-- [ ] `monit` terminal dashboard (#94)
+- [x] `monit` terminal dashboard (#94, merged)
 - [x] GitHub Actions workflow for tests, Linux binaries and the Docker image (#91, merged; first real CI run on the PR)
 
 ### Known limits
 - Hub restart loses the in-memory live log history (metrics, events, issues, alerts persist).
-- One admin password for the whole dashboard.
+- No SSO yet (local accounts only).
 - `startup` installs a system-level unit; user-level systemd units are not generated.
 - The `ps`-based fallback sampler is for development on macOS only.
 

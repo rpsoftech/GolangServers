@@ -1,13 +1,13 @@
 {
  "generated_by": "docs/knowledge-base/graph/gen.go",
  "stats": {
-  "edges": 1132,
-  "files": 39,
-  "funcs": 301,
-  "nodes": 427,
+  "edges": 1764,
+  "files": 58,
+  "funcs": 460,
+  "nodes": 628,
   "packages": 7,
-  "routes": 24,
-  "types": 72
+  "routes": 36,
+  "types": 92
  },
  "nodes": [
   {
@@ -37,7 +37,17 @@
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
    "extra": {
-    "lines": "472"
+    "lines": "481"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/cli/deploy.go",
+   "kind": "file",
+   "name": "deploy.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "extra": {
+    "lines": "321"
    }
   },
   {
@@ -61,13 +71,53 @@
    }
   },
   {
+   "id": "file:servers/pm2go/cli/monit.go",
+   "kind": "file",
+   "name": "monit.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "extra": {
+    "lines": "678"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/cli/monit_unix.go",
+   "kind": "file",
+   "name": "monit_unix.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit_unix.go",
+   "extra": {
+    "lines": "12"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/cli/monit_windows.go",
+   "kind": "file",
+   "name": "monit_windows.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit_windows.go",
+   "extra": {
+    "lines": "9"
+   }
+  },
+  {
    "id": "file:servers/pm2go/cli/startup.go",
    "kind": "file",
    "name": "startup.go",
    "package": "cli",
    "file": "servers/pm2go/cli/startup.go",
    "extra": {
-    "lines": "94"
+    "lines": "101"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/common/deploy.go",
+   "kind": "file",
+   "name": "deploy.go",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "extra": {
+    "lines": "176"
    }
   },
   {
@@ -77,7 +127,17 @@
    "package": "common",
    "file": "servers/pm2go/common/ecosystem.go",
    "extra": {
-    "lines": "72"
+    "lines": "91"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "kind": "file",
+   "name": "ecosystem_yaml.go",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "extra": {
+    "lines": "185"
    }
   },
   {
@@ -87,7 +147,7 @@
    "package": "common",
    "file": "servers/pm2go/common/paths.go",
    "extra": {
-    "lines": "37"
+    "lines": "38"
    }
   },
   {
@@ -107,7 +167,7 @@
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
    "extra": {
-    "lines": "49"
+    "lines": "50"
    }
   },
   {
@@ -121,13 +181,63 @@
    }
   },
   {
+   "id": "file:servers/pm2go/daemon/adopt.go",
+   "kind": "file",
+   "name": "adopt.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/adopt.go",
+   "extra": {
+    "lines": "130"
+   }
+  },
+  {
    "id": "file:servers/pm2go/daemon/child.go",
    "kind": "file",
    "name": "child.go",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
    "extra": {
-    "lines": "253"
+    "lines": "269"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/exitwatch.go",
+   "kind": "file",
+   "name": "exitwatch.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch.go",
+   "extra": {
+    "lines": "37"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/exitwatch_linux.go",
+   "kind": "file",
+   "name": "exitwatch_linux.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch_linux.go",
+   "extra": {
+    "lines": "56"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/exitwatch_other.go",
+   "kind": "file",
+   "name": "exitwatch_other.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch_other.go",
+   "extra": {
+    "lines": "14"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/glob.go",
+   "kind": "file",
+   "name": "glob.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/glob.go",
+   "extra": {
+    "lines": "82"
    }
   },
   {
@@ -137,7 +247,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/listener.go",
    "extra": {
-    "lines": "113"
+    "lines": "139"
    }
   },
   {
@@ -147,7 +257,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
    "extra": {
-    "lines": "152"
+    "lines": "253"
    }
   },
   {
@@ -157,7 +267,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
    "extra": {
-    "lines": "535"
+    "lines": "546"
    }
   },
   {
@@ -167,7 +277,37 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
    "extra": {
-    "lines": "445"
+    "lines": "515"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "kind": "file",
+   "name": "procinfo_linux.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_linux.go",
+   "extra": {
+    "lines": "50"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/procinfo_other.go",
+   "kind": "file",
+   "name": "procinfo_other.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_other.go",
+   "extra": {
+    "lines": "41"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/procinfo_windows.go",
+   "kind": "file",
+   "name": "procinfo_windows.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_windows.go",
+   "extra": {
+    "lines": "12"
    }
   },
   {
@@ -207,7 +347,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
    "extra": {
-    "lines": "209"
+    "lines": "228"
    }
   },
   {
@@ -218,6 +358,16 @@
    "file": "servers/pm2go/daemon/shell.go",
    "extra": {
     "lines": "7"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/state.go",
+   "kind": "file",
+   "name": "state.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "extra": {
+    "lines": "170"
    }
   },
   {
@@ -247,7 +397,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
    "extra": {
-    "lines": "111"
+    "lines": "109"
    }
   },
   {
@@ -267,7 +417,27 @@
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
    "extra": {
-    "lines": "546"
+    "lines": "601"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/api_accounts.go",
+   "kind": "file",
+   "name": "api_accounts.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "extra": {
+    "lines": "325"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/audit.go",
+   "kind": "file",
+   "name": "audit.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "extra": {
+    "lines": "91"
    }
   },
   {
@@ -277,7 +447,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
    "extra": {
-    "lines": "139"
+    "lines": "267"
    }
   },
   {
@@ -287,7 +457,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/config.go",
    "extra": {
-    "lines": "84"
+    "lines": "86"
    }
   },
   {
@@ -307,7 +477,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
    "extra": {
-    "lines": "117"
+    "lines": "145"
    }
   },
   {
@@ -327,7 +497,17 @@
    "package": "hub",
    "file": "servers/pm2go/hub/server.go",
    "extra": {
-    "lines": "150"
+    "lines": "170"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/sessions.go",
+   "kind": "file",
+   "name": "sessions.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "extra": {
+    "lines": "161"
    }
   },
   {
@@ -337,7 +517,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
    "extra": {
-    "lines": "64"
+    "lines": "72"
    }
   },
   {
@@ -358,6 +538,16 @@
    "file": "servers/pm2go/hub/tls.go",
    "extra": {
     "lines": "213"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/users.go",
+   "kind": "file",
+   "name": "users.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "extra": {
+    "lines": "318"
    }
   },
   {
@@ -440,7 +630,7 @@
    "name": "Main",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 80,
+   "line": 82,
    "exported": true,
    "doc": "Main runs the CLI and returns the exit code."
   },
@@ -450,7 +640,7 @@
    "name": "buildStartConfig",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 228,
+   "line": 237,
    "doc": "buildStartConfig builds the config of one command from the start flags."
   },
   {
@@ -463,12 +653,29 @@
    "doc": "call sends one request to the daemon, spawning it when absent."
   },
   {
+   "id": "func:cli.clean",
+   "kind": "func",
+   "name": "clean",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 65,
+   "doc": "clean makes a log line safe for the screen: no escapes, tabs or controls."
+  },
+  {
    "id": "func:cli.cmdDaemon",
    "kind": "func",
    "name": "cmdDaemon",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 417
+   "line": 426
+  },
+  {
+   "id": "func:cli.cmdDeploy",
+   "kind": "func",
+   "name": "cmdDeploy",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 200
   },
   {
    "id": "func:cli.cmdDescribe",
@@ -476,7 +683,7 @@
    "name": "cmdDescribe",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 334
+   "line": 343
   },
   {
    "id": "func:cli.cmdFlush",
@@ -484,7 +691,7 @@
    "name": "cmdFlush",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 373
+   "line": 382
   },
   {
    "id": "func:cli.cmdKill",
@@ -492,7 +699,7 @@
    "name": "cmdKill",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 381
+   "line": 390
   },
   {
    "id": "func:cli.cmdLink",
@@ -500,7 +707,7 @@
    "name": "cmdLink",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 430
+   "line": 439
   },
   {
    "id": "func:cli.cmdList",
@@ -508,7 +715,7 @@
    "name": "cmdList",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 320
+   "line": 329
   },
   {
    "id": "func:cli.cmdLogs",
@@ -516,7 +723,16 @@
    "name": "cmdLogs",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 351
+   "line": 360
+  },
+  {
+   "id": "func:cli.cmdMonit",
+   "kind": "func",
+   "name": "cmdMonit",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 612,
+   "doc": "cmdMonit runs the dashboard on the real terminal."
   },
   {
    "id": "func:cli.cmdScale",
@@ -524,7 +740,7 @@
    "name": "cmdScale",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 403
+   "line": 412
   },
   {
    "id": "func:cli.cmdStart",
@@ -532,7 +748,7 @@
    "name": "cmdStart",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 281
+   "line": 290
   },
   {
    "id": "func:cli.cmdStartup",
@@ -549,7 +765,7 @@
    "name": "cmdTarget",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 309
+   "line": 318
   },
   {
    "id": "func:cli.cmdUnlink",
@@ -557,7 +773,7 @@
    "name": "cmdUnlink",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 462
+   "line": 471
   },
   {
    "id": "func:cli.connect",
@@ -576,12 +792,39 @@
    "line": 65
   },
   {
+   "id": "func:cli.fit",
+   "kind": "func",
+   "name": "fit",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 77,
+   "doc": "fit truncates s to w runes and pads with spaces to exactly w."
+  },
+  {
+   "id": "func:cli.fitANSI",
+   "kind": "func",
+   "name": "fitANSI",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 425,
+   "doc": "fitANSI makes sure a line built from fitted cells is exactly w wide."
+  },
+  {
    "id": "func:cli.followFile",
    "kind": "func",
    "name": "followFile",
    "package": "cli",
    "file": "servers/pm2go/cli/logs.go",
    "line": 88
+  },
+  {
+   "id": "func:cli.frame",
+   "kind": "func",
+   "name": "frame",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 503,
+   "doc": "frame turns a rendered screen into one terminal write (no flicker: home, overwrite every row, clear the rest)."
   },
   {
    "id": "func:cli.humanBytes",
@@ -614,8 +857,25 @@
    "name": "listAfter",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 307,
+   "line": 316,
    "doc": "listAfter prints the current table so users see state after a change."
+  },
+  {
+   "id": "func:cli.memShort",
+   "kind": "func",
+   "name": "memShort",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 133
+  },
+  {
+   "id": "func:cli.monitRPC",
+   "kind": "func",
+   "name": "monitRPC",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 518,
+   "doc": "monitRPC makes one RPC call with a deadline and no daemon auto-spawn."
   },
   {
    "id": "func:cli.newStartFlagSet",
@@ -623,8 +883,17 @@
    "name": "newStartFlagSet",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 165,
+   "line": 171,
    "doc": "newStartFlagSet declares the start flags and returns the values they fill."
+  },
+  {
+   "id": "func:cli.notifyResize",
+   "kind": "func",
+   "name": "notifyResize",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit_windows.go",
+   "line": 9,
+   "doc": "notifyResize does nothing on Windows (no SIGWINCH); the dashboard re-reads the size on every one-second refresh instead."
   },
   {
    "id": "func:cli.parseInterspersed",
@@ -632,8 +901,25 @@
    "name": "parseInterspersed",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 59,
+   "line": 61,
    "doc": "parseInterspersed lets flags appear before or after positional args."
+  },
+  {
+   "id": "func:cli.parseKeys",
+   "kind": "func",
+   "name": "parseKeys",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 278,
+   "doc": "parseKeys splits one terminal read into key names."
+  },
+  {
+   "id": "func:cli.pctColor",
+   "kind": "func",
+   "name": "pctColor",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 111
   },
   {
    "id": "func:cli.printDescribe",
@@ -652,6 +938,24 @@
    "line": 43
   },
   {
+   "id": "func:cli.remoteScript",
+   "kind": "func",
+   "name": "remoteScript",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 70,
+   "doc": "remoteScript builds the script sent on stdin to \"bash -s\"."
+  },
+  {
+   "id": "func:cli.render",
+   "kind": "func",
+   "name": "render",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 468,
+   "doc": "render draws the whole screen as w*h cells joined by \"\\n\" (no trailing newline)."
+  },
+  {
    "id": "func:cli.renderUnit",
    "kind": "func",
    "name": "renderUnit",
@@ -665,7 +969,7 @@
    "name": "resolveStartTargets",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 197,
+   "line": 203,
    "doc": "resolveStartTargets turns the start target into the app configs to start: every app of an ecosystem file (filtered by --only) or one command."
   },
   {
@@ -675,6 +979,50 @@
    "package": "cli",
    "file": "servers/pm2go/cli/client.go",
    "line": 27
+  },
+  {
+   "id": "func:cli.runDeploy",
+   "kind": "func",
+   "name": "runDeploy",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 231,
+   "doc": "runDeploy validates, runs pre_deploy_local, then the script on every host."
+  },
+  {
+   "id": "func:cli.runHost",
+   "kind": "func",
+   "name": "runHost",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 311
+  },
+  {
+   "id": "func:cli.runMonit",
+   "kind": "func",
+   "name": "runMonit",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 559,
+   "doc": "runMonit is the event loop."
+  },
+  {
+   "id": "func:cli.shPath",
+   "kind": "func",
+   "name": "shPath",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 37,
+   "doc": "shPath quotes a remote path, keeping a leading ~ usable ($HOME is expanded by the remote shell, the rest stays quoted)."
+  },
+  {
+   "id": "func:cli.shQuote",
+   "kind": "func",
+   "name": "shQuote",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 31,
+   "doc": "shQuote quotes s as one POSIX shell word."
   },
   {
    "id": "func:cli.showLogs",
@@ -691,6 +1039,31 @@
    "package": "cli",
    "file": "servers/pm2go/cli/client.go",
    "line": 90
+  },
+  {
+   "id": "func:cli.sshArgs",
+   "kind": "func",
+   "name": "sshArgs",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 160,
+   "doc": "sshArgs is the ssh command line for one target."
+  },
+  {
+   "id": "func:cli.statusColor",
+   "kind": "func",
+   "name": "statusColor",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 99
+  },
+  {
+   "id": "func:cli.stripANSI",
+   "kind": "func",
+   "name": "stripANSI",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 62
   },
   {
    "id": "func:cli.unitName",
@@ -716,7 +1089,7 @@
    "name": "DaemonLogFile",
    "package": "common",
    "file": "servers/pm2go/common/paths.go",
-   "line": 25,
+   "line": 26,
    "exported": true
   },
   {
@@ -725,7 +1098,7 @@
    "name": "DefaultName",
    "package": "common",
    "file": "servers/pm2go/common/ecosystem.go",
-   "line": 65,
+   "line": 84,
    "exported": true,
    "doc": "DefaultName derives a process name from a script or command line."
   },
@@ -744,7 +1117,7 @@
    "name": "EnsureDirs",
    "package": "common",
    "file": "servers/pm2go/common/paths.go",
-   "line": 27,
+   "line": 28,
    "exported": true
   },
   {
@@ -758,6 +1131,16 @@
    "doc": "Home returns the state directory: $PMGO_HOME or ~/.pm2go."
   },
   {
+   "id": "func:common.IsEcosystemFile",
+   "kind": "func",
+   "name": "IsEcosystemFile",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 179,
+   "exported": true,
+   "doc": "IsEcosystemFile reports whether a start target is an ecosystem file by its extension (.json, .yaml, .yml)."
+  },
+  {
    "id": "func:common.LinkFile",
    "kind": "func",
    "name": "LinkFile",
@@ -767,14 +1150,34 @@
    "exported": true
   },
   {
+   "id": "func:common.LoadDeploy",
+   "kind": "func",
+   "name": "LoadDeploy",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 157,
+   "exported": true,
+   "doc": "LoadDeploy reads the deploy block for env from an ecosystem file."
+  },
+  {
    "id": "func:common.LoadEcosystem",
    "kind": "func",
    "name": "LoadEcosystem",
    "package": "common",
    "file": "servers/pm2go/common/ecosystem.go",
-   "line": 18,
+   "line": 21,
    "exported": true,
-   "doc": "LoadEcosystem reads a JSON ecosystem file."
+   "doc": "LoadEcosystem reads an ecosystem file (JSON, or YAML for .yaml/.yml)."
+  },
+  {
+   "id": "func:common.LoadEcosystemWarn",
+   "kind": "func",
+   "name": "LoadEcosystemWarn",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem.go",
+   "line": 27,
+   "exported": true,
+   "doc": "LoadEcosystemWarn is LoadEcosystem plus warnings for unknown keys."
   },
   {
    "id": "func:common.LoadLink",
@@ -809,7 +1212,7 @@
    "name": "SafeName",
    "package": "common",
    "file": "servers/pm2go/common/paths.go",
-   "line": 37,
+   "line": 38,
    "exported": true,
    "doc": "SafeName makes a process name usable as a file name."
   },
@@ -832,6 +1235,83 @@
    "exported": true
   },
   {
+   "id": "func:common.StateFile",
+   "kind": "func",
+   "name": "StateFile",
+   "package": "common",
+   "file": "servers/pm2go/common/paths.go",
+   "line": 25,
+   "exported": true
+  },
+  {
+   "id": "func:common.ecosystemJSON",
+   "kind": "func",
+   "name": "ecosystemJSON",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 19,
+   "doc": "ecosystemJSON returns the JSON form of an ecosystem file."
+  },
+  {
+   "id": "func:common.finishEcosystem",
+   "kind": "func",
+   "name": "finishEcosystem",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem.go",
+   "line": 45
+  },
+  {
+   "id": "func:common.jsonKeys",
+   "kind": "func",
+   "name": "jsonKeys",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 118
+  },
+  {
+   "id": "func:common.normalizeYAML",
+   "kind": "func",
+   "name": "normalizeYAML",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 63,
+   "doc": "normalizeYAML converts map[any]any (non-string keys) into map[string]any."
+  },
+  {
+   "id": "func:common.sortedKeys",
+   "kind": "func",
+   "name": "sortedKeys",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 168
+  },
+  {
+   "id": "func:common.stringifyEnv",
+   "kind": "func",
+   "name": "stringifyEnv",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 99,
+   "doc": "stringifyEnv turns scalar env values (PORT: 3000, DEBUG: true) into strings, since env maps are string to string."
+  },
+  {
+   "id": "func:common.unknownKeyWarnings",
+   "kind": "func",
+   "name": "unknownKeyWarnings",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 131,
+   "doc": "unknownKeyWarnings lists keys of the JSON form that no field knows, so a typo such as max_restart is reported instead of silently ignored."
+  },
+  {
+   "id": "func:common.yamlToJSON",
+   "kind": "func",
+   "name": "yamlToJSON",
+   "package": "common",
+   "file": "servers/pm2go/common/ecosystem_yaml.go",
+   "line": 36
+  },
+  {
    "id": "func:daemon.DetachAttr",
    "kind": "func",
    "name": "DetachAttr",
@@ -847,7 +1327,7 @@
    "name": "NewManager",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 35,
+   "line": 40,
    "exported": true
   },
   {
@@ -865,7 +1345,7 @@
    "name": "Run",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 27,
+   "line": 28,
    "exported": true,
    "doc": "Run starts the daemon and blocks until shutdown."
   },
@@ -875,7 +1355,7 @@
    "name": "changed",
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
-   "line": 66
+   "line": 64
   },
   {
    "id": "func:daemon.clearStaleSocket",
@@ -885,6 +1365,14 @@
    "file": "servers/pm2go/daemon/listener.go",
    "line": 60,
    "doc": "clearStaleSocket removes a unix socket file that nothing listens on."
+  },
+  {
+   "id": "func:daemon.compileIgnore",
+   "kind": "func",
+   "name": "compileIgnore",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/glob.go",
+   "line": 15
   },
   {
    "id": "func:daemon.cpuCount",
@@ -900,7 +1388,7 @@
    "name": "detectInterpreter",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 419
+   "line": 489
   },
   {
    "id": "func:daemon.fail",
@@ -908,7 +1396,7 @@
    "name": "fail",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 122
+   "line": 139
   },
   {
    "id": "func:daemon.gzipFile",
@@ -916,7 +1404,7 @@
    "name": "gzipFile",
    "package": "daemon",
    "file": "servers/pm2go/daemon/logfile.go",
-   "line": 101,
+   "line": 204,
    "doc": "gzipFile compresses src into dst, then removes src."
   },
   {
@@ -925,7 +1413,26 @@
    "name": "ignored",
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
-   "line": 21
+   "line": 24,
+   "doc": "ignored reports whether rel is excluded from watching."
+  },
+  {
+   "id": "func:daemon.matchSegs",
+   "kind": "func",
+   "name": "matchSegs",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/glob.go",
+   "line": 34,
+   "doc": "matchSegs matches pattern segments against path segments; \"**\" matches zero or more whole segments."
+  },
+  {
+   "id": "func:daemon.newAdoptedChild",
+   "kind": "func",
+   "name": "newAdoptedChild",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/adopt.go",
+   "line": 121,
+   "doc": "newAdoptedChild wraps a running process of a previous daemon."
   },
   {
    "id": "func:daemon.newListeners",
@@ -941,7 +1448,7 @@
    "name": "newProc",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 46
+   "line": 51
   },
   {
    "id": "func:daemon.ok",
@@ -949,15 +1456,7 @@
    "name": "ok",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 114
-  },
-  {
-   "id": "func:daemon.openRotating",
-   "kind": "func",
-   "name": "openRotating",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 27
+   "line": 131
   },
   {
    "id": "func:daemon.openShared",
@@ -973,7 +1472,57 @@
    "name": "parallel",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 366
+   "line": 376
+  },
+  {
+   "id": "func:daemon.pollExit",
+   "kind": "func",
+   "name": "pollExit",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch.go",
+   "line": 9,
+   "doc": "pollExit returns a channel that is closed when the pid is gone: not running, a zombie, or running with another start time (the pid was reused)."
+  },
+  {
+   "id": "func:daemon.procCmdline",
+   "kind": "func",
+   "name": "procCmdline",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_windows.go",
+   "line": 11
+  },
+  {
+   "id": "func:daemon.procStartTime",
+   "kind": "func",
+   "name": "procStartTime",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_windows.go",
+   "line": 10
+  },
+  {
+   "id": "func:daemon.procStatFields",
+   "kind": "func",
+   "name": "procStatFields",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_linux.go",
+   "line": 11,
+   "doc": "procStat returns the fields of /proc/\u003cpid\u003e/stat after the command name: index 0 is the state (field 3), index 19 the start time (field 22)."
+  },
+  {
+   "id": "func:daemon.processAlive",
+   "kind": "func",
+   "name": "processAlive",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_windows.go",
+   "line": 12
+  },
+  {
+   "id": "func:daemon.psField",
+   "kind": "func",
+   "name": "psField",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/procinfo_other.go",
+   "line": 15
   },
   {
    "id": "func:daemon.readCPUTimes",
@@ -1005,8 +1554,16 @@
    "name": "readReady",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 90,
+   "line": 104,
    "doc": "readReady closes ready when the pipe delivers a \"ready\" line."
+  },
+  {
+   "id": "func:daemon.recoverListenerFD",
+   "kind": "func",
+   "name": "recoverListenerFD",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch_other.go",
+   "line": 12
   },
   {
    "id": "func:daemon.reloadProc",
@@ -1014,7 +1571,7 @@
    "name": "reloadProc",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 271
+   "line": 282
   },
   {
    "id": "func:daemon.scanDir",
@@ -1022,7 +1579,7 @@
    "name": "scanDir",
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
-   "line": 36
+   "line": 34
   },
   {
    "id": "func:daemon.setProcAttr",
@@ -1031,6 +1588,15 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/sys_windows.go",
    "line": 15
+  },
+  {
+   "id": "func:daemon.settledCmdline",
+   "kind": "func",
+   "name": "settledCmdline",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch.go",
+   "line": 26,
+   "doc": "settledCmdline reads the command line of a process that was just started."
   },
   {
    "id": "func:daemon.shellCommand",
@@ -1049,12 +1615,30 @@
    "line": 17
   },
   {
+   "id": "func:daemon.startTail",
+   "kind": "func",
+   "name": "startTail",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 45,
+   "doc": "startTail creates the file when missing and follows it from its current end, so only lines written from now on are reported."
+  },
+  {
    "id": "func:daemon.validate",
    "kind": "func",
    "name": "validate",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 95
+   "line": 102
+  },
+  {
+   "id": "func:daemon.verifyRecord",
+   "kind": "func",
+   "name": "verifyRecord",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/adopt.go",
+   "line": 50,
+   "doc": "verifyRecord returns \"\" when the recorded pid is still the recorded process."
   },
   {
    "id": "func:daemon.waitStable",
@@ -1062,7 +1646,24 @@
    "name": "waitStable",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 301
+   "line": 312
+  },
+  {
+   "id": "func:daemon.watchExit",
+   "kind": "func",
+   "name": "watchExit",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/exitwatch_other.go",
+   "line": 10
+  },
+  {
+   "id": "func:daemon.writeFileAtomic",
+   "kind": "func",
+   "name": "writeFileAtomic",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 137,
+   "doc": "writeFileAtomic replaces path with data: a temp file in the same directory, fsync, rename."
   },
   {
    "id": "func:hub.Fingerprint",
@@ -1090,7 +1691,7 @@
    "name": "Home",
    "package": "hub",
    "file": "servers/pm2go/hub/config.go",
-   "line": 28,
+   "line": 30,
    "exported": true,
    "doc": "Home is $PMGO_HUB_HOME or ~/.pm2go-hub."
   },
@@ -1110,7 +1711,7 @@
    "name": "LoadConfig",
    "package": "hub",
    "file": "servers/pm2go/hub/config.go",
-   "line": 49,
+   "line": 51,
    "exported": true,
    "doc": "LoadConfig reads the config, creating it with fresh secrets when absent."
   },
@@ -1166,7 +1767,7 @@
    "name": "OpenStore",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
-   "line": 16,
+   "line": 20,
    "exported": true
   },
   {
@@ -1195,7 +1796,23 @@
    "name": "applyMigration",
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
-   "line": 96
+   "line": 124
+  },
+  {
+   "id": "func:hub.b2i",
+   "kind": "func",
+   "name": "b2i",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 161
+  },
+  {
+   "id": "func:hub.checkPassword",
+   "kind": "func",
+   "name": "checkPassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 45
   },
   {
    "id": "func:hub.clientIP",
@@ -1203,7 +1820,15 @@
    "name": "clientIP",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 76
+   "line": 125
+  },
+  {
+   "id": "func:hub.clip",
+   "kind": "func",
+   "name": "clip",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "line": 22
   },
   {
    "id": "func:hub.compileRule",
@@ -1227,7 +1852,15 @@
    "name": "eq",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 36
+   "line": 41
+  },
+  {
+   "id": "func:hub.hashPassword",
+   "kind": "func",
+   "name": "hashPassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 90
   },
   {
    "id": "func:hub.hsts",
@@ -1244,7 +1877,7 @@
    "name": "httpErr",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 81
+   "line": 103
   },
   {
    "id": "func:hub.humanBytes",
@@ -1255,12 +1888,21 @@
    "line": 565
   },
   {
+   "id": "func:hub.init",
+   "kind": "func",
+   "name": "init",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 128
+  },
+  {
    "id": "func:hub.isHTTPS",
    "kind": "func",
    "name": "isHTTPS",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 72
+   "line": 121,
+   "doc": "With trust set (Config.TrustProxy) the hub believes X-Forwarded-For and X-Forwarded-Proto."
   },
   {
    "id": "func:hub.issueKey",
@@ -1301,8 +1943,17 @@
    "name": "migrate",
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
-   "line": 54,
+   "line": 82,
    "doc": "migrate applies every migration newer than the recorded version, each in its own transaction together with its schema_migrations row."
+  },
+  {
+   "id": "func:hub.minRole",
+   "kind": "func",
+   "name": "minRole",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 29,
+   "doc": "minRole returns the lower of two roles."
   },
   {
    "id": "func:hub.modTime",
@@ -1318,7 +1969,8 @@
    "name": "newAuth",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 34
+   "line": 34,
+   "doc": "newAuth creates the auth layer and, when no users exist yet, the bootstrap admin from config.json."
   },
   {
    "id": "func:hub.newCertReloader",
@@ -1337,12 +1989,28 @@
    "line": 156
   },
   {
+   "id": "func:hub.principalOf",
+   "kind": "func",
+   "name": "principalOf",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 55
+  },
+  {
    "id": "func:hub.randHex",
    "kind": "func",
    "name": "randHex",
    "package": "hub",
    "file": "servers/pm2go/hub/config.go",
-   "line": 39
+   "line": 41
+  },
+  {
+   "id": "func:hub.randToken",
+   "kind": "func",
+   "name": "randToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 21
   },
   {
    "id": "func:hub.readJSON",
@@ -1350,7 +2018,7 @@
    "name": "readJSON",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 83
+   "line": 105
   },
   {
    "id": "func:hub.redact",
@@ -1378,12 +2046,28 @@
    "line": 158
   },
   {
+   "id": "func:hub.ruleDetail",
+   "kind": "func",
+   "name": "ruleDetail",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 23
+  },
+  {
    "id": "func:hub.ruleID",
    "kind": "func",
    "name": "ruleID",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 434
+   "line": 479
+  },
+  {
+   "id": "func:hub.scanUser",
+   "kind": "func",
+   "name": "scanUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 70
   },
   {
    "id": "func:hub.secureHeaders",
@@ -1391,7 +2075,31 @@
    "name": "secureHeaders",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 66
+   "line": 88
+  },
+  {
+   "id": "func:hub.sha256Hex",
+   "kind": "func",
+   "name": "sha256Hex",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 16
+  },
+  {
+   "id": "func:hub.userErr",
+   "kind": "func",
+   "name": "userErr",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 99
+  },
+  {
+   "id": "func:hub.userID",
+   "kind": "func",
+   "name": "userID",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 90
   },
   {
    "id": "func:hub.validLevel",
@@ -1402,12 +2110,37 @@
    "line": 19
   },
   {
+   "id": "func:hub.validRole",
+   "kind": "func",
+   "name": "validRole",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 26
+  },
+  {
+   "id": "func:hub.verifyPassword",
+   "kind": "func",
+   "name": "verifyPassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 103
+  },
+  {
+   "id": "func:hub.writeBacklog",
+   "kind": "func",
+   "name": "writeBacklog",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api.go",
+   "line": 367,
+   "doc": "writeBacklog sends the history lines, arming a fresh write deadline before each write so a client that stops reading cannot block the handler."
+  },
+  {
    "id": "func:hub.writeJSON",
    "kind": "func",
    "name": "writeJSON",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 76
+   "line": 98
   },
   {
    "id": "func:sdk/runtime.Inherited",
@@ -1570,12 +2303,232 @@
    }
   },
   {
+   "id": "method:cli.lineWriter.Write",
+   "kind": "method",
+   "name": "Write",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 174,
+   "exported": true,
+   "extra": {
+    "receiver": "lineWriter"
+   }
+  },
+  {
+   "id": "method:cli.lineWriter.emit",
+   "kind": "method",
+   "name": "emit",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 187,
+   "extra": {
+    "receiver": "lineWriter"
+   }
+  },
+  {
+   "id": "method:cli.lineWriter.flush",
+   "kind": "method",
+   "name": "flush",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 193,
+   "extra": {
+    "receiver": "lineWriter"
+   }
+  },
+  {
+   "id": "method:cli.monitState.bar",
+   "kind": "method",
+   "name": "bar",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 122,
+   "doc": "bar draws pct (0..100) in w cells.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.bottomLine",
+   "kind": "method",
+   "name": "bottomLine",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 336,
+   "doc": "bottomLine is the status / help / prompt line.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.fixSelection",
+   "kind": "method",
+   "name": "fixSelection",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 265,
+   "doc": "fixSelection keeps the selection valid after the visible list changes.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.hostLine",
+   "kind": "method",
+   "name": "hostLine",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 316,
+   "doc": "hostLine is the top summary line.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.key",
+   "kind": "method",
+   "name": "key",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 196,
+   "doc": "key applies one key (see parseKeys) and says what to do next.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.listPane",
+   "kind": "method",
+   "name": "listPane",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 362,
+   "doc": "listPane renders the process list into h lines of exactly w cells.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.loadLogs",
+   "kind": "method",
+   "name": "loadLogs",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 542,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.logPane",
+   "kind": "method",
+   "name": "logPane",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 438,
+   "doc": "logPane renders the tail of the selected log into h lines of w cells.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.move",
+   "kind": "method",
+   "name": "move",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 178,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.refresh",
+   "kind": "method",
+   "name": "refresh",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 528,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.selIndex",
+   "kind": "method",
+   "name": "selIndex",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 161,
+   "doc": "selIndex is the index of the selection in the visible list (0 when unset).",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.selected",
+   "kind": "method",
+   "name": "selected",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 170,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.setStatus",
+   "kind": "method",
+   "name": "setStatus",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 193,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.sty",
+   "kind": "method",
+   "name": "sty",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 92,
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.update",
+   "kind": "method",
+   "name": "update",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 272,
+   "doc": "update stores a fresh process list.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
+   "id": "method:cli.monitState.visible",
+   "kind": "method",
+   "name": "visible",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 146,
+   "doc": "visible returns the processes matching the filter.",
+   "extra": {
+    "receiver": "monitState"
+   }
+  },
+  {
    "id": "method:cli.multi.Set",
    "kind": "method",
    "name": "Set",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 55,
+   "line": 57,
    "exported": true,
    "extra": {
     "receiver": "multi"
@@ -1587,7 +2540,7 @@
    "name": "String",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 54,
+   "line": 56,
    "exported": true,
    "extra": {
     "receiver": "multi"
@@ -1716,12 +2669,89 @@
    }
   },
   {
+   "id": "method:common.DeployConfig.Keep",
+   "kind": "method",
+   "name": "Keep",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 62,
+   "exported": true,
+   "doc": "Keep returns keep_releases or the default.",
+   "extra": {
+    "receiver": "DeployConfig"
+   }
+  },
+  {
+   "id": "method:common.DeployConfig.RefOrDefault",
+   "kind": "method",
+   "name": "RefOrDefault",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 70,
+   "exported": true,
+   "doc": "RefOrDefault returns the ref to deploy.",
+   "extra": {
+    "receiver": "DeployConfig"
+   }
+  },
+  {
+   "id": "method:common.DeployConfig.Targets",
+   "kind": "method",
+   "name": "Targets",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 78,
+   "exported": true,
+   "doc": "Targets returns the ssh destinations (user@host or host).",
+   "extra": {
+    "receiver": "DeployConfig"
+   }
+  },
+  {
+   "id": "method:common.DeployConfig.Validate",
+   "kind": "method",
+   "name": "Validate",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 92,
+   "exported": true,
+   "doc": "Validate checks values that end up in a command line or script.",
+   "extra": {
+    "receiver": "DeployConfig"
+   }
+  },
+  {
+   "id": "method:common.StringList.UnmarshalJSON",
+   "kind": "method",
+   "name": "UnmarshalJSON",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 21,
+   "exported": true,
+   "extra": {
+    "receiver": "StringList"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.Adopt",
+   "kind": "method",
+   "name": "Adopt",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/adopt.go",
+   "line": 17,
+   "exported": true,
+   "doc": "Adopt takes over the processes recorded in the state file by a previous daemon.",
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
    "id": "method:daemon.Manager.Delete",
    "kind": "method",
    "name": "Delete",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 356,
+   "line": 366,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -1733,8 +2763,34 @@
    "name": "Describe",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 391,
+   "line": 401,
    "exported": true,
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.DisableState",
+   "kind": "method",
+   "name": "DisableState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 94,
+   "exported": true,
+   "doc": "DisableState stops writing and removes the state file; `pm2go kill` uses it so the next daemon starts empty.",
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.EnableState",
+   "kind": "method",
+   "name": "EnableState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 47,
+   "exported": true,
+   "doc": "EnableState turns on state persistence: a coalescing writer goroutine runs until ctx ends.",
    "extra": {
     "receiver": "Manager"
    }
@@ -1745,7 +2801,7 @@
    "name": "Flush",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 454,
+   "line": 464,
    "exported": true,
    "doc": "Flush truncates the log files of the targets.",
    "extra": {
@@ -1758,7 +2814,7 @@
    "name": "List",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 384,
+   "line": 394,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -1770,7 +2826,7 @@
    "name": "Reload",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 240,
+   "line": 251,
    "exported": true,
    "doc": "Reload restarts processes one at a time per app name so multi-instance apps keep serving.",
    "extra": {
@@ -1783,7 +2839,7 @@
    "name": "Restart",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 221,
+   "line": 231,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -1795,7 +2851,7 @@
    "name": "Resurrect",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 505,
+   "line": 516,
    "exported": true,
    "doc": "Resurrect starts every app from the dump file that is not already known.",
    "extra": {
@@ -1808,7 +2864,7 @@
    "name": "RunMonitor",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 408,
+   "line": 418,
    "exported": true,
    "doc": "RunMonitor samples host and process usage until ctx ends, and enforces max_memory_restart.",
    "extra": {
@@ -1821,7 +2877,7 @@
    "name": "Save",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 478,
+   "line": 488,
    "exported": true,
    "doc": "Save writes every configured app to the dump file (one entry per name).",
    "extra": {
@@ -1834,7 +2890,7 @@
    "name": "Scale",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 316,
+   "line": 327,
    "exported": true,
    "doc": "Scale changes the instance count of an app without restarting existing ones.",
    "extra": {
@@ -1847,7 +2903,7 @@
    "name": "SetHooks",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 39,
+   "line": 46,
    "exported": true,
    "doc": "SetHooks registers receivers for process events and log lines.",
    "extra": {
@@ -1860,7 +2916,7 @@
    "name": "Start",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 126,
+   "line": 134,
    "exported": true,
    "doc": "Start adds an app, or updates the config of an existing one and restarts it.",
    "extra": {
@@ -1873,7 +2929,7 @@
    "name": "Stop",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 212,
+   "line": 222,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -1885,7 +2941,7 @@
    "name": "StopAll",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 532,
+   "line": 543,
    "exported": true,
    "doc": "StopAll stops every process; used on daemon shutdown.",
    "extra": {
@@ -1898,7 +2954,7 @@
    "name": "System",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 400,
+   "line": 410,
    "exported": true,
    "doc": "System returns the latest host sample.",
    "extra": {
@@ -1911,7 +2967,18 @@
    "name": "addProc",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 117,
+   "line": 124,
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.adoptRecord",
+   "kind": "method",
+   "name": "adoptRecord",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/adopt.go",
+   "line": 67,
    "extra": {
     "receiver": "Manager"
    }
@@ -1922,7 +2989,7 @@
    "name": "byName",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 58,
+   "line": 65,
    "doc": "byName returns all instances with the name, ordered by instance.",
    "extra": {
     "receiver": "Manager"
@@ -1934,7 +3001,7 @@
    "name": "eventHook",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 45,
+   "line": 52,
    "extra": {
     "receiver": "Manager"
    }
@@ -1945,7 +3012,7 @@
    "name": "infos",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 375,
+   "line": 385,
    "extra": {
     "receiver": "Manager"
    }
@@ -1956,7 +3023,31 @@
    "name": "logHook",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 51,
+   "line": 58,
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.markDirty",
+   "kind": "method",
+   "name": "markDirty",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 70,
+   "doc": "markDirty asks the writer for a state write.",
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.persistNow",
+   "kind": "method",
+   "name": "persistNow",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 78,
+   "doc": "persistNow writes the state file now.",
    "extra": {
     "receiver": "Manager"
    }
@@ -1967,7 +3058,7 @@
    "name": "remove",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 194,
+   "line": 202,
    "extra": {
     "receiver": "Manager"
    }
@@ -1978,7 +3069,7 @@
    "name": "resolve",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 70,
+   "line": 77,
    "doc": "resolve returns the processes matching a target: \"all\", numeric id, name or namespace.",
    "extra": {
     "receiver": "Manager"
@@ -1990,7 +3081,18 @@
    "name": "sample",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 422,
+   "line": 432,
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.snapshot",
+   "kind": "method",
+   "name": "snapshot",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 101,
    "extra": {
     "receiver": "Manager"
    }
@@ -2001,7 +3103,7 @@
    "name": "Reload",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 231,
+   "line": 247,
    "exported": true,
    "doc": "Reload replaces the running child without a gap.",
    "extra": {
@@ -2014,7 +3116,7 @@
    "name": "Running",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 74,
+   "line": 95,
    "exported": true,
    "doc": "Running reports whether the supervise loop is active.",
    "extra": {
@@ -2027,7 +3129,7 @@
    "name": "Start",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 81,
+   "line": 102,
    "exported": true,
    "doc": "Start launches the supervise loop.",
    "extra": {
@@ -2040,7 +3142,7 @@
    "name": "Stop",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 119,
+   "line": 140,
    "exported": true,
    "doc": "Stop signals the child, waits for the kill timeout, then kills the group.",
    "extra": {
@@ -2053,7 +3155,7 @@
    "name": "buildCmd",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 192,
+   "line": 243,
    "doc": "buildCmd prepares the child.",
    "extra": {
     "receiver": "Proc"
@@ -2065,7 +3167,19 @@
    "name": "closeLogs",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 149,
+   "line": 170,
+   "extra": {
+    "receiver": "Proc"
+   }
+  },
+  {
+   "id": "method:daemon.Proc.config",
+   "kind": "method",
+   "name": "config",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/proc.go",
+   "line": 58,
+   "doc": "config returns copies of the config and base environment.",
    "extra": {
     "receiver": "Proc"
    }
@@ -2076,8 +3190,20 @@
    "name": "delay",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 382,
+   "line": 452,
    "doc": "delay returns the wait before the next start.",
+   "extra": {
+    "receiver": "Proc"
+   }
+  },
+  {
+   "id": "method:daemon.Proc.drainLogs",
+   "kind": "method",
+   "name": "drainLogs",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/proc.go",
+   "line": 190,
+   "doc": "drainLogs reports every line written so far; the supervisor calls it when a child exits.",
    "extra": {
     "receiver": "Proc"
    }
@@ -2088,7 +3214,7 @@
    "name": "emit",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 357,
+   "line": 426,
    "doc": "emit reports a state change to the manager's event hook.",
    "extra": {
     "receiver": "Proc"
@@ -2100,8 +3226,8 @@
    "name": "ensureLogs",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 173,
-   "doc": "ensureLogs opens the log writers once; they stay open across restarts.",
+   "line": 215,
+   "doc": "ensureLogs starts the tailers once and, when writers is set, opens the files the child writes to.",
    "extra": {
     "receiver": "Proc"
    }
@@ -2112,7 +3238,7 @@
    "name": "errPath",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 66,
+   "line": 87,
    "extra": {
     "receiver": "Proc"
    }
@@ -2123,7 +3249,7 @@
    "name": "info",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 431,
+   "line": 501,
    "extra": {
     "receiver": "Proc"
    }
@@ -2134,7 +3260,7 @@
    "name": "logBase",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 51,
+   "line": 72,
    "extra": {
     "receiver": "Proc"
    }
@@ -2145,7 +3271,8 @@
    "name": "logLineHook",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 162,
+   "line": 203,
+   "doc": "logLineHook is called with p.mu held (ensureLogs); it captures the name so the tailer goroutine never reads p.cfg.",
    "extra": {
     "receiver": "Proc"
    }
@@ -2156,7 +3283,7 @@
    "name": "loop",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 230,
+   "line": 290,
    "extra": {
     "receiver": "Proc"
    }
@@ -2167,8 +3294,32 @@
    "name": "markReady",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 114,
+   "line": 128,
    "doc": "markReady switches a launching child to online.",
+   "extra": {
+    "receiver": "Proc"
+   }
+  },
+  {
+   "id": "method:daemon.Proc.name",
+   "kind": "method",
+   "name": "name",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/proc.go",
+   "line": 66,
+   "doc": "name is the app name; it never changes after the Proc is created, but the config struct is replaced as a whole, so read it under the lock.",
+   "extra": {
+    "receiver": "Proc"
+   }
+  },
+  {
+   "id": "method:daemon.Proc.nextChild",
+   "kind": "method",
+   "name": "nextChild",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/proc.go",
+   "line": 282,
+   "doc": "nextChild returns the adopted process on the first round, a fresh spawn afterwards.",
    "extra": {
     "receiver": "Proc"
    }
@@ -2179,7 +3330,7 @@
    "name": "outPath",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 59,
+   "line": 80,
    "extra": {
     "receiver": "Proc"
    }
@@ -2190,8 +3341,19 @@
    "name": "overlap",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 177,
+   "line": 191,
    "doc": "overlap starts a replacement child next to the running one, waits until it is ready (or alive for min_uptime without wait_ready), then swaps and drains the old one with SIGTERM.",
+   "extra": {
+    "receiver": "Proc"
+   }
+  },
+  {
+   "id": "method:daemon.Proc.record",
+   "kind": "method",
+   "name": "record",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 114,
    "extra": {
     "receiver": "Proc"
    }
@@ -2202,7 +3364,7 @@
    "name": "requestRestart",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 111,
+   "line": 132,
    "doc": "requestRestart asks the loop for a restart that does not count as a crash.",
    "extra": {
     "receiver": "Proc"
@@ -2214,7 +3376,7 @@
    "name": "setStatus",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 370,
+   "line": 440,
    "extra": {
     "receiver": "Proc"
    }
@@ -2225,7 +3387,7 @@
    "name": "spawn",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 40,
+   "line": 52,
    "doc": "spawn starts a new OS process for the proc.",
    "extra": {
     "receiver": "Proc"
@@ -2237,7 +3399,7 @@
    "name": "supervise",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 134,
+   "line": 148,
    "doc": "supervise blocks until the child exits, a soft restart or stop arrives, or the readiness window expires.",
    "extra": {
     "receiver": "Proc"
@@ -2249,7 +3411,7 @@
    "name": "terminate",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 99,
+   "line": 113,
    "doc": "terminate sends SIGTERM to the child's group and escalates to SIGKILL after the kill timeout.",
    "extra": {
     "receiver": "Proc"
@@ -2261,7 +3423,7 @@
    "name": "wait",
    "package": "daemon",
    "file": "servers/pm2go/daemon/proc.go",
-   "line": 398,
+   "line": 468,
    "doc": "wait sleeps for d.",
    "extra": {
     "receiver": "Proc"
@@ -2273,70 +3435,10 @@
    "name": "watchLoop",
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
-   "line": 79,
+   "line": 77,
    "doc": "watchLoop polls the cwd and requests a soft restart on change.",
    "extra": {
     "receiver": "Proc"
-   }
-  },
-  {
-   "id": "method:daemon.RotatingFile.Close",
-   "kind": "method",
-   "name": "Close",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 139,
-   "exported": true,
-   "extra": {
-    "receiver": "RotatingFile"
-   }
-  },
-  {
-   "id": "method:daemon.RotatingFile.Truncate",
-   "kind": "method",
-   "name": "Truncate",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 126,
-   "exported": true,
-   "doc": "Truncate empties the current file.",
-   "extra": {
-    "receiver": "RotatingFile"
-   }
-  },
-  {
-   "id": "method:daemon.RotatingFile.Write",
-   "kind": "method",
-   "name": "Write",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 54,
-   "exported": true,
-   "doc": "Write implements io.Writer.",
-   "extra": {
-    "receiver": "RotatingFile"
-   }
-  },
-  {
-   "id": "method:daemon.RotatingFile.open",
-   "kind": "method",
-   "name": "open",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 38,
-   "extra": {
-    "receiver": "RotatingFile"
-   }
-  },
-  {
-   "id": "method:daemon.RotatingFile.rotate",
-   "kind": "method",
-   "name": "rotate",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 84,
-   "extra": {
-    "receiver": "RotatingFile"
    }
   },
   {
@@ -2369,9 +3471,33 @@
    "name": "closeReadPipe",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 32,
+   "line": 44,
    "extra": {
     "receiver": "child"
+   }
+  },
+  {
+   "id": "method:daemon.child.exitCode",
+   "kind": "method",
+   "name": "exitCode",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/child.go",
+   "line": 37,
+   "doc": "exitCode is the exit status, or -1 when unknown (adopted process, killed by signal).",
+   "extra": {
+    "receiver": "child"
+   }
+  },
+  {
+   "id": "method:daemon.ignorePattern.matches",
+   "kind": "method",
+   "name": "matches",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/glob.go",
+   "line": 64,
+   "doc": "matches reports whether the pattern ignores rel (slash separated, relative to the watched root).",
+   "extra": {
+    "receiver": "ignorePattern"
    }
   },
   {
@@ -2382,6 +3508,18 @@
    "file": "servers/pm2go/daemon/listener.go",
    "line": 74,
    "doc": "acquire returns the shared socket for the app, opening it on first use.",
+   "extra": {
+    "receiver": "listeners"
+   }
+  },
+  {
+   "id": "method:daemon.listeners.adopt",
+   "kind": "method",
+   "name": "adopt",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/listener.go",
+   "line": 119,
+   "doc": "adopt registers the shared socket of an app again, taking it from an adopted child that inherited it as descriptor 3.",
    "extra": {
     "receiver": "listeners"
    }
@@ -2410,12 +3548,132 @@
    }
   },
   {
+   "id": "method:daemon.logTail.Close",
+   "kind": "method",
+   "name": "Close",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 241,
+   "exported": true,
+   "doc": "Close stops the tailer after a last read and reports a trailing partial line.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.Truncate",
+   "kind": "method",
+   "name": "Truncate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 229,
+   "exported": true,
+   "doc": "Truncate empties the file.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.drain",
+   "kind": "method",
+   "name": "drain",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 179,
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.enqueue",
+   "kind": "method",
+   "name": "enqueue",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 167,
+   "doc": "enqueue hands a rotated copy to the single compressor goroutine, which handles copies strictly in rotation order, so archive N is always the Nth newest rotation.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.feed",
+   "kind": "method",
+   "name": "feed",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 121,
+   "doc": "feed splits data into lines.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.poll",
+   "kind": "method",
+   "name": "poll",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 90,
+   "doc": "poll does the work of sync.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.rotate",
+   "kind": "method",
+   "name": "rotate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 145,
+   "doc": "rotate copies the bytes read so far to a temporary file, truncates the log and compresses the copy in the background.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.run",
+   "kind": "method",
+   "name": "run",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 64,
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.sync",
+   "kind": "method",
+   "name": "sync",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 80,
+   "doc": "sync reads everything written so far, reports the lines and rotates when needed.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
+   "id": "method:daemon.logTail.waitCompressed",
+   "kind": "method",
+   "name": "waitCompressed",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 201,
+   "doc": "waitCompressed blocks until every rotated copy queued so far is compressed.",
+   "extra": {
+    "receiver": "logTail"
+   }
+  },
+  {
    "id": "method:daemon.server.handle",
    "kind": "method",
    "name": "handle",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 124,
+   "line": 141,
    "extra": {
     "receiver": "server"
    }
@@ -2426,7 +3684,7 @@
    "name": "serve",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 92,
+   "line": 109,
    "extra": {
     "receiver": "server"
    }
@@ -2448,7 +3706,7 @@
    "name": "Handler",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 30,
+   "line": 35,
    "exported": true,
    "extra": {
     "receiver": "API"
@@ -2460,7 +3718,7 @@
    "name": "addRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 443,
+   "line": 488,
    "extra": {
     "receiver": "API"
    }
@@ -2471,7 +3729,42 @@
    "name": "agentWS",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 109,
+   "line": 119,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.audit",
+   "kind": "method",
+   "name": "audit",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 12,
+   "doc": "audit records an action by the authenticated principal of r.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.auditLog",
+   "kind": "method",
+   "name": "auditLog",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 315,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.changePassword",
+   "kind": "method",
+   "name": "changePassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 57,
+   "doc": "changePassword changes the caller's own password and ends their other sessions.",
    "extra": {
     "receiver": "API"
    }
@@ -2482,7 +3775,31 @@
    "name": "command",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 298,
+   "line": 308,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.createToken",
+   "kind": "method",
+   "name": "createToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 255,
+   "doc": "createToken returns the secret once.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.createUser",
+   "kind": "method",
+   "name": "createUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 120,
+   "doc": "createUser adds an account; the user must change the given password at first login.",
    "extra": {
     "receiver": "API"
    }
@@ -2493,7 +3810,30 @@
    "name": "deleteRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 473,
+   "line": 520,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.deleteToken",
+   "kind": "method",
+   "name": "deleteToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 294,
+   "doc": "deleteToken revokes a token.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.deleteUser",
+   "kind": "method",
+   "name": "deleteUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 161,
    "extra": {
     "receiver": "API"
    }
@@ -2504,7 +3844,7 @@
    "name": "events",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 379,
+   "line": 423,
    "extra": {
     "receiver": "API"
    }
@@ -2515,7 +3855,7 @@
    "name": "getTelegram",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 510,
+   "line": 563,
    "extra": {
     "receiver": "API"
    }
@@ -2526,7 +3866,7 @@
    "name": "history",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 485,
+   "line": 533,
    "extra": {
     "receiver": "API"
    }
@@ -2537,7 +3877,8 @@
    "name": "info",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 500,
+   "line": 549,
+   "doc": "info hides the agent key from everyone below admin: it lets a holder push data and receive commands.",
    "extra": {
     "receiver": "API"
    }
@@ -2548,7 +3889,7 @@
    "name": "issueStatus",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 416,
+   "line": 460,
    "extra": {
     "receiver": "API"
    }
@@ -2559,7 +3900,30 @@
    "name": "issues",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 412,
+   "line": 456,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.listTokens",
+   "kind": "method",
+   "name": "listTokens",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 240,
+   "doc": "listTokens returns the caller's tokens; admins can pass ?all=1 for everyone's.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.listUsers",
+   "kind": "method",
+   "name": "listUsers",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 110,
    "extra": {
     "receiver": "API"
    }
@@ -2569,8 +3933,8 @@
    "kind": "method",
    "name": "login",
    "package": "hub",
-   "file": "servers/pm2go/hub/api.go",
-   "line": 92,
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 39,
    "extra": {
     "receiver": "API"
    }
@@ -2581,7 +3945,7 @@
    "name": "logs",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 284,
+   "line": 294,
    "extra": {
     "receiver": "API"
    }
@@ -2592,7 +3956,18 @@
    "name": "logsWS",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 331,
+   "line": 377,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.me",
+   "kind": "method",
+   "name": "me",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 34,
    "extra": {
     "receiver": "API"
    }
@@ -2603,7 +3978,7 @@
    "name": "metrics",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 225,
+   "line": 235,
    "extra": {
     "receiver": "API"
    }
@@ -2614,7 +3989,53 @@
    "name": "putTelegram",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 518,
+   "line": 571,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.resetUserPassword",
+   "kind": "method",
+   "name": "resetUserPassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 180,
+   "doc": "resetUserPassword sets a temporary password; the user must change it at next login and loses all sessions.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.revokeMySessions",
+   "kind": "method",
+   "name": "revokeMySessions",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 227,
+   "doc": "revokeMySessions ends every session of the caller except the current one.",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.revokeUserSessions",
+   "kind": "method",
+   "name": "revokeUserSessions",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 208,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.role",
+   "kind": "method",
+   "name": "role",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api.go",
+   "line": 31,
    "extra": {
     "receiver": "API"
    }
@@ -2625,7 +4046,7 @@
    "name": "server",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 214,
+   "line": 224,
    "extra": {
     "receiver": "API"
    }
@@ -2636,7 +4057,7 @@
    "name": "servers",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 184,
+   "line": 194,
    "extra": {
     "receiver": "API"
    }
@@ -2647,7 +4068,7 @@
    "name": "testTelegram",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 530,
+   "line": 584,
    "extra": {
     "receiver": "API"
    }
@@ -2658,7 +4079,30 @@
    "name": "updateRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 456,
+   "line": 502,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updateUser",
+   "kind": "method",
+   "name": "updateUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 139,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.writeTimeout",
+   "kind": "method",
+   "name": "writeTimeout",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api.go",
+   "line": 352,
+   "doc": "writeTimeout bounds every write to a browser socket so a stalled client cannot pin a goroutine.",
    "extra": {
     "receiver": "API"
    }
@@ -3199,13 +4643,138 @@
    }
   },
   {
+   "id": "method:hub.Store.Audit",
+   "kind": "method",
+   "name": "Audit",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "line": 31,
+   "exported": true,
+   "doc": "Audit appends a row.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.BootstrapAdmin",
+   "kind": "method",
+   "name": "BootstrapAdmin",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 290,
+   "exported": true,
+   "doc": "BootstrapAdmin creates user \"admin\" from the config password when there are no users yet, so installs that predate accounts keep working.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
    "id": "method:hub.Store.Close",
    "kind": "method",
    "name": "Close",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
+   "line": 34,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.CountUsers",
+   "kind": "method",
+   "name": "CountUsers",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 132,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.CreateSession",
+   "kind": "method",
+   "name": "CreateSession",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
    "line": 30,
    "exported": true,
+   "doc": "CreateSession returns the raw cookie value and its expiry.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.CreateToken",
+   "kind": "method",
+   "name": "CreateToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 85,
+   "exported": true,
+   "doc": "CreateToken returns the stored token and the secret (shown once).",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.CreateUser",
+   "kind": "method",
+   "name": "CreateUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 138,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.DeleteSession",
+   "kind": "method",
+   "name": "DeleteSession",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 56,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.DeleteToken",
+   "kind": "method",
+   "name": "DeleteToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 158,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.DeleteUser",
+   "kind": "method",
+   "name": "DeleteUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 265,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.DeleteUserSessions",
+   "kind": "method",
+   "name": "DeleteUserSessions",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 61,
+   "exported": true,
+   "doc": "DeleteUserSessions ends every session of a user except keep (may be empty).",
    "extra": {
     "receiver": "Store"
    }
@@ -3216,8 +4785,96 @@
    "name": "GetSetting",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
-   "line": 32,
+   "line": 36,
    "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.GetToken",
+   "kind": "method",
+   "name": "GetToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 147,
+   "exported": true,
+   "doc": "GetToken loads one token (for the audit trail and ownership checks).",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.GetUser",
+   "kind": "method",
+   "name": "GetUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 168,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.ListAudit",
+   "kind": "method",
+   "name": "ListAudit",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "line": 50,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.ListTokens",
+   "kind": "method",
+   "name": "ListTokens",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 123,
+   "exported": true,
+   "doc": "ListTokens returns one user's tokens, or everyone's when userID is 0.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.ListUsers",
+   "kind": "method",
+   "name": "ListUsers",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 186,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.LookupSession",
+   "kind": "method",
+   "name": "LookupSession",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 43,
+   "exported": true,
+   "doc": "LookupSession resolves a cookie value to an enabled user.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.LookupToken",
+   "kind": "method",
+   "name": "LookupToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 99,
+   "exported": true,
+   "doc": "LookupToken resolves a bearer secret to its token and an enabled owner.",
    "extra": {
     "receiver": "Store"
    }
@@ -3228,7 +4885,7 @@
    "name": "Prune",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
-   "line": 53,
+   "line": 57,
    "exported": true,
    "extra": {
     "receiver": "Store"
@@ -3240,8 +4897,83 @@
    "name": "PutSetting",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
-   "line": 44,
+   "line": 48,
    "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.ResetAdmin",
+   "kind": "method",
+   "name": "ResetAdmin",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 304,
+   "exported": true,
+   "doc": "ResetAdmin gives the user \"admin\" a new password (creating or re-enabling it as an admin) and ends its sessions.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.SetPassword",
+   "kind": "method",
+   "name": "SetPassword",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 250,
+   "exported": true,
+   "doc": "SetPassword stores a new password.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.TouchLogin",
+   "kind": "method",
+   "name": "TouchLogin",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 201,
+   "exported": true,
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.UpdateUser",
+   "kind": "method",
+   "name": "UpdateUser",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 215,
+   "exported": true,
+   "doc": "UpdateUser changes the role and/or the disabled flag.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.otherAdmins",
+   "kind": "method",
+   "name": "otherAdmins",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 206,
+   "doc": "otherAdmins counts enabled admins besides id.",
+   "extra": {
+    "receiver": "Store"
+   }
+  },
+  {
+   "id": "method:hub.Store.userWithHash",
+   "kind": "method",
+   "name": "userWithHash",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 177,
+   "doc": "userWithHash loads a user by name for login.",
    "extra": {
     "receiver": "Store"
    }
@@ -3300,19 +5032,42 @@
    "name": "agentKeyOK",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 136,
+   "line": 113,
    "extra": {
     "receiver": "auth"
    }
   },
   {
-   "id": "method:hub.auth.authed",
+   "id": "method:hub.auth.authenticate",
    "kind": "method",
-   "name": "authed",
+   "name": "authenticate",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 57,
-   "doc": "authed accepts a session cookie or \"Authorization: Bearer \u003cadmin password\u003e\".",
+   "line": 61,
+   "doc": "authenticate resolves \"Authorization: Bearer pm2go_...\" or the session cookie.",
+   "extra": {
+    "receiver": "auth"
+   }
+  },
+  {
+   "id": "method:hub.auth.fail",
+   "kind": "method",
+   "name": "fail",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 164,
+   "extra": {
+    "receiver": "auth"
+   }
+  },
+  {
+   "id": "method:hub.auth.guard",
+   "kind": "method",
+   "name": "guard",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 80,
+   "doc": "guard is the single permission check.",
    "extra": {
     "receiver": "auth"
    }
@@ -3323,8 +5078,8 @@
    "name": "login",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 93,
-   "doc": "login checks the password with a per-IP lockout that grows with failures.",
+   "line": 202,
+   "doc": "login verifies the password and starts a session.",
    "extra": {
     "receiver": "auth"
    }
@@ -3335,40 +5090,67 @@
    "name": "logout",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 122,
+   "line": 250,
+   "doc": "logout deletes the server-side session and clears the cookie.",
    "extra": {
     "receiver": "auth"
    }
   },
   {
-   "id": "method:hub.auth.require",
+   "id": "method:hub.auth.makeRoom",
    "kind": "method",
-   "name": "require",
+   "name": "makeRoom",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 126,
+   "line": 178,
+   "doc": "makeRoom keeps the table under maxFailEntries when many IPs or usernames fail and never succeed: drop idle entries first, then the oldest.",
    "extra": {
     "receiver": "auth"
    }
   },
   {
-   "id": "method:hub.auth.sign",
+   "id": "method:hub.auth.requireRole",
    "kind": "method",
-   "name": "sign",
+   "name": "requireRole",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 38,
+   "line": 103,
    "extra": {
     "receiver": "auth"
    }
   },
   {
-   "id": "method:hub.auth.validToken",
+   "id": "method:hub.auth.requireSession",
    "kind": "method",
-   "name": "validToken",
+   "name": "requireSession",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 44,
+   "line": 109,
+   "doc": "requireSession is requireRole for routes that manage credentials: API tokens are refused so a stolen token cannot mint more tokens or change passwords.",
+   "extra": {
+    "receiver": "auth"
+   }
+  },
+  {
+   "id": "method:hub.auth.sessionCookie",
+   "kind": "method",
+   "name": "sessionCookie",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 264,
+   "doc": "sessionCookie builds the session cookie for both setting and clearing, so the attributes (HttpOnly, SameSite=Strict, Secure over HTTPS) never diverge.",
+   "extra": {
+    "receiver": "auth"
+   }
+  },
+  {
+   "id": "method:hub.auth.wait",
+   "kind": "method",
+   "name": "wait",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 149,
+   "doc": "wait returns how long key must still wait: 2 s per recent failure, up to 12 s.",
    "extra": {
     "receiver": "auth"
    }
@@ -3519,6 +5301,18 @@
    "package": "hub"
   },
   {
+   "id": "route:DELETE /api/tokens/{id}",
+   "kind": "route",
+   "name": "DELETE /api/tokens/{id}",
+   "package": "hub"
+  },
+  {
+   "id": "route:DELETE /api/users/{id}",
+   "kind": "route",
+   "name": "DELETE /api/users/{id}",
+   "package": "hub"
+  },
+  {
    "id": "route:GET /agent/ws",
    "kind": "route",
    "name": "GET /agent/ws",
@@ -3540,6 +5334,12 @@
    "id": "route:GET /api/alerts/rules",
    "kind": "route",
    "name": "GET /api/alerts/rules",
+   "package": "hub"
+  },
+  {
+   "id": "route:GET /api/audit",
+   "kind": "route",
+   "name": "GET /api/audit",
    "package": "hub"
   },
   {
@@ -3603,6 +5403,18 @@
    "package": "hub"
   },
   {
+   "id": "route:GET /api/tokens",
+   "kind": "route",
+   "name": "GET /api/tokens",
+   "package": "hub"
+  },
+  {
+   "id": "route:GET /api/users",
+   "kind": "route",
+   "name": "GET /api/users",
+   "package": "hub"
+  },
+  {
    "id": "route:GET /healthz",
    "kind": "route",
    "name": "GET /healthz",
@@ -3633,15 +5445,51 @@
    "package": "hub"
   },
   {
+   "id": "route:POST /api/password",
+   "kind": "route",
+   "name": "POST /api/password",
+   "package": "hub"
+  },
+  {
    "id": "route:POST /api/servers/{name}/command",
    "kind": "route",
    "name": "POST /api/servers/{name}/command",
    "package": "hub"
   },
   {
+   "id": "route:POST /api/sessions/revoke-all",
+   "kind": "route",
+   "name": "POST /api/sessions/revoke-all",
+   "package": "hub"
+  },
+  {
    "id": "route:POST /api/settings/telegram/test",
    "kind": "route",
    "name": "POST /api/settings/telegram/test",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/tokens",
+   "kind": "route",
+   "name": "POST /api/tokens",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/users",
+   "kind": "route",
+   "name": "POST /api/users",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/users/{id}/password",
+   "kind": "route",
+   "name": "POST /api/users/{id}/password",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/users/{id}/revoke-sessions",
+   "kind": "route",
+   "name": "POST /api/users/{id}/revoke-sessions",
    "package": "hub"
   },
   {
@@ -3657,6 +5505,12 @@
    "package": "hub"
   },
   {
+   "id": "route:PUT /api/users/{id}",
+   "kind": "route",
+   "name": "PUT /api/users/{id}",
+   "package": "hub"
+  },
+  {
    "id": "type:agent.Agent",
    "kind": "struct",
    "name": "Agent",
@@ -3664,6 +5518,32 @@
    "file": "servers/pm2go/agent/agent.go",
    "line": 31,
    "exported": true
+  },
+  {
+   "id": "type:cli.actionDone",
+   "kind": "struct",
+   "name": "actionDone",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 553
+  },
+  {
+   "id": "type:cli.deployOpts",
+   "kind": "struct",
+   "name": "deployOpts",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 22,
+   "doc": "deployOpts are the flags of `pm2go deploy`."
+  },
+  {
+   "id": "type:cli.lineWriter",
+   "kind": "struct",
+   "name": "lineWriter",
+   "package": "cli",
+   "file": "servers/pm2go/cli/deploy.go",
+   "line": 167,
+   "doc": "lineWriter prefixes each line with \"[host] \" and writes it under a shared lock."
   },
   {
    "id": "type:cli.logSource",
@@ -3674,12 +5554,39 @@
    "line": 48
   },
   {
+   "id": "type:cli.monitAction",
+   "kind": "struct",
+   "name": "monitAction",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 52,
+   "doc": "monitAction is what the loop must do after a key."
+  },
+  {
+   "id": "type:cli.monitIO",
+   "kind": "struct",
+   "name": "monitIO",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 508,
+   "doc": "monitIO is what the loop needs from the outside, so tests can fake it."
+  },
+  {
+   "id": "type:cli.monitState",
+   "kind": "struct",
+   "name": "monitState",
+   "package": "cli",
+   "file": "servers/pm2go/cli/monit.go",
+   "line": 36,
+   "doc": "monitState is everything render needs."
+  },
+  {
    "id": "type:cli.multi",
    "kind": "type",
    "name": "multi",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 52
+   "line": 54
   },
   {
    "id": "type:cli.startOpts",
@@ -3687,7 +5594,7 @@
    "name": "startOpts",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 149,
+   "line": 155,
    "doc": "startOpts holds the parsed values of the start flags."
   },
   {
@@ -3717,6 +5624,16 @@
    "file": "servers/pm2go/common/proto.go",
    "line": 66,
    "exported": true
+  },
+  {
+   "id": "type:common.DeployConfig",
+   "kind": "struct",
+   "name": "DeployConfig",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 39,
+   "exported": true,
+   "doc": "DeployConfig is one environment of the ecosystem \"deploy\" block (`pm2go deploy \u003cenv\u003e ...`)."
   },
   {
    "id": "type:common.Ecosystem",
@@ -3791,7 +5708,7 @@
    "name": "Request",
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
-   "line": 23,
+   "line": 24,
    "exported": true
   },
   {
@@ -3800,7 +5717,7 @@
    "name": "Response",
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
-   "line": 28,
+   "line": 29,
    "exported": true
   },
   {
@@ -3809,7 +5726,7 @@
    "name": "ScaleParams",
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
-   "line": 46,
+   "line": 47,
    "exported": true
   },
   {
@@ -3827,9 +5744,19 @@
    "name": "StartParams",
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
-   "line": 36,
+   "line": 37,
    "exported": true,
    "doc": "StartParams starts (or updates and restarts) one app."
+  },
+  {
+   "id": "type:common.StringList",
+   "kind": "type",
+   "name": "StringList",
+   "package": "common",
+   "file": "servers/pm2go/common/deploy.go",
+   "line": 19,
+   "exported": true,
+   "doc": "StringList decodes a JSON string or a list of strings."
   },
   {
    "id": "type:common.SystemSample",
@@ -3847,7 +5774,7 @@
    "name": "TargetParams",
    "package": "common",
    "file": "servers/pm2go/common/rpc.go",
-   "line": 42,
+   "line": 43,
    "exported": true,
    "doc": "TargetParams selects processes by numeric id, name, namespace or \"all\"."
   },
@@ -3857,7 +5784,7 @@
    "name": "Manager",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 20,
+   "line": 21,
    "exported": true,
    "doc": "Manager owns the process table."
   },
@@ -3867,7 +5794,7 @@
    "name": "Options",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 19,
+   "line": 20,
    "exported": true,
    "doc": "Options tune daemon startup."
   },
@@ -3880,16 +5807,6 @@
    "line": 19,
    "exported": true,
    "doc": "Proc is one supervised process."
-  },
-  {
-   "id": "type:daemon.RotatingFile",
-   "kind": "struct",
-   "name": "RotatingFile",
-   "package": "daemon",
-   "file": "servers/pm2go/daemon/logfile.go",
-   "line": 16,
-   "exported": true,
-   "doc": "RotatingFile is an append-only log file that rotates by size."
   },
   {
    "id": "type:daemon.Sampler",
@@ -3932,7 +5849,16 @@
    "name": "fileSig",
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
-   "line": 12
+   "line": 11
+  },
+  {
+   "id": "type:daemon.ignorePattern",
+   "kind": "struct",
+   "name": "ignorePattern",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/glob.go",
+   "line": 9,
+   "doc": "ignorePattern is one compiled ignore_watch pattern."
   },
   {
    "id": "type:daemon.listeners",
@@ -3944,12 +5870,30 @@
    "doc": "listeners is the registry of shared sockets, one per app name."
   },
   {
+   "id": "type:daemon.logTail",
+   "kind": "struct",
+   "name": "logTail",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/logfile.go",
+   "line": 24,
+   "doc": "logTail follows a log file that a child writes to directly (O_APPEND), so the file stays valid when the daemon restarts."
+  },
+  {
    "id": "type:daemon.netCounters",
    "kind": "struct",
    "name": "netCounters",
    "package": "daemon",
    "file": "servers/pm2go/daemon/sampler_linux.go",
    "line": 106
+  },
+  {
+   "id": "type:daemon.procRecord",
+   "kind": "struct",
+   "name": "procRecord",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 28,
+   "doc": "procRecord is one process."
   },
   {
    "id": "type:daemon.procStat",
@@ -3965,7 +5909,7 @@
    "name": "server",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 86
+   "line": 103
   },
   {
    "id": "type:daemon.sharedListener",
@@ -3977,12 +5921,21 @@
    "doc": "sharedListener is a listening socket owned by the daemon."
   },
   {
+   "id": "type:daemon.stateFile",
+   "kind": "struct",
+   "name": "stateFile",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/state.go",
+   "line": 18,
+   "doc": "stateFile is $PMGO_HOME/state.json: what a new daemon needs to take over the processes of a dead one."
+  },
+  {
    "id": "type:daemon.superviseResult",
    "kind": "struct",
    "name": "superviseResult",
    "package": "daemon",
    "file": "servers/pm2go/daemon/child.go",
-   "line": 126,
+   "line": 140,
    "doc": "superviseResult tells loop how the current child ended."
   },
   {
@@ -4003,6 +5956,16 @@
    "exported": true
   },
   {
+   "id": "type:hub.APIToken",
+   "kind": "struct",
+   "name": "APIToken",
+   "package": "hub",
+   "file": "servers/pm2go/hub/sessions.go",
+   "line": 72,
+   "exported": true,
+   "doc": "APIToken is the stored form of a token."
+  },
+  {
    "id": "type:hub.AlertState",
    "kind": "struct",
    "name": "AlertState",
@@ -4011,6 +5974,26 @@
    "line": 90,
    "exported": true,
    "doc": "AlertState is one tracked (rule, server, process) condition."
+  },
+  {
+   "id": "type:hub.AuditEntry",
+   "kind": "struct",
+   "name": "AuditEntry",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "line": 11,
+   "exported": true,
+   "doc": "AuditEntry is one row of the audit log."
+  },
+  {
+   "id": "type:hub.AuditFilter",
+   "kind": "struct",
+   "name": "AuditFilter",
+   "package": "hub",
+   "file": "servers/pm2go/hub/audit.go",
+   "line": 43,
+   "exported": true,
+   "doc": "AuditFilter narrows ListAudit."
   },
   {
    "id": "type:hub.Config",
@@ -4115,7 +6098,7 @@
    "name": "Store",
    "package": "hub",
    "file": "servers/pm2go/hub/store.go",
-   "line": 14,
+   "line": 15,
    "exported": true,
    "doc": "Store wraps the SQLite database."
   },
@@ -4148,6 +6131,16 @@
    "exported": true
   },
   {
+   "id": "type:hub.User",
+   "kind": "struct",
+   "name": "User",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 56,
+   "exported": true,
+   "doc": "User is an account."
+  },
+  {
    "id": "type:hub.agentConn",
    "kind": "struct",
    "name": "agentConn",
@@ -4169,7 +6162,7 @@
    "name": "auth",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 22
+   "line": 18
   },
   {
    "id": "type:hub.certReloader",
@@ -4181,12 +6174,29 @@
    "doc": "certReloader serves a certificate from PEM files and re-reads them when the files change (checked at most every checkEvery on a handshake) or when Reload is called, for example on SIGHUP."
   },
   {
+   "id": "type:hub.ctxKey",
+   "kind": "struct",
+   "name": "ctxKey",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 53
+  },
+  {
    "id": "type:hub.failure",
    "kind": "struct",
    "name": "failure",
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
-   "line": 29
+   "line": 27
+  },
+  {
+   "id": "type:hub.jsonConn",
+   "kind": "interface",
+   "name": "jsonConn",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api.go",
+   "line": 360,
+   "doc": "jsonConn is the part of a websocket connection writeBacklog needs."
   },
   {
    "id": "type:hub.logEntry",
@@ -4195,6 +6205,14 @@
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
    "line": 24
+  },
+  {
+   "id": "type:hub.meView",
+   "kind": "struct",
+   "name": "meView",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_accounts.go",
+   "line": 27
   },
   {
    "id": "type:hub.migration",
@@ -4222,6 +6240,15 @@
    "line": 48
   },
   {
+   "id": "type:hub.principal",
+   "kind": "struct",
+   "name": "principal",
+   "package": "hub",
+   "file": "servers/pm2go/hub/auth.go",
+   "line": 45,
+   "doc": "principal is who a request acts as."
+  },
+  {
    "id": "type:hub.ring",
    "kind": "struct",
    "name": "ring",
@@ -4230,12 +6257,20 @@
    "line": 31
   },
   {
+   "id": "type:hub.scanner",
+   "kind": "interface",
+   "name": "scanner",
+   "package": "hub",
+   "file": "servers/pm2go/hub/users.go",
+   "line": 68
+  },
+  {
    "id": "type:hub.serverSummary",
    "kind": "struct",
    "name": "serverSummary",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 172
+   "line": 182
   },
   {
    "id": "type:hub.telegramView",
@@ -4243,7 +6278,7 @@
    "name": "telegramView",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 504
+   "line": 557
   },
   {
    "id": "type:hub.tlsSetup",
@@ -4452,6 +6487,66 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.cmdDeploy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.remoteScript",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.runDeploy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.runHost",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.shPath",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.shQuote",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "func:cli.sshArgs",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "method:cli.lineWriter.Write",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "method:cli.lineWriter.emit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "method:cli.lineWriter.flush",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "type:cli.deployOpts",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/deploy.go",
+   "to": "type:cli.lineWriter",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/cli/format.go",
    "to": "func:cli.humanBytes",
    "kind": "contains"
@@ -4492,6 +6587,181 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.clean",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.cmdMonit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.fit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.fitANSI",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.frame",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.memShort",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.monitRPC",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.parseKeys",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.pctColor",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.render",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.runMonit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.statusColor",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "func:cli.stripANSI",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.bar",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.bottomLine",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.fixSelection",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.hostLine",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.key",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.listPane",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.loadLogs",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.logPane",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.move",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.refresh",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.selected",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.setStatus",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.sty",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.update",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "method:cli.monitState.visible",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "type:cli.actionDone",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "type:cli.monitAction",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "type:cli.monitIO",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit.go",
+   "to": "type:cli.monitState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit_unix.go",
+   "to": "func:cli.notifyResize",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/monit_windows.go",
+   "to": "func:cli.notifyResize",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/cli/startup.go",
    "to": "func:cli.cmdStartup",
    "kind": "contains"
@@ -4507,6 +6777,46 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "func:common.LoadDeploy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "method:common.DeployConfig.Keep",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "method:common.DeployConfig.RefOrDefault",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "method:common.DeployConfig.Targets",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "method:common.DeployConfig.Validate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "method:common.StringList.UnmarshalJSON",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "type:common.DeployConfig",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/deploy.go",
+   "to": "type:common.StringList",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/common/ecosystem.go",
    "to": "func:common.DefaultName",
    "kind": "contains"
@@ -4518,7 +6828,57 @@
   },
   {
    "from": "file:servers/pm2go/common/ecosystem.go",
+   "to": "func:common.LoadEcosystemWarn",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem.go",
+   "to": "func:common.finishEcosystem",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem.go",
    "to": "type:common.Ecosystem",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.IsEcosystemFile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.ecosystemJSON",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.jsonKeys",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.normalizeYAML",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.sortedKeys",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.stringifyEnv",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.unknownKeyWarnings",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/ecosystem_yaml.go",
+   "to": "func:common.yamlToJSON",
    "kind": "contains"
   },
   {
@@ -4559,6 +6919,11 @@
   {
    "from": "file:servers/pm2go/common/paths.go",
    "to": "func:common.SocketPath",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/paths.go",
+   "to": "func:common.StateFile",
    "kind": "contains"
   },
   {
@@ -4712,6 +7077,26 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/daemon/adopt.go",
+   "to": "func:daemon.newAdoptedChild",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/adopt.go",
+   "to": "func:daemon.verifyRecord",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/adopt.go",
+   "to": "method:daemon.Manager.Adopt",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/adopt.go",
+   "to": "method:daemon.Manager.adoptRecord",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/daemon/child.go",
    "to": "func:daemon.readReady",
    "kind": "contains"
@@ -4753,12 +7138,67 @@
   },
   {
    "from": "file:servers/pm2go/daemon/child.go",
+   "to": "method:daemon.child.exitCode",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/child.go",
    "to": "type:daemon.child",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/child.go",
    "to": "type:daemon.superviseResult",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch.go",
+   "to": "func:daemon.pollExit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch.go",
+   "to": "func:daemon.settledCmdline",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch_linux.go",
+   "to": "func:daemon.recoverListenerFD",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch_linux.go",
+   "to": "func:daemon.watchExit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch_other.go",
+   "to": "func:daemon.recoverListenerFD",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/exitwatch_other.go",
+   "to": "func:daemon.watchExit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/glob.go",
+   "to": "func:daemon.compileIgnore",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/glob.go",
+   "to": "func:daemon.matchSegs",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/glob.go",
+   "to": "method:daemon.ignorePattern.matches",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/glob.go",
+   "to": "type:daemon.ignorePattern",
    "kind": "contains"
   },
   {
@@ -4779,6 +7219,11 @@
   {
    "from": "file:servers/pm2go/daemon/listener.go",
    "to": "method:daemon.listeners.acquire",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/listener.go",
+   "to": "method:daemon.listeners.adopt",
    "kind": "contains"
   },
   {
@@ -4813,37 +7258,62 @@
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "func:daemon.openRotating",
+   "to": "func:daemon.startTail",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "method:daemon.RotatingFile.Close",
+   "to": "method:daemon.logTail.Close",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "method:daemon.RotatingFile.Truncate",
+   "to": "method:daemon.logTail.Truncate",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "method:daemon.RotatingFile.Write",
+   "to": "method:daemon.logTail.drain",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "method:daemon.RotatingFile.open",
+   "to": "method:daemon.logTail.enqueue",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "method:daemon.RotatingFile.rotate",
+   "to": "method:daemon.logTail.feed",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/daemon/logfile.go",
-   "to": "type:daemon.RotatingFile",
+   "to": "method:daemon.logTail.poll",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/logfile.go",
+   "to": "method:daemon.logTail.rotate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/logfile.go",
+   "to": "method:daemon.logTail.run",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/logfile.go",
+   "to": "method:daemon.logTail.sync",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/logfile.go",
+   "to": "method:daemon.logTail.waitCompressed",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/logfile.go",
+   "to": "type:daemon.logTail",
    "kind": "contains"
   },
   {
@@ -5028,7 +7498,17 @@
   },
   {
    "from": "file:servers/pm2go/daemon/proc.go",
+   "to": "method:daemon.Proc.config",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/proc.go",
    "to": "method:daemon.Proc.delay",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/proc.go",
+   "to": "method:daemon.Proc.drainLogs",
    "kind": "contains"
   },
   {
@@ -5068,6 +7548,16 @@
   },
   {
    "from": "file:servers/pm2go/daemon/proc.go",
+   "to": "method:daemon.Proc.name",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/proc.go",
+   "to": "method:daemon.Proc.nextChild",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/proc.go",
    "to": "method:daemon.Proc.outPath",
    "kind": "contains"
   },
@@ -5089,6 +7579,61 @@
   {
    "from": "file:servers/pm2go/daemon/proc.go",
    "to": "type:daemon.Proc",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "to": "func:daemon.procCmdline",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "to": "func:daemon.procStartTime",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "to": "func:daemon.procStatFields",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "to": "func:daemon.processAlive",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_other.go",
+   "to": "func:daemon.procCmdline",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_other.go",
+   "to": "func:daemon.procStartTime",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_other.go",
+   "to": "func:daemon.processAlive",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_other.go",
+   "to": "func:daemon.psField",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_windows.go",
+   "to": "func:daemon.procCmdline",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_windows.go",
+   "to": "func:daemon.procStartTime",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/procinfo_windows.go",
+   "to": "func:daemon.processAlive",
    "kind": "contains"
   },
   {
@@ -5254,6 +7799,51 @@
   {
    "from": "file:servers/pm2go/daemon/shell.go",
    "to": "func:daemon.shellCommand",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "func:daemon.writeFileAtomic",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Manager.DisableState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Manager.EnableState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Manager.markDirty",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Manager.snapshot",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "method:daemon.Proc.record",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "type:daemon.procRecord",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/state.go",
+   "to": "type:daemon.stateFile",
    "kind": "contains"
   },
   {
@@ -5463,6 +8053,11 @@
   },
   {
    "from": "file:servers/pm2go/hub/api.go",
+   "to": "func:hub.writeBacklog",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api.go",
    "to": "func:hub.writeJSON",
    "kind": "contains"
   },
@@ -5523,11 +8118,6 @@
   },
   {
    "from": "file:servers/pm2go/hub/api.go",
-   "to": "method:hub.API.login",
-   "kind": "contains"
-  },
-  {
-   "from": "file:servers/pm2go/hub/api.go",
    "to": "method:hub.API.logs",
    "kind": "contains"
   },
@@ -5544,6 +8134,11 @@
   {
    "from": "file:servers/pm2go/hub/api.go",
    "to": "method:hub.API.putTelegram",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api.go",
+   "to": "method:hub.API.role",
    "kind": "contains"
   },
   {
@@ -5568,7 +8163,17 @@
   },
   {
    "from": "file:servers/pm2go/hub/api.go",
+   "to": "method:hub.API.writeTimeout",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api.go",
    "to": "type:hub.API",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api.go",
+   "to": "type:hub.jsonConn",
    "kind": "contains"
   },
   {
@@ -5579,6 +8184,126 @@
   {
    "from": "file:servers/pm2go/hub/api.go",
    "to": "type:hub.telegramView",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "func:hub.ruleDetail",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "func:hub.userErr",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "func:hub.userID",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.audit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.auditLog",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.changePassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.createToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.createUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.deleteToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.deleteUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.listTokens",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.listUsers",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.login",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.me",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.resetUserPassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.revokeMySessions",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.revokeUserSessions",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "method:hub.API.updateUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_accounts.go",
+   "to": "type:hub.meView",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/audit.go",
+   "to": "func:hub.clip",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/audit.go",
+   "to": "method:hub.Store.Audit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/audit.go",
+   "to": "method:hub.Store.ListAudit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/audit.go",
+   "to": "type:hub.AuditEntry",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/audit.go",
+   "to": "type:hub.AuditFilter",
    "kind": "contains"
   },
   {
@@ -5603,12 +8328,27 @@
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
+   "to": "func:hub.principalOf",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
    "to": "method:hub.auth.agentKeyOK",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
-   "to": "method:hub.auth.authed",
+   "to": "method:hub.auth.authenticate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
+   "to": "method:hub.auth.fail",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
+   "to": "method:hub.auth.guard",
    "kind": "contains"
   },
   {
@@ -5623,17 +8363,27 @@
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
-   "to": "method:hub.auth.require",
+   "to": "method:hub.auth.makeRoom",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
-   "to": "method:hub.auth.sign",
+   "to": "method:hub.auth.requireRole",
    "kind": "contains"
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
-   "to": "method:hub.auth.validToken",
+   "to": "method:hub.auth.requireSession",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
+   "to": "method:hub.auth.sessionCookie",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
+   "to": "method:hub.auth.wait",
    "kind": "contains"
   },
   {
@@ -5643,7 +8393,17 @@
   },
   {
    "from": "file:servers/pm2go/hub/auth.go",
+   "to": "type:hub.ctxKey",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
    "to": "type:hub.failure",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/auth.go",
+   "to": "type:hub.principal",
    "kind": "contains"
   },
   {
@@ -5892,6 +8652,66 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "func:hub.randToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "func:hub.sha256Hex",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.CreateSession",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.CreateToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.DeleteSession",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.DeleteToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.GetToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.ListTokens",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.LookupSession",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "method:hub.Store.LookupToken",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/sessions.go",
+   "to": "type:hub.APIToken",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/hub/store.go",
    "to": "func:hub.OpenStore",
    "kind": "contains"
@@ -6082,6 +8902,116 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.b2i",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.checkPassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.hashPassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.init",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.minRole",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.scanUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.validRole",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "func:hub.verifyPassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.BootstrapAdmin",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.CountUsers",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.CreateUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.DeleteUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.GetUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.ListUsers",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.ResetAdmin",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.SetPassword",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.TouchLogin",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.UpdateUser",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.otherAdmins",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "method:hub.Store.userWithHash",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "type:hub.User",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/users.go",
+   "to": "type:hub.scanner",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/main.go",
    "to": "func:..main",
    "kind": "contains"
@@ -6154,6 +9084,11 @@
   },
   {
    "from": "func:cli.Main",
+   "to": "func:cli.cmdDeploy",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.Main",
    "to": "func:cli.cmdDescribe",
    "kind": "calls"
   },
@@ -6180,6 +9115,11 @@
   {
    "from": "func:cli.Main",
    "to": "func:cli.cmdLogs",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.Main",
+   "to": "func:cli.cmdMonit",
    "kind": "calls"
   },
   {
@@ -6238,6 +9178,11 @@
    "kind": "calls"
   },
   {
+   "from": "func:cli.clean",
+   "to": "func:cli.stripANSI",
+   "kind": "calls"
+  },
+  {
    "from": "func:cli.cmdDaemon",
    "to": "func:agent.New",
    "kind": "calls"
@@ -6250,6 +9195,21 @@
   {
    "from": "func:cli.cmdDaemon",
    "to": "func:daemon.Run",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdDeploy",
+   "to": "func:cli.parseInterspersed",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdDeploy",
+   "to": "func:cli.runDeploy",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdDeploy",
+   "to": "func:common.LoadDeploy",
    "kind": "calls"
   },
   {
@@ -6327,6 +9287,27 @@
    "from": "func:cli.cmdLogs",
    "to": "func:cli.showLogs",
    "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdMonit",
+   "to": "func:cli.connect",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdMonit",
+   "to": "func:cli.notifyResize",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdMonit",
+   "to": "func:cli.runMonit",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdMonit",
+   "to": "method:hub.Notifier.Notify",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "func:cli.cmdScale",
@@ -6426,9 +9407,35 @@
    "kind": "calls"
   },
   {
+   "from": "func:cli.fitANSI",
+   "to": "func:cli.fit",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.fitANSI",
+   "to": "func:cli.stripANSI",
+   "kind": "calls"
+  },
+  {
    "from": "func:cli.listAfter",
    "to": "func:cli.cmdList",
    "kind": "calls"
+  },
+  {
+   "from": "func:cli.monitRPC",
+   "to": "func:cli.connect",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.monitRPC",
+   "to": "func:cli.roundTrip",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.notifyResize",
+   "to": "method:hub.Notifier.Notify",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "func:cli.printDescribe",
@@ -6471,13 +9478,186 @@
    "kind": "calls"
   },
   {
+   "from": "func:cli.remoteScript",
+   "to": "func:cli.shPath",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.remoteScript",
+   "to": "func:cli.shQuote",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.remoteScript",
+   "to": "method:cli.multi.String",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.remoteScript",
+   "to": "method:common.DeployConfig.Keep",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.remoteScript",
+   "to": "method:common.DeployConfig.RefOrDefault",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "func:cli.fit",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "func:cli.stripANSI",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.bottomLine",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.hostLine",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.listPane",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.logPane",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.render",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
    "from": "func:cli.resolveStartTargets",
    "to": "func:cli.buildStartConfig",
    "kind": "calls"
   },
   {
    "from": "func:cli.resolveStartTargets",
-   "to": "func:common.LoadEcosystem",
+   "to": "func:common.IsEcosystemFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.resolveStartTargets",
+   "to": "func:common.LoadEcosystemWarn",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "func:cli.remoteScript",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "func:cli.runHost",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "func:cli.shQuote",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "func:cli.sshArgs",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "method:cli.lineWriter.flush",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "method:common.DeployConfig.Targets",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "method:common.DeployConfig.Validate",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runDeploy",
+   "to": "method:hub.Engine.Run",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.runHost",
+   "to": "func:cli.sshArgs",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runHost",
+   "to": "method:cli.lineWriter.flush",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runHost",
+   "to": "method:hub.Engine.Run",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "func:cli.frame",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "func:cli.monitRPC",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "func:cli.parseKeys",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "func:cli.render",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "method:cli.monitState.key",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "method:cli.monitState.loadLogs",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "method:cli.monitState.refresh",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.runMonit",
+   "to": "method:cli.monitState.setStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.shPath",
+   "to": "func:cli.shQuote",
    "kind": "calls"
   },
   {
@@ -6533,7 +9713,22 @@
   },
   {
    "from": "func:common.LoadEcosystem",
-   "to": "func:common.DefaultName",
+   "to": "func:common.LoadEcosystemWarn",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.LoadEcosystemWarn",
+   "to": "func:common.ecosystemJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.LoadEcosystemWarn",
+   "to": "func:common.finishEcosystem",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.LoadEcosystemWarn",
+   "to": "func:common.unknownKeyWarnings",
    "kind": "calls"
   },
   {
@@ -6564,6 +9759,46 @@
   {
    "from": "func:common.SocketPath",
    "to": "func:common.Home",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.StateFile",
+   "to": "func:common.Home",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.ecosystemJSON",
+   "to": "func:common.yamlToJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.finishEcosystem",
+   "to": "func:common.DefaultName",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.unknownKeyWarnings",
+   "to": "func:common.DefaultName",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.unknownKeyWarnings",
+   "to": "func:common.jsonKeys",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.unknownKeyWarnings",
+   "to": "func:common.sortedKeys",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.yamlToJSON",
+   "to": "func:common.normalizeYAML",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.yamlToJSON",
+   "to": "func:common.stringifyEnv",
    "kind": "calls"
   },
   {
@@ -6598,6 +9833,24 @@
   },
   {
    "from": "func:daemon.Run",
+   "to": "method:daemon.Manager.Adopt",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Manager.DisableState",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Manager.EnableState",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
    "to": "method:daemon.Manager.Resurrect",
    "kind": "calls",
    "approx": true
@@ -6616,6 +9869,12 @@
   },
   {
    "from": "func:daemon.Run",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
    "to": "method:daemon.server.serve",
    "kind": "calls"
   },
@@ -6626,14 +9885,66 @@
    "approx": true
   },
   {
-   "from": "func:daemon.openRotating",
-   "to": "method:daemon.RotatingFile.open",
+   "from": "func:daemon.ignored",
+   "to": "func:daemon.compileIgnore",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.ignored",
+   "to": "method:daemon.ignorePattern.matches",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.newAdoptedChild",
+   "to": "func:daemon.watchExit",
    "kind": "calls"
   },
   {
    "from": "func:daemon.openShared",
    "to": "func:daemon.clearStaleSocket",
    "kind": "calls"
+  },
+  {
+   "from": "func:daemon.pollExit",
+   "to": "func:daemon.procStartTime",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.pollExit",
+   "to": "func:daemon.processAlive",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.procCmdline",
+   "to": "func:daemon.psField",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.procStartTime",
+   "to": "func:daemon.procStatFields",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.procStartTime",
+   "to": "func:daemon.psField",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.processAlive",
+   "to": "func:daemon.procStatFields",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.processAlive",
+   "to": "func:daemon.psField",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.psField",
+   "to": "method:hub.Registry.Command",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "func:daemon.reloadProc",
@@ -6671,15 +9982,56 @@
    "kind": "calls"
   },
   {
+   "from": "func:daemon.settledCmdline",
+   "to": "func:daemon.procCmdline",
+   "kind": "calls"
+  },
+  {
    "from": "func:daemon.shellCommand",
    "to": "method:hub.Registry.Command",
    "kind": "calls",
    "approx": true
   },
   {
+   "from": "func:daemon.startTail",
+   "to": "method:daemon.logTail.run",
+   "kind": "calls"
+  },
+  {
    "from": "func:daemon.validate",
    "to": "method:common.AppConfig.ListenSpec",
    "kind": "calls"
+  },
+  {
+   "from": "func:daemon.verifyRecord",
+   "to": "func:daemon.procCmdline",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.verifyRecord",
+   "to": "func:daemon.procStartTime",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.verifyRecord",
+   "to": "func:daemon.processAlive",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.watchExit",
+   "to": "func:daemon.pollExit",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.watchExit",
+   "to": "func:daemon.procStartTime",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.writeFileAtomic",
+   "to": "method:cli.lineWriter.Write",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "func:hub.FormatAlert",
@@ -6788,6 +10140,11 @@
   },
   {
    "from": "func:hub.Run",
+   "to": "func:hub.randHex",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.Run",
    "to": "method:cli.multi.String",
    "kind": "calls",
    "approx": true
@@ -6817,7 +10174,19 @@
   },
   {
    "from": "func:hub.Run",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:hub.Run",
    "to": "method:hub.Store.Prune",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:hub.Run",
+   "to": "method:hub.Store.ResetAdmin",
    "kind": "calls",
    "approx": true
   },
@@ -6854,8 +10223,18 @@
    "approx": true
   },
   {
+   "from": "func:hub.init",
+   "to": "func:hub.hashPassword",
+   "kind": "calls"
+  },
+  {
    "from": "func:hub.migrate",
    "to": "func:hub.applyMigration",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.newAuth",
+   "to": "method:hub.Store.BootstrapAdmin",
    "kind": "calls"
   },
   {
@@ -6894,6 +10273,16 @@
    "to": "method:cli.multi.Set",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "func:hub.userErr",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.userID",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
   },
   {
    "from": "func:hub.writeJSON",
@@ -7022,6 +10411,221 @@
    "kind": "calls"
   },
   {
+   "from": "method:cli.lineWriter.Write",
+   "to": "method:cli.lineWriter.emit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.lineWriter.flush",
+   "to": "method:cli.lineWriter.emit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.bar",
+   "to": "func:cli.pctColor",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.bar",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.bottomLine",
+   "to": "func:cli.fit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.bottomLine",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.fixSelection",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.fixSelection",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.hostLine",
+   "to": "func:cli.humanDuration",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.hostLine",
+   "to": "func:cli.memShort",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.hostLine",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.key",
+   "to": "method:cli.monitState.fixSelection",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.key",
+   "to": "method:cli.monitState.move",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.key",
+   "to": "method:cli.monitState.selected",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.key",
+   "to": "method:cli.monitState.setStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.fit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.fitANSI",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.memShort",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.pctColor",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.statusColor",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "func:cli.stripANSI",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "method:cli.monitState.bar",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.listPane",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.loadLogs",
+   "to": "func:cli.lastLines",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.loadLogs",
+   "to": "method:cli.monitState.selected",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.logPane",
+   "to": "func:cli.clean",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.logPane",
+   "to": "func:cli.fit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.logPane",
+   "to": "method:cli.monitState.selected",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.logPane",
+   "to": "method:cli.monitState.sty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.move",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.move",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.refresh",
+   "to": "func:cli.monitRPC",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.refresh",
+   "to": "method:cli.monitState.setStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.refresh",
+   "to": "method:cli.monitState.update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.selIndex",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.selected",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.selected",
+   "to": "method:cli.monitState.visible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:cli.monitState.update",
+   "to": "method:cli.monitState.fixSelection",
+   "kind": "calls"
+  },
+  {
+   "from": "method:common.DeployConfig.Validate",
+   "to": "method:common.DeployConfig.RefOrDefault",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.Adopt",
+   "to": "func:common.StateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.Adopt",
+   "to": "method:daemon.Manager.adoptRecord",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.Manager.Delete",
    "to": "func:daemon.parallel",
    "kind": "calls"
@@ -7047,6 +10651,16 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Manager.DisableState",
+   "to": "func:common.StateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.EnableState",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.Manager.Flush",
    "to": "method:daemon.Manager.resolve",
    "kind": "calls"
@@ -7065,7 +10679,7 @@
   },
   {
    "from": "method:daemon.Manager.Flush",
-   "to": "method:daemon.RotatingFile.Truncate",
+   "to": "method:daemon.logTail.Truncate",
    "kind": "calls",
    "approx": true
   },
@@ -7090,6 +10704,12 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Manager.Reload",
+   "to": "method:daemon.Proc.name",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:daemon.Manager.Restart",
    "to": "func:daemon.parallel",
    "kind": "calls"
@@ -7097,6 +10717,11 @@
   {
    "from": "method:daemon.Manager.Restart",
    "to": "method:daemon.Manager.infos",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.Restart",
+   "to": "method:daemon.Manager.markDirty",
    "kind": "calls"
   },
   {
@@ -7130,6 +10755,12 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Manager.Save",
+   "to": "method:daemon.Proc.config",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:daemon.Manager.Scale",
    "to": "func:daemon.parallel",
    "kind": "calls"
@@ -7148,6 +10779,12 @@
    "from": "method:daemon.Manager.Scale",
    "to": "method:daemon.Manager.infos",
    "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.Scale",
+   "to": "method:daemon.Proc.config",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "method:daemon.Manager.Start",
@@ -7227,8 +10864,64 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Manager.addProc",
+   "to": "method:daemon.Manager.markDirty",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.adoptRecord",
+   "to": "func:daemon.newAdoptedChild",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.adoptRecord",
+   "to": "func:daemon.newProc",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.adoptRecord",
+   "to": "func:daemon.verifyRecord",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.adoptRecord",
+   "to": "method:common.AppConfig.AutorestartEnabled",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.adoptRecord",
+   "to": "method:daemon.listeners.adopt",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.byName",
+   "to": "method:daemon.Proc.name",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Manager.persistNow",
+   "to": "func:common.StateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.persistNow",
+   "to": "func:daemon.writeFileAtomic",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.persistNow",
+   "to": "method:daemon.Manager.snapshot",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.Manager.remove",
    "to": "method:daemon.Manager.byName",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.remove",
+   "to": "method:daemon.Manager.markDirty",
    "kind": "calls"
   },
   {
@@ -7243,8 +10936,19 @@
   },
   {
    "from": "method:daemon.Manager.remove",
+   "to": "method:daemon.Proc.name",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.remove",
    "to": "method:daemon.listeners.release",
    "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Manager.resolve",
+   "to": "method:daemon.Proc.config",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "method:daemon.Manager.sample",
@@ -7309,13 +11013,24 @@
    "approx": true
   },
   {
+   "from": "method:daemon.Proc.drainLogs",
+   "to": "method:daemon.logTail.sync",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:daemon.Proc.emit",
    "to": "method:daemon.Manager.eventHook",
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Proc.emit",
+   "to": "method:daemon.Manager.markDirty",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.Proc.ensureLogs",
-   "to": "func:daemon.openRotating",
+   "to": "func:daemon.startTail",
    "kind": "calls"
   },
   {
@@ -7395,12 +11110,27 @@
   },
   {
    "from": "method:daemon.Proc.loop",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.loop",
    "to": "method:daemon.Proc.delay",
    "kind": "calls"
   },
   {
    "from": "method:daemon.Proc.loop",
+   "to": "method:daemon.Proc.drainLogs",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.loop",
    "to": "method:daemon.Proc.emit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.loop",
+   "to": "method:daemon.Proc.nextChild",
    "kind": "calls"
   },
   {
@@ -7410,12 +11140,12 @@
   },
   {
    "from": "method:daemon.Proc.loop",
-   "to": "method:daemon.Proc.spawn",
+   "to": "method:daemon.Proc.supervise",
    "kind": "calls"
   },
   {
    "from": "method:daemon.Proc.loop",
-   "to": "method:daemon.Proc.supervise",
+   "to": "method:daemon.Proc.terminate",
    "kind": "calls"
   },
   {
@@ -7424,8 +11154,24 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Proc.loop",
+   "to": "method:daemon.child.exitCode",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:daemon.Proc.markReady",
    "to": "method:daemon.Proc.emit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.nextChild",
+   "to": "method:daemon.Proc.ensureLogs",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.nextChild",
+   "to": "method:daemon.Proc.spawn",
    "kind": "calls"
   },
   {
@@ -7457,6 +11203,11 @@
   },
   {
    "from": "method:daemon.Proc.overlap",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.overlap",
    "to": "method:daemon.Proc.emit",
    "kind": "calls"
   },
@@ -7477,6 +11228,16 @@
    "approx": true
   },
   {
+   "from": "method:daemon.Proc.record",
+   "to": "func:daemon.procCmdline",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.record",
+   "to": "func:daemon.procStartTime",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.Proc.setStatus",
    "to": "method:daemon.Proc.emit",
    "kind": "calls"
@@ -7488,7 +11249,17 @@
   },
   {
    "from": "method:daemon.Proc.spawn",
+   "to": "func:daemon.procStartTime",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.spawn",
    "to": "func:daemon.readReady",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Proc.spawn",
+   "to": "func:daemon.settledCmdline",
    "kind": "calls"
   },
   {
@@ -7567,21 +11338,6 @@
    "kind": "calls"
   },
   {
-   "from": "method:daemon.RotatingFile.Write",
-   "to": "method:daemon.RotatingFile.rotate",
-   "kind": "calls"
-  },
-  {
-   "from": "method:daemon.RotatingFile.rotate",
-   "to": "func:daemon.gzipFile",
-   "kind": "calls"
-  },
-  {
-   "from": "method:daemon.RotatingFile.rotate",
-   "to": "method:daemon.RotatingFile.open",
-   "kind": "calls"
-  },
-  {
    "from": "method:daemon.Sampler.SampleProcs",
    "to": "func:daemon.readProcStat",
    "kind": "calls"
@@ -7608,6 +11364,11 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.ignorePattern.matches",
+   "to": "func:daemon.matchSegs",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.listeners.acquire",
    "to": "func:daemon.openShared",
    "kind": "calls"
@@ -7624,6 +11385,16 @@
    "approx": true
   },
   {
+   "from": "method:daemon.listeners.adopt",
+   "to": "func:daemon.recoverListenerFD",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.listeners.adopt",
+   "to": "method:common.AppConfig.ListenSpec",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.listeners.closeAll",
    "to": "method:daemon.sharedListener.close",
    "kind": "calls",
@@ -7634,6 +11405,57 @@
    "to": "method:daemon.sharedListener.close",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "method:daemon.logTail.Close",
+   "to": "method:daemon.logTail.poll",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.Close",
+   "to": "method:daemon.logTail.waitCompressed",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.drain",
+   "to": "func:daemon.gzipFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.enqueue",
+   "to": "method:daemon.logTail.drain",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.poll",
+   "to": "method:daemon.logTail.feed",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.poll",
+   "to": "method:daemon.logTail.rotate",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.rotate",
+   "to": "method:daemon.logTail.Truncate",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.logTail.rotate",
+   "to": "method:daemon.logTail.enqueue",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.run",
+   "to": "method:daemon.logTail.sync",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.logTail.sync",
+   "to": "method:daemon.logTail.poll",
+   "kind": "calls"
   },
   {
    "from": "method:daemon.server.handle",
@@ -7701,6 +11523,11 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.server.handle",
+   "to": "method:daemon.Manager.System",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.server.serve",
    "to": "method:daemon.server.handle",
    "kind": "calls"
@@ -7717,9 +11544,14 @@
   },
   {
    "from": "method:hub.API.Handler",
-   "to": "method:daemon.RotatingFile.Write",
+   "to": "method:cli.lineWriter.Write",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "method:hub.API.role",
+   "kind": "calls"
   },
   {
    "from": "method:hub.API.Handler",
@@ -7733,17 +11565,32 @@
   },
   {
    "from": "method:hub.API.Handler",
+   "to": "method:hub.auth.guard",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.Handler",
    "to": "method:hub.auth.logout",
    "kind": "calls"
   },
   {
    "from": "method:hub.API.Handler",
-   "to": "method:hub.auth.require",
+   "to": "method:hub.auth.requireSession",
    "kind": "calls"
   },
   {
    "from": "method:hub.API.Handler",
    "to": "route:DELETE /api/alerts/rules/{id}",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:DELETE /api/tokens/{id}",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:DELETE /api/users/{id}",
    "kind": "registers"
   },
   {
@@ -7764,6 +11611,11 @@
   {
    "from": "method:hub.API.Handler",
    "to": "route:GET /api/alerts/rules",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:GET /api/audit",
    "kind": "registers"
   },
   {
@@ -7818,6 +11670,16 @@
   },
   {
    "from": "method:hub.API.Handler",
+   "to": "route:GET /api/tokens",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:GET /api/users",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
    "to": "route:GET /healthz",
    "kind": "registers"
   },
@@ -7843,12 +11705,42 @@
   },
   {
    "from": "method:hub.API.Handler",
+   "to": "route:POST /api/password",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
    "to": "route:POST /api/servers/{name}/command",
    "kind": "registers"
   },
   {
    "from": "method:hub.API.Handler",
+   "to": "route:POST /api/sessions/revoke-all",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
    "to": "route:POST /api/settings/telegram/test",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:POST /api/tokens",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:POST /api/users",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:POST /api/users/{id}/password",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:POST /api/users/{id}/revoke-sessions",
    "kind": "registers"
   },
   {
@@ -7859,6 +11751,11 @@
   {
    "from": "method:hub.API.Handler",
    "to": "route:PUT /api/settings/telegram",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "route:PUT /api/users/{id}",
    "kind": "registers"
   },
   {
@@ -7873,7 +11770,17 @@
   },
   {
    "from": "method:hub.API.addRule",
+   "to": "func:hub.ruleDetail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.addRule",
    "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.addRule",
+   "to": "method:hub.API.audit",
    "kind": "calls"
   },
   {
@@ -7917,13 +11824,88 @@
    "kind": "calls"
   },
   {
-   "from": "method:hub.API.command",
+   "from": "method:hub.API.audit",
    "to": "func:hub.clientIP",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.audit",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.audit",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.auditLog",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.auditLog",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.auditLog",
+   "to": "method:hub.Store.ListAudit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.checkPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.verifyPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "method:hub.Store.SetPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.changePassword",
+   "to": "method:hub.Store.userWithHash",
    "kind": "calls"
   },
   {
    "from": "method:hub.API.command",
    "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.command",
+   "to": "func:hub.principalOf",
    "kind": "calls"
   },
   {
@@ -7938,7 +11920,82 @@
   },
   {
    "from": "method:hub.API.command",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.command",
    "to": "method:hub.Registry.Command",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "func:hub.validRole",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createToken",
+   "to": "method:hub.Store.CreateToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "func:hub.checkPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "func:hub.userErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.createUser",
+   "to": "method:hub.Store.CreateUser",
    "kind": "calls"
   },
   {
@@ -7953,7 +12010,67 @@
   },
   {
    "from": "method:hub.API.deleteRule",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteRule",
    "to": "method:hub.Engine.DeleteRule",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "func:hub.userID",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "method:hub.Store.DeleteToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteToken",
+   "to": "method:hub.Store.GetToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteUser",
+   "to": "func:hub.userErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteUser",
+   "to": "func:hub.userID",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteUser",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteUser",
+   "to": "method:hub.Store.DeleteUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.deleteUser",
+   "to": "method:hub.Store.GetUser",
    "kind": "calls"
   },
   {
@@ -7993,6 +12110,11 @@
   },
   {
    "from": "method:hub.API.info",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.info",
    "to": "func:hub.writeJSON",
    "kind": "calls"
   },
@@ -8013,6 +12135,11 @@
   },
   {
    "from": "method:hub.API.issueStatus",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.issueStatus",
    "to": "method:hub.Issues.SetStatus",
    "kind": "calls"
   },
@@ -8024,6 +12151,46 @@
   {
    "from": "method:hub.API.issues",
    "to": "method:hub.Issues.List",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listTokens",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listTokens",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listTokens",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listTokens",
+   "to": "method:hub.Store.ListTokens",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listUsers",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listUsers",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.listUsers",
+   "to": "method:hub.Store.ListUsers",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.login",
+   "to": "func:hub.httpErr",
    "kind": "calls"
   },
   {
@@ -8058,6 +12225,16 @@
   },
   {
    "from": "method:hub.API.logsWS",
+   "to": "func:hub.writeBacklog",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.logsWS",
+   "to": "method:hub.API.writeTimeout",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.logsWS",
    "to": "method:hub.Registry.RecentLogs",
    "kind": "calls"
   },
@@ -8069,6 +12246,16 @@
   {
    "from": "method:hub.API.logsWS",
    "to": "method:hub.Registry.Unsubscribe",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.me",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.me",
+   "to": "func:hub.writeJSON",
    "kind": "calls"
   },
   {
@@ -8093,12 +12280,127 @@
   },
   {
    "from": "method:hub.API.putTelegram",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.putTelegram",
    "to": "method:hub.API.getTelegram",
    "kind": "calls"
   },
   {
    "from": "method:hub.API.putTelegram",
    "to": "method:hub.Notifier.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.checkPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.userErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.userID",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "method:hub.Store.GetUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.resetUserPassword",
+   "to": "method:hub.Store.SetPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeMySessions",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeMySessions",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeMySessions",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeMySessions",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeMySessions",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "func:hub.userErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "func:hub.userID",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.revokeUserSessions",
+   "to": "method:hub.Store.GetUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.role",
+   "to": "method:hub.auth.requireRole",
    "kind": "calls"
   },
   {
@@ -8153,6 +12455,11 @@
   },
   {
    "from": "method:hub.API.testTelegram",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.testTelegram",
    "to": "method:hub.Notifier.SendTest",
    "kind": "calls"
   },
@@ -8168,6 +12475,11 @@
   },
   {
    "from": "method:hub.API.updateRule",
+   "to": "func:hub.ruleDetail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRule",
    "to": "func:hub.ruleID",
    "kind": "calls"
   },
@@ -8178,7 +12490,42 @@
   },
   {
    "from": "method:hub.API.updateRule",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRule",
    "to": "method:hub.Engine.UpdateRule",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "func:hub.userErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "func:hub.userID",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateUser",
+   "to": "method:hub.Store.UpdateUser",
    "kind": "calls"
   },
   {
@@ -8446,6 +12793,166 @@
    "kind": "calls"
   },
   {
+   "from": "method:hub.Store.Audit",
+   "to": "func:hub.b2i",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.Audit",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.BootstrapAdmin",
+   "to": "method:hub.Store.CountUsers",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.BootstrapAdmin",
+   "to": "method:hub.Store.CreateUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateSession",
+   "to": "func:hub.randToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateSession",
+   "to": "func:hub.sha256Hex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateToken",
+   "to": "func:hub.randToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateToken",
+   "to": "func:hub.sha256Hex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateUser",
+   "to": "func:hub.b2i",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateUser",
+   "to": "func:hub.hashPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateUser",
+   "to": "func:hub.validRole",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.CreateUser",
+   "to": "method:hub.Store.GetUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.DeleteUser",
+   "to": "method:hub.Store.GetUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.DeleteUser",
+   "to": "method:hub.Store.otherAdmins",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.GetUser",
+   "to": "func:hub.scanUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.ListUsers",
+   "to": "func:hub.scanUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.LookupSession",
+   "to": "func:hub.scanUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.LookupSession",
+   "to": "func:hub.sha256Hex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.LookupToken",
+   "to": "func:hub.sha256Hex",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.ResetAdmin",
+   "to": "method:hub.Store.CreateUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.ResetAdmin",
+   "to": "method:hub.Store.SetPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.ResetAdmin",
+   "to": "method:hub.Store.UpdateUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.ResetAdmin",
+   "to": "method:hub.Store.userWithHash",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.SetPassword",
+   "to": "func:hub.b2i",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.SetPassword",
+   "to": "func:hub.hashPassword",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.SetPassword",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.UpdateUser",
+   "to": "func:hub.b2i",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.UpdateUser",
+   "to": "func:hub.validRole",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.UpdateUser",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.UpdateUser",
+   "to": "method:hub.Store.GetUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.UpdateUser",
+   "to": "method:hub.Store.otherAdmins",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Store.userWithHash",
+   "to": "func:hub.scanUser",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.TLSOptions.Validate",
    "to": "method:hub.TLSOptions.Enabled",
    "kind": "calls"
@@ -8456,13 +12963,28 @@
    "kind": "calls"
   },
   {
-   "from": "method:hub.auth.authed",
-   "to": "func:hub.eq",
+   "from": "method:hub.auth.authenticate",
+   "to": "func:hub.minRole",
    "kind": "calls"
   },
   {
-   "from": "method:hub.auth.authed",
-   "to": "method:hub.auth.validToken",
+   "from": "method:hub.auth.authenticate",
+   "to": "method:hub.Store.LookupSession",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.authenticate",
+   "to": "method:hub.Store.LookupToken",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.fail",
+   "to": "method:hub.auth.makeRoom",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.guard",
+   "to": "method:hub.auth.authenticate",
    "kind": "calls"
   },
   {
@@ -8472,32 +12994,82 @@
   },
   {
    "from": "method:hub.auth.login",
-   "to": "func:hub.eq",
+   "to": "func:hub.verifyPassword",
    "kind": "calls"
   },
   {
    "from": "method:hub.auth.login",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.Store.CreateSession",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.Store.TouchLogin",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.Store.userWithHash",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.auth.fail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.auth.sessionCookie",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.login",
+   "to": "method:hub.auth.wait",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.logout",
+   "to": "func:hub.clientIP",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.logout",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.logout",
+   "to": "method:hub.Store.DeleteSession",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.logout",
+   "to": "method:hub.Store.LookupSession",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.logout",
+   "to": "method:hub.auth.sessionCookie",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.requireRole",
+   "to": "method:hub.auth.guard",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.requireSession",
+   "to": "method:hub.auth.guard",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.auth.sessionCookie",
    "to": "func:hub.isHTTPS",
-   "kind": "calls"
-  },
-  {
-   "from": "method:hub.auth.login",
-   "to": "method:hub.auth.sign",
-   "kind": "calls"
-  },
-  {
-   "from": "method:hub.auth.require",
-   "to": "method:hub.auth.authed",
-   "kind": "calls"
-  },
-  {
-   "from": "method:hub.auth.validToken",
-   "to": "func:hub.eq",
-   "kind": "calls"
-  },
-  {
-   "from": "method:hub.auth.validToken",
-   "to": "method:hub.auth.sign",
    "kind": "calls"
   },
   {
@@ -8557,12 +13129,32 @@
   },
   {
    "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/deploy.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
    "to": "file:servers/pm2go/cli/format.go",
    "kind": "contains"
   },
   {
    "from": "pkg:cli",
    "to": "file:servers/pm2go/cli/logs.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/monit.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/monit_unix.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/monit_windows.go",
    "kind": "contains"
   },
   {
@@ -8592,7 +13184,17 @@
   },
   {
    "from": "pkg:common",
+   "to": "file:servers/pm2go/common/deploy.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:common",
    "to": "file:servers/pm2go/common/ecosystem.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:common",
+   "to": "file:servers/pm2go/common/ecosystem_yaml.go",
    "kind": "contains"
   },
   {
@@ -8617,7 +13219,32 @@
   },
   {
    "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/adopt.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
    "to": "file:servers/pm2go/daemon/child.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/exitwatch.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/exitwatch_linux.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/exitwatch_other.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/glob.go",
    "kind": "contains"
   },
   {
@@ -8638,6 +13265,21 @@
   {
    "from": "pkg:daemon",
    "to": "file:servers/pm2go/daemon/proc.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/procinfo_linux.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/procinfo_other.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/procinfo_windows.go",
    "kind": "contains"
   },
   {
@@ -8663,6 +13305,11 @@
   {
    "from": "pkg:daemon",
    "to": "file:servers/pm2go/daemon/shell.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/state.go",
    "kind": "contains"
   },
   {
@@ -8697,6 +13344,16 @@
   },
   {
    "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/api_accounts.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/audit.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/auth.go",
    "kind": "contains"
   },
@@ -8727,6 +13384,11 @@
   },
   {
    "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/sessions.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/store.go",
    "kind": "contains"
   },
@@ -8738,6 +13400,11 @@
   {
    "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/tls.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/users.go",
    "kind": "contains"
   },
   {
@@ -8766,6 +13433,16 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:DELETE /api/tokens/{id}",
+   "to": "method:hub.API.deleteToken",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:DELETE /api/users/{id}",
+   "to": "method:hub.API.deleteUser",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:GET /agent/ws",
    "to": "method:hub.API.agentWS",
    "kind": "handled_by"
@@ -8773,6 +13450,11 @@
   {
    "from": "route:GET /api/alerts/history",
    "to": "method:hub.API.history",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:GET /api/audit",
+   "to": "method:hub.API.auditLog",
    "kind": "handled_by"
   },
   {
@@ -8788,6 +13470,11 @@
   {
    "from": "route:GET /api/logs/ws",
    "to": "method:hub.API.logsWS",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:GET /api/me",
+   "to": "method:hub.API.me",
    "kind": "handled_by"
   },
   {
@@ -8821,6 +13508,16 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:GET /api/tokens",
+   "to": "method:hub.API.listTokens",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:GET /api/users",
+   "to": "method:hub.API.listUsers",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:POST /api/alerts/rules",
    "to": "method:hub.API.addRule",
    "kind": "handled_by"
@@ -8836,13 +13533,43 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:POST /api/password",
+   "to": "method:hub.API.changePassword",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:POST /api/servers/{name}/command",
    "to": "method:hub.API.command",
    "kind": "handled_by"
   },
   {
+   "from": "route:POST /api/sessions/revoke-all",
+   "to": "method:hub.API.revokeMySessions",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:POST /api/settings/telegram/test",
    "to": "method:hub.API.testTelegram",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/tokens",
+   "to": "method:hub.API.createToken",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/users",
+   "to": "method:hub.API.createUser",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/users/{id}/password",
+   "to": "method:hub.API.resetUserPassword",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/users/{id}/revoke-sessions",
+   "to": "method:hub.API.revokeUserSessions",
    "kind": "handled_by"
   },
   {
@@ -8853,6 +13580,11 @@
   {
    "from": "route:PUT /api/settings/telegram",
    "to": "method:hub.API.putTelegram",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:PUT /api/users/{id}",
+   "to": "method:hub.API.updateUser",
    "kind": "handled_by"
   },
   {
@@ -8908,6 +13640,111 @@
   {
    "from": "type:agent.Agent",
    "to": "type:daemon.Manager",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:cli.lineWriter",
+   "to": "method:cli.lineWriter.Write",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.lineWriter",
+   "to": "method:cli.lineWriter.emit",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.lineWriter",
+   "to": "method:cli.lineWriter.flush",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.bar",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.bottomLine",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.fixSelection",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.hostLine",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.key",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.listPane",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.loadLogs",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.logPane",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.move",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.refresh",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.selIndex",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.selected",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.setStatus",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.sty",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.update",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "method:cli.monitState.visible",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "type:common.ProcessInfo",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:cli.monitState",
+   "to": "type:common.SystemSample",
    "kind": "field_type"
   },
   {
@@ -8981,8 +13818,38 @@
    "kind": "field_type"
   },
   {
+   "from": "type:common.DeployConfig",
+   "to": "method:common.DeployConfig.Keep",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.DeployConfig",
+   "to": "method:common.DeployConfig.RefOrDefault",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.DeployConfig",
+   "to": "method:common.DeployConfig.Targets",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.DeployConfig",
+   "to": "method:common.DeployConfig.Validate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.DeployConfig",
+   "to": "type:common.StringList",
+   "kind": "field_type"
+  },
+  {
    "from": "type:common.Ecosystem",
    "to": "type:common.AppConfig",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:common.Ecosystem",
+   "to": "type:common.DeployConfig",
    "kind": "field_type"
   },
   {
@@ -9006,6 +13873,16 @@
    "kind": "field_type"
   },
   {
+   "from": "type:common.StringList",
+   "to": "method:common.StringList.UnmarshalJSON",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.Adopt",
+   "kind": "has_method"
+  },
+  {
    "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.Delete",
    "kind": "has_method"
@@ -9013,6 +13890,16 @@
   {
    "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.Describe",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.DisableState",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.EnableState",
    "kind": "has_method"
   },
   {
@@ -9087,6 +13974,11 @@
   },
   {
    "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.adoptRecord",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.byName",
    "kind": "has_method"
   },
@@ -9107,6 +13999,16 @@
   },
   {
    "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.markDirty",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.persistNow",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.remove",
    "kind": "has_method"
   },
@@ -9118,6 +14020,11 @@
   {
    "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.sample",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.snapshot",
    "kind": "has_method"
   },
   {
@@ -9172,7 +14079,17 @@
   },
   {
    "from": "type:daemon.Proc",
+   "to": "method:daemon.Proc.config",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Proc",
    "to": "method:daemon.Proc.delay",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Proc",
+   "to": "method:daemon.Proc.drainLogs",
    "kind": "has_method"
   },
   {
@@ -9217,12 +14134,27 @@
   },
   {
    "from": "type:daemon.Proc",
+   "to": "method:daemon.Proc.name",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Proc",
+   "to": "method:daemon.Proc.nextChild",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Proc",
    "to": "method:daemon.Proc.outPath",
    "kind": "has_method"
   },
   {
    "from": "type:daemon.Proc",
    "to": "method:daemon.Proc.overlap",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Proc",
+   "to": "method:daemon.Proc.record",
    "kind": "has_method"
   },
   {
@@ -9272,38 +14204,18 @@
   },
   {
    "from": "type:daemon.Proc",
-   "to": "type:daemon.RotatingFile",
+   "to": "type:daemon.child",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:daemon.Proc",
+   "to": "type:daemon.logTail",
    "kind": "field_type"
   },
   {
    "from": "type:daemon.Proc",
    "to": "type:daemon.usage",
    "kind": "field_type"
-  },
-  {
-   "from": "type:daemon.RotatingFile",
-   "to": "method:daemon.RotatingFile.Close",
-   "kind": "has_method"
-  },
-  {
-   "from": "type:daemon.RotatingFile",
-   "to": "method:daemon.RotatingFile.Truncate",
-   "kind": "has_method"
-  },
-  {
-   "from": "type:daemon.RotatingFile",
-   "to": "method:daemon.RotatingFile.Write",
-   "kind": "has_method"
-  },
-  {
-   "from": "type:daemon.RotatingFile",
-   "to": "method:daemon.RotatingFile.open",
-   "kind": "has_method"
-  },
-  {
-   "from": "type:daemon.RotatingFile",
-   "to": "method:daemon.RotatingFile.rotate",
-   "kind": "has_method"
   },
   {
    "from": "type:daemon.Sampler",
@@ -9331,8 +14243,23 @@
    "kind": "has_method"
   },
   {
+   "from": "type:daemon.child",
+   "to": "method:daemon.child.exitCode",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.ignorePattern",
+   "to": "method:daemon.ignorePattern.matches",
+   "kind": "has_method"
+  },
+  {
    "from": "type:daemon.listeners",
    "to": "method:daemon.listeners.acquire",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.listeners",
+   "to": "method:daemon.listeners.adopt",
    "kind": "has_method"
   },
   {
@@ -9348,6 +14275,61 @@
   {
    "from": "type:daemon.listeners",
    "to": "type:daemon.sharedListener",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.Close",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.Truncate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.drain",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.enqueue",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.feed",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.poll",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.rotate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.run",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.sync",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.logTail",
+   "to": "method:daemon.logTail.waitCompressed",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.procRecord",
+   "to": "type:common.AppConfig",
    "kind": "field_type"
   },
   {
@@ -9371,6 +14353,11 @@
    "kind": "has_method"
   },
   {
+   "from": "type:daemon.stateFile",
+   "to": "type:daemon.procRecord",
+   "kind": "field_type"
+  },
+  {
    "from": "type:daemon.superviseResult",
    "to": "type:daemon.child",
    "kind": "field_type"
@@ -9392,12 +14379,47 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.audit",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.auditLog",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.changePassword",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.command",
    "kind": "has_method"
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.createToken",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.createUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.deleteRule",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.deleteToken",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.deleteUser",
    "kind": "has_method"
   },
   {
@@ -9432,6 +14454,16 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.listTokens",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.listUsers",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.login",
    "kind": "has_method"
   },
@@ -9447,12 +14479,37 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.me",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.metrics",
    "kind": "has_method"
   },
   {
    "from": "type:hub.API",
    "to": "method:hub.API.putTelegram",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.resetUserPassword",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.revokeMySessions",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.revokeUserSessions",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.role",
    "kind": "has_method"
   },
   {
@@ -9473,6 +14530,16 @@
   {
    "from": "type:hub.API",
    "to": "method:hub.API.updateRule",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updateUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.writeTimeout",
    "kind": "has_method"
   },
   {
@@ -9817,12 +14884,97 @@
   },
   {
    "from": "type:hub.Store",
+   "to": "method:hub.Store.Audit",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.BootstrapAdmin",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
    "to": "method:hub.Store.Close",
    "kind": "has_method"
   },
   {
    "from": "type:hub.Store",
+   "to": "method:hub.Store.CountUsers",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.CreateSession",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.CreateToken",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.CreateUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.DeleteSession",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.DeleteToken",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.DeleteUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.DeleteUserSessions",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
    "to": "method:hub.Store.GetSetting",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.GetToken",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.GetUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.ListAudit",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.ListTokens",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.ListUsers",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.LookupSession",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.LookupToken",
    "kind": "has_method"
   },
   {
@@ -9833,6 +14985,36 @@
   {
    "from": "type:hub.Store",
    "to": "method:hub.Store.PutSetting",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.ResetAdmin",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.SetPassword",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.TouchLogin",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.UpdateUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.otherAdmins",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Store",
+   "to": "method:hub.Store.userWithHash",
    "kind": "has_method"
   },
   {
@@ -9867,7 +15049,17 @@
   },
   {
    "from": "type:hub.auth",
-   "to": "method:hub.auth.authed",
+   "to": "method:hub.auth.authenticate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.auth",
+   "to": "method:hub.auth.fail",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.auth",
+   "to": "method:hub.auth.guard",
    "kind": "has_method"
   },
   {
@@ -9882,22 +15074,37 @@
   },
   {
    "from": "type:hub.auth",
-   "to": "method:hub.auth.require",
+   "to": "method:hub.auth.makeRoom",
    "kind": "has_method"
   },
   {
    "from": "type:hub.auth",
-   "to": "method:hub.auth.sign",
+   "to": "method:hub.auth.requireRole",
    "kind": "has_method"
   },
   {
    "from": "type:hub.auth",
-   "to": "method:hub.auth.validToken",
+   "to": "method:hub.auth.requireSession",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.auth",
+   "to": "method:hub.auth.sessionCookie",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.auth",
+   "to": "method:hub.auth.wait",
    "kind": "has_method"
   },
   {
    "from": "type:hub.auth",
    "to": "type:hub.Config",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.auth",
+   "to": "type:hub.Store",
    "kind": "field_type"
   },
   {
@@ -9921,8 +15128,18 @@
    "kind": "has_method"
   },
   {
+   "from": "type:hub.meView",
+   "to": "type:hub.User",
+   "kind": "field_type"
+  },
+  {
    "from": "type:hub.outMsg",
    "to": "type:hub.TelegramChat",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.principal",
+   "to": "type:hub.User",
    "kind": "field_type"
   },
   {

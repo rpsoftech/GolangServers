@@ -457,18 +457,13 @@
    "summary": "Manager owns the process table.",
    "extra": {
     "file": "servers/pm2go/daemon/manager.go",
-    "line": "20"
+    "line": "21"
    }
   },
   {
    "id": "code:type:daemon.RotatingFile",
    "kind": "code",
-   "name": "type:daemon.RotatingFile",
-   "summary": "RotatingFile is an append-only log file that rotates by size.",
-   "extra": {
-    "file": "servers/pm2go/daemon/logfile.go",
-    "line": "16"
-   }
+   "name": "type:daemon.RotatingFile"
   },
   {
    "id": "code:type:daemon.Sampler",
@@ -502,10 +497,10 @@
    "id": "code:func:common.LoadEcosystem",
    "kind": "code",
    "name": "func:common.LoadEcosystem",
-   "summary": "LoadEcosystem reads a JSON ecosystem file.",
+   "summary": "LoadEcosystem reads an ecosystem file (JSON, or YAML for .yaml/.yml).",
    "extra": {
     "file": "servers/pm2go/common/ecosystem.go",
-    "line": "18"
+    "line": "21"
    }
   },
   {
@@ -592,7 +587,7 @@
    "summary": "Store wraps the SQLite database.",
    "extra": {
     "file": "servers/pm2go/hub/store.go",
-    "line": "14"
+    "line": "15"
    }
   },
   {
@@ -639,11 +634,35 @@
    "name": "dir:.github/workflows"
   },
   {
+   "id": "doc:pm2go-accounts.md",
+   "kind": "doc",
+   "name": "pm2go hub accounts, roles, API tokens and audit log",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-accounts.md"
+   }
+  },
+  {
    "id": "doc:pm2go-assessment.md",
    "kind": "doc",
    "name": "pm2go assessment: done, pending, improvements",
    "extra": {
     "path": "docs/knowledge-base/pm2go-assessment.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-daemon-restart.md",
+   "kind": "doc",
+   "name": "pm2go: daemon restart keeps managed processes running",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-daemon-restart.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-deploy-command.md",
+   "kind": "doc",
+   "name": "pm2go deploy command",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-deploy-command.md"
    }
   },
   {
@@ -660,6 +679,14 @@
    "name": "pm2go developer guide",
    "extra": {
     "path": "docs/knowledge-base/pm2go-dev-guide.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-monit.md",
+   "kind": "doc",
+   "name": "pm2go monit",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-monit.md"
    }
   },
   {
@@ -745,11 +772,11 @@
    "id": "issue:92",
    "kind": "issue",
    "name": "#92 YAML ecosystem files, `ignore_watch` globs",
-   "status": "open",
+   "status": "review",
    "extra": {
-    "branch": "",
+    "branch": "feat/ecosystem-yaml",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/92",
-    "pr": "",
+    "pr": "(see issue #92)",
     "size_lane_needs": "S | Lane: cli/common | Needs first: none",
     "work_file": "docs/knowledge-base/pm2go-work/092-yaml-ecosystem-files-ignore-watch-globs.md"
    }
@@ -771,11 +798,11 @@
    "id": "issue:94",
    "kind": "issue",
    "name": "#94 `monit` terminal dashboard",
-   "status": "open",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/cli-monit",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/94",
-    "pr": "",
+    "pr": "(see pull request that closes #94)",
     "size_lane_needs": "M | Lane: cli | Needs first: #93 (soft)",
     "work_file": "docs/knowledge-base/pm2go-work/094-monit-terminal-dashboard.md"
    }
@@ -810,11 +837,11 @@
    "id": "issue:97",
    "kind": "issue",
    "name": "#97 `deploy` command (git + ssh)",
-   "status": "open",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/cli-deploy",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/97",
-    "pr": "",
+    "pr": "(see below)",
     "size_lane_needs": "M-L | Lane: cli | Needs first: none (YAML #92 soft)",
     "work_file": "docs/knowledge-base/pm2go-work/097-deploy-command-git-ssh.md"
    }
@@ -836,11 +863,11 @@
    "id": "issue:99",
    "kind": "issue",
    "name": "#99 Restart daemon without stopping children",
-   "status": "open",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/daemon-survive-restart",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/99",
-    "pr": "",
+    "pr": "#117",
     "size_lane_needs": "L | Lane: daemon | Needs first: #98 (order)",
     "work_file": "docs/knowledge-base/pm2go-work/099-restart-daemon-without-stopping-children.md"
    }
@@ -875,11 +902,11 @@
    "id": "issue:102",
    "kind": "issue",
    "name": "#102 User accounts, roles, API tokens, audit log",
-   "status": "open",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/hub-accounts",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/102",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/116",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
     "work_file": "docs/knowledge-base/pm2go-work/102-user-accounts-roles-api-tokens-audit-log.md"
    }
