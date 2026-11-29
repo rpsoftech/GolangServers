@@ -1,7 +1,7 @@
 # #139: Missing test layers (fake /proc, end-to-end hub+agent+daemon, JS unit tests, Windows CI job)
 
-Status: open
-Branch:
+Status: in progress
+Branch: test/pm2go-test-layers
 PR:
 Issue: https://github.com/rpsoftech/GolangServers/issues/139
 Size: M-L | Lane: tests+ci | Needs first: none
