@@ -8,6 +8,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY servers/pm2go ./servers/pm2go
 COPY utility/updater ./utility/updater
+COPY utility/ops ./utility/ops
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${VERSION}" \

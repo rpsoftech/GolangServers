@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strings"
 )
 
@@ -27,7 +28,7 @@ func resolveSecret(name, value, file string, stdinFlag bool, stdin io.Reader, wa
 		if err != nil {
 			return "", fmt.Errorf("--%s-file: %w", name, err)
 		}
-		if st, err := os.Stat(file); err == nil && st.Mode().Perm()&0o077 != 0 && warn != nil {
+		if st, err := os.Stat(file); err == nil && st.Mode().Perm()&0o077 != 0 && warn != nil && runtime.GOOS != "windows" {
 			fmt.Fprintf(warn, "warning: %s is readable by other users; run chmod 600 %s\n", file, file)
 		}
 		return nonEmptySecret(name, string(b))
