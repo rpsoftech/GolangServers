@@ -110,7 +110,7 @@ jobs:
           docker logs hub
           [ "$ok" = 1 ] || { echo "healthz never answered ok"; exit 1; }
           # First start must print the generated keys.
-          docker logs hub 2>&1 | grep -q "admin password:"
+          docker logs hub 2>&1 | grep -q "initial admin password"
           docker logs hub 2>&1 | grep -q "agent key:"
           # The image HEALTHCHECK must turn healthy.
           for i in $(seq 1 40); do

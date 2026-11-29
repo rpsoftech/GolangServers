@@ -103,10 +103,10 @@ Manual end-to-end run on a laptop (use a short `PMGO_HOME`, unix socket paths ar
 ```bash
 go build -o /tmp/pm2go ./servers/pm2go
 export PMGO_HUB_HOME=$(mktemp -d /tmp/hub.XXXX) PMGO_HOME=$(mktemp -d /tmp/pg.XXXX)
-/tmp/pm2go hub --listen 127.0.0.1:18080 &            # prints admin password and agent key
+/tmp/pm2go hub --listen 127.0.0.1:18080 &            # prints the initial admin password (user admin) and agent key
 /tmp/pm2go start ./some-script.sh --name demo
 /tmp/pm2go link --hub http://127.0.0.1:18080 --key <agent key> --name dev-box
-# open http://127.0.0.1:18080 and sign in
+# open http://127.0.0.1:18080, sign in as admin and set a new password
 /tmp/pm2go kill; kill %1                              # cleanup, check "pgrep -fl pm2go" is empty
 ```
 

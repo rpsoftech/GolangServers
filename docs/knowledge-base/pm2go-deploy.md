@@ -52,10 +52,10 @@ On the hub server, from a checkout of this repository:
 cd servers/pm2go/deploy
 cp .env.example .env        # set PM2GO_DOMAIN and PM2GO_VERSION
 docker compose up -d --build
-docker compose logs hub     # first start prints the admin password and agent key ONCE
+docker compose logs hub     # first start prints the initial admin password (user `admin`, must be changed at first login) and the agent key ONCE
 ```
 
-The hub keeps everything (config, secrets, SQLite database) in the `hub-data` volume (`/data` in the container). Print the keys again any time:
+The hub keeps everything (config, secrets, SQLite database) in the `hub-data` volume (`/data` in the container). Print the agent key (and the initial admin password, which stops working once `admin` has changed it) again any time:
 
 ```bash
 docker compose exec hub pm2go hub --show-keys
