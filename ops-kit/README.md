@@ -30,7 +30,7 @@ For pm2go use the wrapper `servers/pm2go/deploy/update.sh` (it sets the pm2go de
 
 Every step prints one timestamped line. Secrets from the env file are never printed. Exit codes: 0 ok or nothing to do, 1 error before any change, 2 backup failed (nothing changed), 3 rolled back, 4 rollback failed.
 
-**Backup.** With `OPSKIT_BACKUP_COMMAND` set, the script runs `docker compose <that command>` (for pm2go, once the hub has it: `exec -T hub pm2go hub backup`, issue #133) and aborts the update if it fails. Until then the fallback stops the app service, tars the data volume with `docker run --rm --entrypoint tar` using the old image, starts nothing else, and keeps the newest `OPSKIT_BACKUP_KEEP` archives in `OPSKIT_BACKUP_DIR`. If the backup fails the old service is started again and nothing is updated. Restore: stop the service, extract the archive into the volume, start it. `OPSKIT_BACKUP=none` disables the backup (not recommended).
+**Backup.** With `OPSKIT_BACKUP_COMMAND` set, the script runs `docker compose <that command>` and aborts the update if it fails. For pm2go set `OPSKIT_BACKUP_COMMAND=hub` (shorthand for `exec -T <service> pm2go hub backup`, a consistent backup of the running hub, see `docs/knowledge-base/pm2go-backup.md`); add `OPSKIT_BACKUP_FALLBACK=snapshot` for the first upgrade from an image that does not have the command yet. Without the variable the fallback stops the app service, tars the data volume with `docker run --rm --entrypoint tar` using the old image, starts nothing else, and keeps the newest `OPSKIT_BACKUP_KEEP` archives in `OPSKIT_BACKUP_DIR`. If the backup fails the old service is started again and nothing is updated. Restore: stop the service, extract the archive into the volume, start it. `OPSKIT_BACKUP=none` disables the backup (not recommended).
 
 ### Variables
 
@@ -50,7 +50,8 @@ Set them in the environment or in the compose `.env` (`KEY=VALUE` lines, read wi
 | `OPSKIT_HEALTH_TRIES`, `OPSKIT_HEALTH_INTERVAL` | 30, 2 | probe attempts and seconds between them |
 | `OPSKIT_WAIT_TIMEOUT` | 120 | seconds for `up --wait` |
 | `OPSKIT_BACKUP` | `auto` | `none` skips the backup |
-| `OPSKIT_BACKUP_COMMAND` | empty | compose arguments of a real backup command; empty uses the volume snapshot |
+| `OPSKIT_BACKUP_COMMAND` | empty | compose arguments of a real backup command, or `hub` for `exec -T <service> pm2go hub backup`; empty uses the volume snapshot |
+| `OPSKIT_BACKUP_FALLBACK` | `none` | `snapshot`: use the volume snapshot when the backup command fails (default: abort the update) |
 | `OPSKIT_BACKUP_MOUNT` | `/data` | container path of the data volume (named volume required) |
 | `OPSKIT_BACKUP_DIR`, `OPSKIT_BACKUP_KEEP` | `<compose dir>/backups`, 5 | where archives go, how many to keep |
 | `OPSKIT_LOCK_FILE`, `OPSKIT_LOCK_MODE` | `<compose dir>/.opskit-update.lock`, `auto` | `auto`, `flock` or `mkdir` |

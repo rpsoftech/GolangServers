@@ -73,6 +73,7 @@ func NewInstance(home string, cfg Config, o InstanceOptions) (*Instance, error) 
 	go reg.Trace.Run(stop)
 	go engine.Run(every, stop)
 	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles}
+	api.backup = startBackups(store, home, stop)
 	return &Instance{api: api, stop: stop, store: store, logs: logs, Cfg: cfg}, nil
 }
 

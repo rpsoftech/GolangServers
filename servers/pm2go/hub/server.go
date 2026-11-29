@@ -15,6 +15,9 @@ import (
 
 // Run starts the hub. args are the flags after "hub".
 func Run(args []string) error {
+	if handled, err := RunBackupCommand(args, os.Stdout); handled { // "hub backup" and "hub restore", backup_cmd.go
+		return err
+	}
 	fs := flag.NewFlagSet("hub", flag.ContinueOnError)
 	listen := fs.String("listen", "", "listen address (default from config, :8080)")
 	proxy := fs.Bool("trust-proxy", false, "trust X-Forwarded-For/Proto from a reverse proxy (Caddy)")
@@ -149,6 +152,8 @@ func Run(args []string) error {
 	}
 	go profiles.RunPruner(stop)
 	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles}
+	defer holdHome(home)()                       // hub.pid, so "hub restore" refuses while this hub runs (restore.go)
+	api.backup = startBackups(store, home, stop) // scheduled backups (backup_sched.go)
 	handler := api.Handler()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	errCh := make(chan error, 2)

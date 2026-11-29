@@ -71,11 +71,11 @@ Reusable code lives in two places in this repository, so another program can cop
 
 | Practice | Status | Notes |
 |----------|--------|-------|
-| Consistent backups of every data file | Planned (#133) | |
-| Retention ladder (daily, weekly, monthly, yearly, plus recent hours) | Planned (#133) | |
-| Record every run in a table, show admins, warn when the last good backup is too old | Planned (#133) | |
-| Retry with backoff, catch up at start-up when stale | Planned (#133) | |
-| Real restore test | Planned (#133) | an automated round trip in CI; a rehearsal on real infrastructure is part of #106 |
+| Consistent backups of every data file | Done | `pm2go hub backup`, see [pm2go-backup.md](pm2go-backup.md) |
+| Retention ladder (daily, weekly, monthly, yearly, plus recent hours) | Done | `ladderKeep` |
+| Record every run in a table, show admins, warn when the last good backup is too old | Done | `backup_runs`, Settings page, `backup_stale` event and rule |
+| Retry with backoff, catch up at start-up when stale | Done | 1, 2, 4, 8 minutes, five tries |
+| Real restore test | Done (CI round trip), rehearsal planned (#106) | an automated round trip in the hub tests; a rehearsal on real infrastructure is part of #106 |
 | Second bucket with its own token, encrypted dumps (age), incremental file copy, read-only token for the admin screen | Later | needs a decision on new dependencies (a `go.mod` change releases every component) |
 
 ## Database
