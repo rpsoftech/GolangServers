@@ -696,3 +696,47 @@ func TestSpawnDaemonFailsWithoutLogDir(t *testing.T) {
 		t.Fatal("want error")
 	}
 }
+
+func TestStartFlagsProcessOptions(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	fs, o := newStartFlagSet()
+	pos, rest, err := parseInterspersed(fs, []string{"app.sh", "--uid", "deploy", "--gid", "1000", "--env-file", "a.env", "--env-file", "/abs/b.env", "--merge-logs", "--time", "--log-date-format", "15:04"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := buildStartConfig(o, pos[0], rest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wd, _ := os.Getwd()
+	if c.UID != "deploy" || c.GID != "1000" || !c.MergeLogs || !c.Time || c.LogDateFormat != "15:04" ||
+		len(c.EnvFile) != 2 || c.EnvFile[0] != filepath.Join(wd, "a.env") || c.EnvFile[1] != "/abs/b.env" {
+		t.Fatalf("config = %+v", c)
+	}
+}
+
+func TestLogsStamps(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "o.log")
+	os.WriteFile(out, []byte("old1\nold2\n"), 0o644)
+	mk := func(cfg common.AppConfig) []common.ProcessInfo {
+		return []common.ProcessInfo{{Name: "x", OutLog: out, ErrLog: filepath.Join(dir, "none.log"), Config: cfg}}
+	}
+	plain, _ := capture(t, func() { showLogsStamped(mk(common.AppConfig{}), 5, false, true, false, false) })
+	if plain != "x | out: old1\nx | out: old2\n" {
+		t.Fatalf("time off must print the lines unchanged, got %q", plain)
+	}
+	forced, _ := capture(t, func() { showLogsStamped(mk(common.AppConfig{}), 5, false, true, false, true) })
+	if forced != "x | out: ------------------- old1\nx | out: ------------------- old2\n" {
+		t.Fatalf("history lines get a blank stamp of the same width, got %q", forced)
+	}
+	cfgd, _ := capture(t, func() { showLogsStamped(mk(common.AppConfig{LogDateFormat: "15:04"}), 5, false, true, false, false) })
+	if cfgd != "x | out: ----- old1\nx | out: ----- old2\n" {
+		t.Fatalf("log_date_format sets the width, got %q", cfgd)
+	}
+	s := &logSource{layout: "2006-01-02 15:04:05", now: func() time.Time { return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC) }}
+	if got := s.stamp(false); got != "2026-01-02 03:04:05 " {
+		t.Fatalf("live stamp = %q", got)
+	}
+}
