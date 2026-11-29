@@ -1037,11 +1037,11 @@
    "id": "issue:122",
    "kind": "issue",
    "name": "#122 Over-the-air updates for all servers",
-   "status": "in progress",
+   "status": "done",
    "extra": {
     "branch": "feat/over-the-air-updates",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/122",
-    "pr": "(not opened yet)",
+    "pr": "#125",
     "size_lane_needs": "L | Lane: daemon+hub+release | Needs first: #104, #105 (merge order only, migration 9)",
     "work_file": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
    }
@@ -1213,6 +1213,71 @@
     "pr": "",
     "size_lane_needs": "L | Lane: sdk | Needs first: none",
     "work_file": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
+   }
+  },
+  {
+   "id": "issue:141",
+   "kind": "issue",
+   "name": "#141 Hardened compose, deploy script with lock and pre-upgrade backup, staging timer, host watchdog",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/141",
+    "pr": "",
+    "size_lane_needs": "L | Lane: ops | Needs first: #133 (backup command, soft)",
+    "work_file": "docs/knowledge-base/pm2go-work/141-hardened-compose-deploy-script-with-lock.md"
+   }
+  },
+  {
+   "id": "issue:142",
+   "kind": "issue",
+   "name": "#142 Structured JSON logs with request ids, fail-fast config, secrets off command lines, heartbeat (dead man switch), alert polish",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/142",
+    "pr": "",
+    "size_lane_needs": "L | Lane: hub | Needs first: #132 (merge order)",
+    "work_file": "docs/knowledge-base/pm2go-work/142-structured-json-logs-with-request-ids-fa.md"
+   }
+  },
+  {
+   "id": "issue:143",
+   "kind": "issue",
+   "name": "#143 OpenAPI spec as the source, generated Postman collection, CI route check",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/143",
+    "pr": "",
+    "size_lane_needs": "M-L | Lane: hub | Needs first: other hub issues (route set)",
+    "work_file": "docs/knowledge-base/pm2go-work/143-openapi-spec-as-the-source-generated-pos.md"
+   }
+  },
+  {
+   "id": "issue:144",
+   "kind": "issue",
+   "name": "#144 CI hygiene: change detector, aggregate check, govulncheck, actionlint, PR template, grouped Dependabot, lessons page",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/144",
+    "pr": "",
+    "size_lane_needs": "M-L | Lane: ci | Needs first: none",
+    "work_file": "docs/knowledge-base/pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md"
+   }
+  },
+  {
+   "id": "issue:145",
+   "kind": "issue",
+   "name": "#145 Validate first, all-or-nothing start of ecosystem files (--dry-run)",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/145",
+    "pr": "",
+    "size_lane_needs": "M | Lane: cli+daemon | Needs first: #129 (merge order)",
+    "work_file": "docs/knowledge-base/pm2go-work/145-validate-first-all-or-nothing-start-of-e.md"
    }
   },
   {
@@ -1477,6 +1542,46 @@
    "name": "140-node-js-and-python-sdks-for-custom-metri.md",
    "extra": {
     "path": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/141-hardened-compose-deploy-script-with-lock.md",
+   "kind": "doc",
+   "name": "141-hardened-compose-deploy-script-with-lock.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/141-hardened-compose-deploy-script-with-lock.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/142-structured-json-logs-with-request-ids-fa.md",
+   "kind": "doc",
+   "name": "142-structured-json-logs-with-request-ids-fa.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/142-structured-json-logs-with-request-ids-fa.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/143-openapi-spec-as-the-source-generated-pos.md",
+   "kind": "doc",
+   "name": "143-openapi-spec-as-the-source-generated-pos.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/143-openapi-spec-as-the-source-generated-pos.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md",
+   "kind": "doc",
+   "name": "144-ci-hygiene-change-detector-aggregate-che.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/145-validate-first-all-or-nothing-start-of-e.md",
+   "kind": "doc",
+   "name": "145-validate-first-all-or-nothing-start-of-e.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/145-validate-first-all-or-nothing-start-of-e.md"
    }
   }
  ],
@@ -2834,6 +2939,101 @@
   {
    "from": "issue:140",
    "to": "doc:pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:141",
+   "to": "issue:133",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:141",
+   "to": "comp:deploy-files",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:141",
+   "to": "comp:ci",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:141",
+   "to": "doc:pm2go-work/141-hardened-compose-deploy-script-with-lock.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:142",
+   "to": "issue:132",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:142",
+   "to": "comp:hub",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:142",
+   "to": "comp:api",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:142",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:142",
+   "to": "comp:notifier-telegram",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:142",
+   "to": "doc:pm2go-work/142-structured-json-logs-with-request-ids-fa.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:143",
+   "to": "comp:api",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:143",
+   "to": "doc:pm2go-work/143-openapi-spec-as-the-source-generated-pos.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:144",
+   "to": "comp:ci",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:144",
+   "to": "doc:pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:145",
+   "to": "issue:129",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:145",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:145",
+   "to": "comp:daemon",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:145",
+   "to": "comp:ecosystem",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:145",
+   "to": "doc:pm2go-work/145-validate-first-all-or-nothing-start-of-e.md",
    "kind": "tracked_in"
   }
  ]
