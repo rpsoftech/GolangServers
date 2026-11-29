@@ -25,6 +25,7 @@ type API struct {
 	reg       *Registry
 	engine    *Engine
 	notif     *Dispatcher
+	logdb     *LogStore // persistent log search, nil in tests that do not need it
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -55,6 +56,11 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
+	mux.HandleFunc("GET /api/logs/search", viewer(a.logSearch))
+	mux.HandleFunc("GET /api/logs/context", viewer(a.logContext))
+	mux.HandleFunc("GET /api/logs/stats", viewer(a.logStats))
+	mux.HandleFunc("PUT /api/logs/retention", admin(a.logSetRetention))
+	mux.HandleFunc("DELETE /api/logs", admin(a.logDelete))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
 	mux.HandleFunc("GET /api/deployments", viewer(a.deployments))
 	mux.HandleFunc("GET /api/issues", viewer(a.issues))

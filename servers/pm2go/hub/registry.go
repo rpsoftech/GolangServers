@@ -123,6 +123,7 @@ type Registry struct {
 	crashes map[string][]time.Time
 	lastMet map[string]time.Time
 	subs    map[*LogSub]struct{}
+	logs    *LogStore // persistent copy of every line, nil = ring only
 
 	Issues *Issues
 	seq    uint64
@@ -307,6 +308,9 @@ func (r *Registry) CrashCount(server, name string, window time.Duration) int {
 func (r *Registry) OnLogs(server string, lines []common.LogLine) {
 	if len(lines) == 0 {
 		return
+	}
+	if r.logs != nil {
+		r.logs.Enqueue(server, lines) // never blocks: over the rate or queue limit lines are dropped and counted
 	}
 	// One lock for the whole batch: snapshot the matching subscribers and the
 	// rings once, then work without holding the registry lock.
