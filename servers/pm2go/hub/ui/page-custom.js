@@ -130,3 +130,4 @@ function actionRow(server, name, a, inst, pick) {
       h('div', {}, h('label', {}, arg.name + (type === 'string' ? '' : ' (' + type + ')')), input))) : null,
     out);
 }
+if (typeof module !== 'undefined' && module.exports) module.exports = { fmtCustom };

@@ -226,3 +226,4 @@ async function pageLogs() {
 }
 registerNav('#/logs', 'Logs');
 registerPage('logs', pageLogs);
+if (typeof module !== 'undefined' && module.exports) module.exports = { logTerms, highlight, LOG_ERR_RE, LOG_RANGES };

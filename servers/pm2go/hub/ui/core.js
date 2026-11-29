@@ -103,3 +103,4 @@ async function route() {
     if (m) return await m.fn(...m.args);
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
 }
+if (typeof module !== 'undefined' && module.exports) module.exports = { fmtBytes, fmtRate, fmtDur, level, statusCls, registerPage, matchPage, PAGES };

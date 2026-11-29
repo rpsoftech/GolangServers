@@ -255,3 +255,4 @@ async function pageProfile(id) {
   main.append(h('div', { class: 'sub' }, h('a', { href: '#/' }, '← servers')), profileViewer(id));
 }
 registerPage('profile/:id', pageProfile);
+if (typeof module !== 'undefined' && module.exports) module.exports = { fmtProfValue, pctOf, frameColor };
