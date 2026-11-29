@@ -1,8 +1,8 @@
 # #133: Backup and restore of hub data
 
-Status: in progress
+Status: in review
 Branch: feat/hub-backup
-PR: (set when opened)
+PR: https://github.com/rpsoftech/GolangServers/pull/159
 Issue: https://github.com/rpsoftech/GolangServers/issues/133
 Size: M | Lane: hub | Needs first: none
 Hot files: `hub/server.go`, new `hub/backup.go`
