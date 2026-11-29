@@ -1,8 +1,8 @@
 # #122: Over-the-air updates for all servers
 
-Status: in progress
+Status: done
 Branch: feat/over-the-air-updates
-PR: (not opened yet)
+PR: #125
 Issue: https://github.com/rpsoftech/GolangServers/issues/122
 Size: L | Lane: daemon+hub+release | Needs first: #104, #105 (merge order only, migration 9)
 Hot files: `common/proto.go`, `agent/agent.go`, `hub/api.go`, `hub/migrations.go`, `cli/commands.go`, `utility/deploy/components.go`
