@@ -30,7 +30,8 @@ func TestRenderUnitGolden(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if string(want) != got {
+		// Windows checkouts may convert golden files to CRLF.
+		if strings.ReplaceAll(string(want), "\r\n", "\n") != got {
 			t.Errorf("%s differs:\n--- want\n%s\n--- got\n%s", file, want, got)
 		}
 	}
