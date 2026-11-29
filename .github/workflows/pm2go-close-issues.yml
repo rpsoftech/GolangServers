@@ -1,0 +1,42 @@
+name: pm2go close issues
+
+# GitHub only closes "Closes #N" issues when a PR merges into the default
+# branch. pm2go feature PRs merge into the integration branch first, so this
+# workflow closes the referenced issues when such a PR is merged there.
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - feat/pm2go-process-manager
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  close:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close issues referenced by the merged PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Untrusted text: only ever read through the environment, never
+          # interpolated into the script.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          nums=$(printf '%s' "$PR_BODY" \
+            | grep -oiE '(close[sd]?|fix(e[sd])?|resolve[sd]?)[: ]+#[0-9]+' \
+            | grep -oE '[0-9]+$' | sort -un || true)
+          if [ -z "$nums" ]; then echo "no closing keywords in the PR body"; exit 0; fi
+          for n in $nums; do
+            # Skip pull requests and issues that are already closed.
+            kind=$(gh api "repos/$REPO/issues/$n" --jq 'if .pull_request then "pr" else .state end' || echo missing)
+            if [ "$kind" != "open" ]; then echo "#$n is $kind, skipping"; continue; fi
+            gh issue close "$n" --repo "$REPO" --reason completed \
+              --comment "Done and merged into \`feat/pm2go-process-manager\` in #$PR_NUMBER. It reaches \`main\` with the integration PR."
+            echo "closed #$n"
+          done

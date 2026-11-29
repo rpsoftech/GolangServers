@@ -76,7 +76,7 @@ Hot files and who may touch them heavily: `hub/ui/app.js` (#90 only, then module
 
 - Branch names: `feat/<topic>` or `fix/<topic>`, plain words. No tool or AI names anywhere (commits, PRs, issues, comments, branch names). Commits are authored by the repository owner only, no co-author lines.
 - Commit titles: `feat(pm2go): ...`, `fix(pm2go): ...`, `docs(pm2go): ...`, `test(pm2go): ...`.
-- One PR per issue, titled `<type>(pm2go): <issue title>`, body links the issue (`Closes #N`). Base branch: `feat/pm2go-process-manager` until #88 merges, then `main`.
+- One PR per issue, titled `<type>(pm2go): <issue title>`, body links the issue (`Closes #N`; the `pm2go close issues` workflow closes it when the PR merges into the integration branch, because GitHub only auto-closes on the default branch). Base branch: `feat/pm2go-process-manager` until #88 merges, then `main`.
 - Definition of done is in each issue. Short form: tests pass with `-race`, `gofmt` clean, `go vet` clean, Linux cross-build passes, docs updated (new topics in new files, see the table at the top), your issue file updated, UI checked in a browser.
 - Commands and the manual end-to-end recipe: `pm2go-dev-guide.md`.
 - Tests that bind sockets use a short `PMGO_HOME` under `/tmp` (macOS unix socket path limit).
