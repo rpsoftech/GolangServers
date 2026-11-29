@@ -23,7 +23,14 @@ Usage: pm2go <command> [args]
 
   start <script|command|ecosystem.json|.yaml|.yml> [flags] [-- args...]
   stop|restart|reload|delete <id|name|namespace|all>
+  reset <id|name|namespace|all>   zero the restart counters
   scale <name> <count>    change instance count
+  sendSignal <SIGNAL> <id|name>   send a signal (HUP, USR1, TERM, 10, ...) to the process
+  env <id|name> [--show-secrets]  print the environment of a process (secrets masked)
+  trigger <app> <action> [json args] [--instance N]   call an SDK action
+  ecosystem|init [--yaml] [--force]   write a sample ecosystem.json or ecosystem.yaml
+  serve <dir> [port] [--spa] [--name N] [--host ADDR]   serve a static directory as an app
+  report [--lines N]      diagnostics for bug reports (no secrets)
   link --hub URL --key KEY [--name MACHINE] [--hub-ca FILE]   connect this host to a hub
   unlink                  disconnect from the hub
   hub [--listen :8080]    run the web dashboard server
@@ -108,8 +115,22 @@ func Main(args []string) int {
 		err = cmdStartup(rest, false)
 	case "start":
 		err = cmdStart(rest)
-	case "stop", "restart", "delete":
+	case "stop", "restart", "delete", "reset":
 		err = cmdTarget(cmd, rest)
+	case "ecosystem", "init":
+		err = cmdEcosystem(rest)
+	case "sendSignal", "sendsignal":
+		err = cmdSendSignal(rest)
+	case "env":
+		err = cmdEnv(rest)
+	case "report":
+		err = cmdReport(rest)
+	case "serve":
+		err = cmdServe(rest)
+	case hiddenServeCmd:
+		err = cmdServeRun(rest)
+	case "trigger":
+		err = cmdTrigger(rest)
 	case "list", "ls", "status":
 		err = cmdList(false)
 	case "jlist":

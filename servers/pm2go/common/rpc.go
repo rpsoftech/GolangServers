@@ -19,6 +19,11 @@ const (
 	MethodScale     = "scale"
 	MethodLink      = "link"
 	MethodSystem    = "system"
+	MethodReset     = "reset"   // zero the restart counters
+	MethodSignal    = "signal"  // send a signal to the process
+	MethodEnv       = "env"     // environment the child is started with
+	MethodReport    = "report"  // daemon facts for the report command
+	MethodTrigger   = "trigger" // call an SDK action
 )
 
 type Request struct {
@@ -47,4 +52,51 @@ type TargetParams struct {
 type ScaleParams struct {
 	Name  string `json:"name"`
 	Count int    `json:"count"`
+}
+
+// SignalParams sends one signal to the process (not the group) of every
+// running process matching Target. Signal is a name (HUP, SIGHUP) or a number.
+type SignalParams struct {
+	Target string `json:"target"`
+	Signal string `json:"signal"`
+}
+
+// SignalResult is the outcome for one process of a signal request.
+type SignalResult struct {
+	ID       int    `json:"id"`
+	Instance int    `json:"instance"`
+	Name     string `json:"name"`
+	PID      int    `json:"pid,omitempty"`
+	Sent     bool   `json:"sent"`
+	Skipped  string `json:"skipped,omitempty"` // why nothing was sent, for example "not running"
+	Signal   string `json:"signal,omitempty"`  // canonical name of the signal that was sent
+}
+
+// EnvParams asks for the child environment. Secrets are masked unless
+// ShowSecrets is set.
+type EnvParams struct {
+	Target      string `json:"target"`
+	ShowSecrets bool   `json:"show_secrets,omitempty"`
+}
+
+// EnvResult is the environment of one process, as sorted KEY=VALUE lines.
+type EnvResult struct {
+	ID       int      `json:"id"`
+	Instance int      `json:"instance"`
+	Name     string   `json:"name"`
+	Env      []string `json:"env"`
+}
+
+// ReportInfo is what only the daemon knows, for the report command.
+type ReportInfo struct {
+	PID      int   `json:"pid"`
+	UptimeMs int64 `json:"uptime_ms"`
+}
+
+// TriggerParams calls an SDK action of an app. Instance picks one instance.
+type TriggerParams struct {
+	Target   string          `json:"target"`
+	Instance *int            `json:"instance,omitempty"`
+	Action   string          `json:"action"`
+	Args     json.RawMessage `json:"args,omitempty"`
 }
