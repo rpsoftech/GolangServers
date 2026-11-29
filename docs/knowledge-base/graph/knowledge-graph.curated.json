@@ -901,6 +901,27 @@
    "comp:sdk-runtime",
    "comp:protocol",
    "comp:ci"
+  ],
+  "141": [
+   "comp:deploy-files",
+   "comp:ci"
+  ],
+  "142": [
+   "comp:hub",
+   "comp:api",
+   "comp:cli",
+   "comp:notifier-telegram"
+  ],
+  "143": [
+   "comp:api"
+  ],
+  "144": [
+   "comp:ci"
+  ],
+  "145": [
+   "comp:cli",
+   "comp:daemon",
+   "comp:ecosystem"
   ]
  }
 }
