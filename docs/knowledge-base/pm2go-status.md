@@ -58,23 +58,22 @@ Every open item below is tracked as a GitHub issue (#89 to #106). The issue boar
 - [ ] load test: many processes and chatty logs, watch hub CPU and database size
 
 ### Features not built yet
-- [ ] SDK for custom app metrics and custom actions (PM2 Plus custom metrics / actions) (#103)
+- [x] Go SDK for custom metrics, actions and error reports, with a daemon socket for apps (#103, merged)
 - [ ] transaction tracing (HTTP request traces) (#104)
 - [ ] CPU and heap profiling from the dashboard (pprof) (#105)
-- [ ] deployment tracking (git revision per process, deploy markers on charts) (#96)
+- [x] deployment tracking: git revision per process, deployments list, chart markers, `deployment` alert rule (#96, merged)
 - [x] `pm2go deploy` over ssh and git (#97, merged; real ssh checked by hand against a throwaway local sshd)
 - [x] daemon restart keeps managed processes running, new daemon adopts them (#99, merged; Linux CI green after fixing two adoption races)
 - [x] shared listening socket (fd passing) and `wait_ready` readiness (#98, merged; tested on macOS only)
 - [x] YAML ecosystem files, `ignore_watch` globs (#92, merged)
-- [ ] more alert channels (email, Slack, webhook), quiet hours, alert silencing (#100)
+- [x] alert channels (Telegram, Slack, signed webhook, SMTP), silences, quiet hours (#100, merged; only fake servers so far, real Telegram still unverified)
 - [x] local user accounts, roles (viewer, operator, admin), API tokens, audit log (#102, merged; SSO phase 2 not built)
 - [x] optional TLS inside the hub: certificate files with reload, autocert, `--hub-ca` for agents (#95, merged; the Let's Encrypt path is not verified against the real service)
-- [ ] long-range log storage and search (today: 5000-line in-memory ring per process) (#101)
+- [x] persistent log storage and search in `logs.db`, ring preloaded after a hub restart (#101, merged)
 - [x] `monit` terminal dashboard (#94, merged)
 - [x] GitHub Actions workflow for tests, Linux binaries and the Docker image (#91, merged; first real CI run on the PR)
 
 ### Known limits
-- Hub restart loses the in-memory live log history (metrics, events, issues, alerts persist).
 - No SSO yet (local accounts only).
 - `startup` installs a system-level unit; user-level systemd units are not generated.
 - The `ps`-based fallback sampler is for development on macOS only.

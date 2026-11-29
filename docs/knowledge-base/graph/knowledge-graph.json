@@ -554,7 +554,7 @@
    "summary": "Engine evaluates rules against registry state on a timer.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "112"
+    "line": "131"
    }
   },
   {
@@ -564,17 +564,17 @@
    "summary": "Rule is one alert definition.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "33"
+    "line": "35"
    }
   },
   {
    "id": "code:type:hub.Notifier",
    "kind": "code",
    "name": "type:hub.Notifier",
-   "summary": "Notifier sends alert messages through the Telegram Bot API.",
+   "summary": "Notifier is the former name of Dispatcher.",
    "extra": {
-    "file": "servers/pm2go/hub/telegram.go",
-    "line": "38"
+    "file": "servers/pm2go/hub/notify.go",
+    "line": "83"
    }
   },
   {
@@ -583,7 +583,7 @@
    "name": "type:hub.Issues",
    "extra": {
     "file": "servers/pm2go/hub/issues.go",
-    "line": "53"
+    "line": "55"
    }
   },
   {
@@ -611,7 +611,7 @@
    "name": "type:hub.API",
    "extra": {
     "file": "servers/pm2go/hub/api.go",
-    "line": "21"
+    "line": "20"
    }
   },
   {
@@ -648,6 +648,14 @@
    }
   },
   {
+   "id": "doc:pm2go-alert-channels.md",
+   "kind": "doc",
+   "name": "pm2go alert channels, silences and quiet hours",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-alert-channels.md"
+   }
+  },
+  {
    "id": "doc:pm2go-assessment.md",
    "kind": "doc",
    "name": "pm2go assessment: done, pending, improvements",
@@ -680,6 +688,14 @@
    }
   },
   {
+   "id": "doc:pm2go-deployments.md",
+   "kind": "doc",
+   "name": "pm2go deployment tracking",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-deployments.md"
+   }
+  },
+  {
    "id": "doc:pm2go-dev-guide.md",
    "kind": "doc",
    "name": "pm2go developer guide",
@@ -688,11 +704,35 @@
    }
   },
   {
+   "id": "doc:pm2go-log-search.md",
+   "kind": "doc",
+   "name": "pm2go hub: persistent log storage and search",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-log-search.md"
+   }
+  },
+  {
    "id": "doc:pm2go-monit.md",
    "kind": "doc",
    "name": "pm2go monit",
    "extra": {
     "path": "docs/knowledge-base/pm2go-monit.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-sdk-protocol.md",
+   "kind": "doc",
+   "name": "pm2go SDK protocol",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-sdk-protocol.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-sdk.md",
+   "kind": "doc",
+   "name": "pm2go Go SDK: custom metrics, actions and error reports",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-sdk.md"
    }
   },
   {
@@ -830,11 +870,11 @@
    "id": "issue:96",
    "kind": "issue",
    "name": "#96 Deployment tracking (git revision, deploy markers)",
-   "status": "open",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/deployment-tracking",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/96",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/118",
     "size_lane_needs": "M | Lane: daemon+hub | Needs first: #89, #90",
     "work_file": "docs/knowledge-base/pm2go-work/096-deployment-tracking-git-revision-deploy.md"
    }
@@ -882,11 +922,11 @@
    "id": "issue:100",
    "kind": "issue",
    "name": "#100 More alert channels, silences, quiet hours",
-   "status": "open",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/alert-channels",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/100",
-    "pr": "",
+    "pr": "(see GitHub, base feat/pm2go-process-manager)",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
     "work_file": "docs/knowledge-base/pm2go-work/100-more-alert-channels-silences-quiet-hours.md"
    }
@@ -895,11 +935,11 @@
    "id": "issue:101",
    "kind": "issue",
    "name": "#101 Persistent log storage and search",
-   "status": "open",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/hub-log-search",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/101",
-    "pr": "",
+    "pr": "(set when opened)",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
     "work_file": "docs/knowledge-base/pm2go-work/101-persistent-log-storage-and-search.md"
    }
@@ -921,11 +961,11 @@
    "id": "issue:103",
    "kind": "issue",
    "name": "#103 Go SDK: custom metrics, actions, error reports",
-   "status": "open",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/go-sdk",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/103",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/120",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #89, #90",
     "work_file": "docs/knowledge-base/pm2go-work/103-go-sdk-custom-metrics-actions-error-repo.md"
    }
