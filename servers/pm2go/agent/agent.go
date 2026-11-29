@@ -40,6 +40,7 @@ type Agent struct {
 	logs   chan common.LogLine
 	// pending holds events raised while offline; replayed after the next hello.
 	pending []common.Event
+	link    common.LinkConfig // hub address and key of the current session (profile uploads)
 }
 
 func New(m *daemon.Manager, version string) *Agent {
@@ -185,6 +186,9 @@ func dialer(link common.LinkConfig) (*websocket.Dialer, error) {
 }
 
 func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
+	a.mu.Lock()
+	a.link = link
+	a.mu.Unlock()
 	u, err := wsURL(link.HubURL)
 	if err != nil {
 		return err
@@ -367,6 +371,8 @@ func (a *Agent) exec(c common.Command) common.CommandResult {
 		res.Result, err = a.execUpdate(c)
 	case "call_action":
 		res.Result, err = a.m.CallAction(c.Target, c.Instance, c.Name, c.Args)
+	case "profile":
+		res.Result, err = a.profile(c) // profile.go
 	default:
 		err = fmt.Errorf("unknown action %q", c.Action)
 	}

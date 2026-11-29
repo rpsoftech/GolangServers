@@ -23,7 +23,8 @@ var migrations = []migration{
 	{version: 3, name: "deployments", sql: schemaV3},
 	{version: 4, name: "alert channels, silences, delivery results", sql: schemaV4, fn: migrateTelegramToChannels},
 	{version: 6, name: "custom metrics and app error reports", sql: schemaV6},
-	// 7 (transaction tracing) and 8 (profiling) are reserved by other branches.
+	{version: 8, name: "profiles (remote pprof captures)", sql: schemaV8},
+	// 7 (transaction tracing) is reserved by another branch.
 	{version: 9, name: "update rollouts", sql: schemaV9},
 }
 
@@ -90,6 +91,17 @@ CREATE TABLE custom_metrics (
 CREATE INDEX custom_metrics_idx ON custom_metrics(server, proc, metric, ts);
 ALTER TABLE issues ADD COLUMN stack TEXT NOT NULL DEFAULT '';
 ALTER TABLE issues ADD COLUMN source TEXT NOT NULL DEFAULT 'log';
+`
+
+// Remote profiling (#105): metadata of captured profiles; the gzip blobs live
+// in <home>/profiles/<id>.pprof.gz and are deleted together with their rows.
+const schemaV8 = `
+CREATE TABLE profiles (
+  id TEXT PRIMARY KEY, ts INTEGER NOT NULL, server TEXT NOT NULL, proc TEXT NOT NULL,
+  instance INTEGER NOT NULL DEFAULT 0, pid INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL,
+  seconds INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL DEFAULT '');
+CREATE INDEX profiles_server_proc ON profiles(server, proc, ts);
+CREATE INDEX profiles_ts ON profiles(ts);
 `
 
 const schemaV1 = `

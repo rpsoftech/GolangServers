@@ -59,7 +59,7 @@ type Snapshot struct {
 
 type Command struct {
 	ID     string     `json:"id"`
-	Action string     `json:"action"` // restart, stop, reload, delete, flush, scale, start, save, call_action, update_check, update_apply, update_rollback, update_policy
+	Action string     `json:"action"` // restart, stop, reload, delete, flush, scale, start, save, call_action, profile, update_check, update_apply, update_rollback, update_policy
 	Target string     `json:"target,omitempty"`
 	Count  int        `json:"count,omitempty"`
 	Config *AppConfig `json:"config,omitempty"`
@@ -68,6 +68,9 @@ type Command struct {
 	Name     string          `json:"name,omitempty"`
 	Args     json.RawMessage `json:"args,omitempty"`
 	Instance *int            `json:"instance,omitempty"`
+	// profile: Target is the process, Name the kind (cpu, heap, goroutine,
+	// mutex, block), Count the seconds (cpu), Job the id the agent uploads under.
+	Job string `json:"job,omitempty"`
 	// update_check, update_apply, update_rollback, update_policy (see
 	// pm2go-ota.md): only a version number, a channel from the fixed list,
 	// a force flag and policy fields. Never a URL, path or command.
