@@ -150,7 +150,7 @@ sudo pm2go startup daemon                               # systemd unit, runs "pm
 pm2go link --hub https://pm2.example.com --key <agent key> --name <machine-name>
 ```
 
-`startup` needs root to write `/etc/systemd/system/pm2go-daemon.service`; without root it prints the unit and the commands to install it. Remove it with `sudo pm2go unstartup daemon`. The unit runs as the user who ran `startup` and sets `PMGO_HOME` to that user's state directory.
+`startup` needs root to write `/etc/systemd/system/pm2go-daemon.service`; without root it prints the unit and the commands to install it. Remove it with `sudo pm2go unstartup daemon`. The unit runs as the user who ran `startup` and sets `PMGO_HOME` to that user's state directory. Without sudo use `pm2go startup daemon --user` (a user unit, needs lingering to start at boot; see `pm2go-user-units.md`).
 
 Machine names must be unique per hub. A second host with the same name replaces the first connection.
 
