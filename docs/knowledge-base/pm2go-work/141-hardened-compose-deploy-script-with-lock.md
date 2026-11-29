@@ -1,8 +1,8 @@
 # #141: Hardened compose, deploy script with lock and pre-upgrade backup, staging timer, host watchdog
 
-Status: in progress
+Status: done
 Branch: feat/ops-kit
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/152
 Issue: https://github.com/rpsoftech/GolangServers/issues/141
 Size: L | Lane: ops | Needs first: #133 (backup command, soft)
 Hot files: new `ops-kit/`, `.github/workflows/pm2go-image.yml`, `servers/pm2go/deploy/`
@@ -25,6 +25,7 @@ Format: `- <date>: <decision>. Why: <reason>.`
 Progress, what was verified, what was not, gotchas. Newest at the bottom.
 
 - 2026-11-30: built `ops-kit/` (update.sh, watchdog.sh, systemd units and installer, fake-command tests: 150 checks pass with sh, dash and bash), hardened overlay, digest pins, `:sha-<commit>` tag, `ops-kit.yml` workflow, docs. No Docker or shellcheck on this machine: shellcheck, compose validation and the hardened smoke test are verified in CI only.
+- 2026-11-30: PR 152 CI green on all jobs (pm2go, CI, ops-kit). The `hub image` job of `pm2go.yml` failed once with exit 141 (`docker logs | grep -q` under `pipefail` is a SIGPIPE race in its smoke test, not related to this change); a re-run passed. Suggest #144 replaces those pipes with `grep -q ... <<< "$(docker logs hub 2>&1)"`.
 
 ## Handoff
 
@@ -32,4 +33,6 @@ Fill this only if you stop before the work is done: stopped at, done, next, gotc
 
 ## Status-doc ticks to apply (the coordinator ticks `pm2go-status.md` later)
 
-- (none yet)
+- Hub image: hardened compose overlay, `:sha-<commit>` tag, digest-pinned base images, `:latest` check: done.
+- Ops kit: update script with lock, backup, rollback; staging timer; host watchdog; fake-command tests: done.
+- Open follow-ups: Dependabot docker entry (#144); switch `OPSKIT_BACKUP_COMMAND` to `pm2go hub backup` when #133 lands.
