@@ -65,5 +65,5 @@ Linux is the production target. `/proc` start time and cmdline, `pidfd_open` and
 - A child that crashes in the few milliseconds between `fork` and the first state write is orphaned and never adopted.
 - Lines written while the daemon is down are in the files but not on the dashboard.
 - Adopted processes have no exit code (`-1`), so `stop_exit_codes` cannot apply to the exit that ends an adopted process.
-- A child that rewrites its own command line (`setproctitle`) fails the command line check and is not adopted.
+- A child that rewrites its command line within one state write interval (about 50 ms) of a daemon crash fails the command line check and is not adopted.
 - Without Linux (`pidfd_getfd`) a restart or reload of an adopted app with a shared socket must bind the address again.
