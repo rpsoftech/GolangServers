@@ -1,11 +1,11 @@
 # #140: Node.js and Python SDKs for custom metrics, actions and error reports
 
-Status: open
-Branch:
-PR:
+Status: in progress
+Branch: feat/node-python-sdks
+PR: (to be opened against feat/pm2go-process-manager)
 Issue: https://github.com/rpsoftech/GolangServers/issues/140
 Size: L | Lane: sdk | Needs first: none
-Hot files: new `sdk-node/`, `sdk-python/`, `.github/workflows/pm2go.yml`
+Hot files: new `sdk-node/`, `sdk-python/`, new `.github/workflows/pm2go-sdks.yml` (pm2go.yml is not edited)
 
 > The session working on #140 edits **only this file** for status, decisions and notes
 > (see `README.md` in this folder). Append at the bottom of a section. Never edit another issue's file.
