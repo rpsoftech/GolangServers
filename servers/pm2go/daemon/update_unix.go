@@ -18,21 +18,23 @@ func freeBytes(dir string) (uint64, error) {
 	return uint64(st.Bavail) * uint64(st.Bsize), nil
 }
 
-// supervised reports whether a service manager restarts the daemon when it
-// exits (systemd sets INVOCATION_ID; PMGO_SUPERVISED=1 is for other
-// supervisors that restart a daemon that exits).
-func supervised() bool {
-	return os.Getenv("INVOCATION_ID") != "" || os.Getenv("PMGO_SUPERVISED") == "1"
-}
+// supervised reports whether the operator asked for "exit and let the
+// supervisor start the new binary" instead of the default exec in place
+// (PMGO_SUPERVISED=1). The default also works under systemd: the process
+// keeps its pid, so the unit never sees the service stop. Detecting systemd
+// through INVOCATION_ID is not reliable (a daemon spawned by a CLI that itself
+// ran inside a service inherits it), so nothing is guessed.
+func supervised() bool { return os.Getenv("PMGO_SUPERVISED") == "1" }
 
 // unitPath is where `pm2go startup` writes the daemon unit.
 var unitPath = "/etc/systemd/system/pm2go-daemon.service"
 
-// checkUnitKillMode refuses a restart under a unit that kills the whole
-// control group: that would stop every application on update. Units written
-// before issue #99 look like that.
+// checkUnitKillMode refuses an exit-and-restart update under a unit that
+// kills the whole control group: that would stop every application. Units
+// written before issue #99 look like that. With the default exec in place
+// nothing is stopped, so nothing is checked.
 func checkUnitKillMode() error {
-	if os.Getenv("INVOCATION_ID") == "" {
+	if !supervised() {
 		return nil
 	}
 	b, err := os.ReadFile(unitPath)
@@ -40,16 +42,15 @@ func checkUnitKillMode() error {
 		return nil
 	}
 	if strings.Contains(string(b), "KillMode=control-group") {
-		return fmt.Errorf("%s uses KillMode=control-group: an update would restart every application; run `pm2go startup` (as root) to regenerate it, then retry", unitPath)
+		return fmt.Errorf("%s uses KillMode=control-group: a restart would stop every application; run `pm2go startup` (as root) to regenerate it, then retry", unitPath)
 	}
 	return nil
 }
 
-// execSelf starts the (new) binary in place of this process. Under a
-// supervisor the daemon simply returns and exits, and the supervisor starts
-// the binary that is now at the install path. Without one the process image
-// is replaced: same pid, so the children stay children and the new daemon
-// adopts them.
+// execSelf starts the (new) binary in place of this process: same pid, so the
+// children stay children and the new daemon adopts them, and a service
+// manager sees no restart. With PMGO_SUPERVISED=1 the daemon returns and exits
+// instead, and the supervisor starts the binary at the install path.
 func execSelf(exe string) error {
 	if supervised() {
 		return nil

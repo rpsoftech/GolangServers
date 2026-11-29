@@ -62,9 +62,9 @@ Writing `update-pending.json` before the rename means a crash between 5 and 6 le
 The daemon already survives its own death: children have the log files as stdout and stderr, own process groups, the state file holds pid, start time and command line, and the next daemon adopts them (`pm2go-daemon-restart.md`). The update reuses exactly that:
 
 1. The daemon runs its normal shutdown path (`persistNow`, close the SDK socket, stop the agent, remove the RPC socket and pid file) with the flag "applications keep running", the same path as `SIGTERM`.
-2. Not under systemd: `syscall.Exec(<install path>, os.Args, os.Environ())`. Same pid, children stay children of this pid, the new image adopts them. The install path is remembered at daemon start (after the rename `os.Executable()` would say "(deleted)").
-3. Under systemd (`INVOCATION_ID` set): the daemon exits 0 and `Restart=always` starts the new binary. The generated unit has `KillMode=process`, so only the daemon is signalled; `RestartSec=3`. Units generated before #99 had `control-group` and would restart the applications: `pm2go update apply` refuses to restart under such a unit (it reads the unit file) and tells the user to run `pm2go startup` again.
-4. Because exec keeps the process as parent of the adopted children, the adopt exit watcher reaps an adopted child after it exits (`wait4(WNOHANG)`, ignoring ECHILD) so no zombie is left; under systemd they are reparented and reaped by init.
+2. Default (also under systemd): `syscall.Exec(<install path>, os.Args, os.Environ())`. Same pid, so the children stay children of this pid, the new image adopts them, and a service manager sees no restart (the unit keeps its main pid, `KillMode` does not matter for the update). The install path is remembered at daemon start (after the rename `os.Executable()` would say "(deleted)").
+3. `PMGO_SUPERVISED=1` (opt-in for supervisors that want the process to exit): the daemon exits 0 instead and the supervisor starts the binary at the install path (`Restart=always` for systemd). In this mode a unit with `KillMode=control-group` would restart the applications, so `pm2go update apply` reads `/etc/systemd/system/pm2go-daemon.service` and refuses until `pm2go startup` regenerates it (`KillMode=process`, #99). Systemd is deliberately not auto-detected (`INVOCATION_ID` is inherited by anything a service spawns, so it says nothing about who restarts this daemon).
+4. Because exec keeps the process as parent of the adopted children, the adopt exit watcher reaps an adopted child after it exits (`wait4(WNOHANG)`, ignoring ECHILD) so no zombie is left; when the supervisor mode exits the daemon they are reparented and reaped by init.
 5. Non-Linux: no exec path; the install is refused earlier (see section 1).
 
 ### Health gate and automatic rollback
@@ -77,7 +77,7 @@ At the very start of `pm2go daemon` (before it opens anything):
 - pending present and `to != running version` and `from == running version`: the rename never happened or was undone; drop the pending file.
 - no `pm2go.prev` to restore: state `failed`, keep running (a broken update with no way back is reported loudly).
 
-A binary that cannot even start is caught earlier by the pre-swap self-test. A binary that passes the self-test but crashes in `daemon` after the swap is restarted by systemd (RestartSec 3), counts attempts and is rolled back on the third start. Without a supervisor nothing restarts a crashed daemon; the next `pm2go` CLI call auto-spawns it (which runs the same check) and the hub shows the host offline; this is the documented reason to run the daemon under systemd (`pm2go startup`).
+A binary that cannot even start is caught earlier by the pre-swap self-test. A binary that passes the self-test but crashes in `daemon` after the exec is restarted by systemd (`Restart=always`, RestartSec 3), counts attempts and is rolled back on the third start. Without a supervisor nothing restarts a crashed daemon; the next `pm2go` CLI call auto-spawns it (which runs the same check) and the hub shows the host offline; this is the documented reason to run the daemon under systemd (`pm2go startup`).
 
 ### Update policy (`~/.pm2go/update.json`)
 
@@ -209,7 +209,7 @@ From the dashboard: server page, Updates card (Check now, Update, Roll back, Pol
 |----------|-------|---------|
 | `PMGO_UPDATE_KV_URL` | hub | release source the hub asks for the newest version (default: the repository's KV server); `https://` only |
 | `PMGO_UPDATE_CA_FILE` | hub | extra CA for a private mirror |
-| `PMGO_SUPERVISED=1` | daemon | a supervisor other than systemd restarts the daemon when it exits; the update then exits instead of exec'ing itself (systemd is detected through `INVOCATION_ID`) |
+| `PMGO_SUPERVISED=1` | daemon | a supervisor restarts the daemon when it exits; an update then exits instead of exec'ing in place (default: exec in place, which also works under systemd) |
 
 ### Troubleshooting
 
@@ -217,7 +217,7 @@ From the dashboard: server page, Updates card (Check now, Update, Roll back, Pol
 |---------|---------------|
 | `cannot write to <dir>` | the directory is not writable for the daemon user, see install locations |
 | `this is a development build` | the binary has no channel; see install locations |
-| `... KillMode=control-group` | old unit: run `sudo pm2go startup daemon`, then retry |
+| `... KillMode=control-group` | only with `PMGO_SUPERVISED=1`: old unit, run `sudo pm2go startup daemon`, then retry |
 | `rejecting ...: release signature does not verify` | the source serves a release that was not signed with the project key (wrong channel, tampered file, or a mirror that re-signs); nothing was installed |
 | `hash mismatch` or `truncated download` | the file server returned other bytes than were published; retry later; nothing was installed |
 | `self-test of the new binary failed` | the new build cannot start on this host (wrong libc, architecture, broken config file); the old binary keeps running; the error names the failing check |
@@ -228,4 +228,4 @@ From the dashboard: server page, Updates card (Check now, Update, Roll back, Pol
 
 ### What was not verified
 
-The restart path was exercised on macOS (exec and supervisor-style restart with real children, same pids) and, through CI, on Linux. It has not been run under a real systemd unit or on a Linux arm64 machine; `pm2go-deploy.md` verification for issue #106 should include one update with a real unit.
+The restart path was exercised on macOS (exec and supervisor-style restart with real children, same pids) and by the Linux CI run of the same tests. It has not been run under a real systemd unit or on a Linux arm64 machine; `pm2go-deploy.md` verification for issue #106 should include one update with a real unit.

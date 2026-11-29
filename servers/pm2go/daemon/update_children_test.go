@@ -91,6 +91,11 @@ func TestUpdateKeepsApplicationsRunning(t *testing.T) {
 			}
 			startBinary()
 			t.Cleanup(func() {
+				if t.Failed() { // the daemon's own output is the only clue when a restart goes wrong
+					if b, err := os.ReadFile(filepath.Join(home, "daemon.out")); err == nil {
+						t.Logf("daemon.out:\n%s", b)
+					}
+				}
 				_ = exec.Command(exe, "kill").Run() // stops applications and the daemon
 				time.Sleep(200 * time.Millisecond)
 				if daemonCmd != nil {
