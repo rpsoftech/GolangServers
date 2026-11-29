@@ -1,8 +1,8 @@
 # #130: Health checks and start order between apps
 
-Status: in progress
+Status: done
 Branch: feat/health-checks
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/157
 Issue: https://github.com/rpsoftech/GolangServers/issues/130
 Size: L | Lane: daemon+hub | Needs first: #129 (merge order)
 Hot files: `daemon/proc.go`, `common/types.go`, `hub/alerts.go`
@@ -32,4 +32,4 @@ Fill this only if you stop before the work is done: stopped at, done, next, gotc
 
 ## Status-doc ticks to apply (the coordinator ticks `pm2go-status.md` later)
 
-- (none yet)
+- #130 health checks per app, `depends_on` start order, hub `proc_unhealthy` alert and health column
