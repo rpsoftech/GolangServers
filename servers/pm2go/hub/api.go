@@ -25,8 +25,9 @@ type API struct {
 	reg       *Registry
 	engine    *Engine
 	notif     *Dispatcher
-	logdb     *LogStore // persistent log search, nil in tests that do not need it
-	profiles  *Profiles // remote profiling storage, nil in tests that do not need it
+	logdb     *LogStore      // persistent log search, nil in tests that do not need it
+	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
+	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -92,6 +93,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
 	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
+	a.backupRoutes(mux, admin)    // backups (api_backup.go)
 	return secureHeaders(mux)
 }
 

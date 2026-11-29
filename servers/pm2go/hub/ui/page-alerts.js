@@ -6,7 +6,8 @@ const RULE_TYPES = {
   proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
   custom_metric: ['Custom metric (SDK)', 'custom'],
   route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route'],
-  agent_outdated: ['pm2go version outdated (days)', 'days'], update_failed: ['pm2go update failed or rolled back', 'ufail']
+  agent_outdated: ['pm2go version outdated (days)', 'days'], update_failed: ['pm2go update failed or rolled back', 'ufail'],
+  backup_stale: ['Hub backup too old (threshold in hours, 0 = setting backup_max_age)', 'threshold'], backup_failed: ['Hub backup failed after all retries', '']
 };
 const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
 async function pageAlerts() {
@@ -57,6 +58,8 @@ function describeRule(r) {
     case 'update_failed': return 'update failed or rolled back' + (r.window_s ? ` (alert stays ${fmtDur(r.window_s * 1000)})` : ' (alert stays 24h)');
     case 'route_latency': return `${r.route && r.route !== '*' ? r.route : 'any route'}: p95 > ${r.threshold} ms over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
     case 'route_error_rate': return `${r.route && r.route !== '*' ? r.route : 'any route'}: 5xx > ${r.threshold}% over ${fmtDur((r.window_s || 300) * 1000)}${d}`;
+    case 'backup_stale': return 'no good hub backup for ' + (r.threshold ? r.threshold + ' h' : 'longer than backup_max_age');
+    case 'backup_failed': return 'hub backup failed after its retries';
     case 'proc_status': return 'process errored' + d;
     case 'server_offline': return 'no data' + (r.duration_s ? ' for ' + fmtDur(r.duration_s * 1000) : '');
   }

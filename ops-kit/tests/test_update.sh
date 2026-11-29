@@ -88,6 +88,37 @@ run_update
 assert_eq "exit code" 2 "$RC"
 assert_lacks "no restart" "$FAKE_LOG" " up "
 
+# 3c. "hub" shorthand runs pm2go hub backup inside the service, no stop, no volume snapshot
+new_case "hub backup shorthand"
+setup_update
+EXTRA="OPSKIT_BACKUP_COMMAND=hub"
+run_update
+assert_eq "exit code" 0 "$RC"
+assert_has "hub backup call" "$FAKE_LOG" " exec -T hub pm2go hub backup"
+assert_lacks "no volume snapshot" "$FAKE_LOG" "docker run"
+assert_lacks "no stop" "$FAKE_LOG" " stop "
+assert_before "backup before restart" "$FAKE_LOG" " exec -T hub pm2go hub backup" "$UP"
+
+# 3d. an image without the command: abort by default, snapshot only when asked
+new_case "hub backup shorthand failure aborts"
+setup_update
+EXTRA="OPSKIT_BACKUP_COMMAND=hub"
+: >"$FAKE_DIR/backup_cmd_fail"
+run_update
+assert_eq "exit code" 2 "$RC"
+assert_lacks "no volume snapshot" "$FAKE_LOG" "docker run"
+assert_lacks "no restart" "$FAKE_LOG" " up "
+new_case "hub backup failure falls back to the volume snapshot when asked"
+setup_update
+EXTRA="OPSKIT_BACKUP_COMMAND=hub OPSKIT_BACKUP_FALLBACK=snapshot"
+: >"$FAKE_DIR/backup_cmd_fail"
+run_update
+assert_eq "exit code" 0 "$RC"
+assert_has "command tried first" "$FAKE_LOG" " exec -T hub pm2go hub backup"
+assert_has "snapshot used" "$FAKE_LOG" "docker run"
+assert_before "command before snapshot" "$FAKE_LOG" " exec -T hub pm2go hub backup" "docker run"
+assert_eq "one snapshot file" 1 "$(find "$T/backups" -name 'hub-*.tgz' | wc -l | tr -d ' ')"
+
 # 4. new image unhealthy: roll back to the previous image
 new_case "unhealthy new image rolls back"
 setup_update

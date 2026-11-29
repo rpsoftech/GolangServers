@@ -93,7 +93,7 @@ func (r *Rule) Validate() error {
 		if err := r.validateRoute(); err != nil {
 			return err
 		}
-	case TypeProcStatus, TypeServerOffl:
+	case TypeProcStatus, TypeServerOffl, TypeBackupStale, TypeBackupFailed:
 	case TypeAgentOutdated:
 		if r.Threshold < 0 {
 			return errors.New("threshold (days) must be >= 0")
@@ -383,6 +383,9 @@ func (e *Engine) Evaluate() {
 }
 
 func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observation {
+	if r.Type == TypeBackupStale || r.Type == TypeBackupFailed { // hub-wide, backup_alerts.go
+		return e.observeBackup(r, now)
+	}
 	var out []observation
 	for _, sv := range servers {
 		if !matches(r.Server, sv.Name) {
