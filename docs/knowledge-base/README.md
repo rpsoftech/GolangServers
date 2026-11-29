@@ -14,6 +14,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-status.md](pm2go-status.md), [pm2go-assessment.md](pm2go-assessment.md) | pm2go done, pending and improvement lists |
 | [pm2go-work-log.md](pm2go-work-log.md), [pm2go-work/](pm2go-work/) | pm2go issue board, order of work, one status file per issue |
 | [pm2-go-feature-analysis.md](pm2-go-feature-analysis.md) | PM2 and PM2 Plus feature research behind pm2go |
+| [engineering-practices.md](engineering-practices.md) | engineering practices checklist with status per practice, what is planned, what is reference for other projects |
 | [graph/GRAPH.md](graph/GRAPH.md) | generated code graph and knowledge graph for pm2go (JSON for agents) |
 
 Add a file when a component gets its first notes, and list it here.
