@@ -4,20 +4,22 @@ async function pageProc(server, name) {
   const main = shell('#/');
   let range = '1h';
   const info = h('div'), charts = h('div', { class: 'charts' });
-  const logs = h('div', { class: 'logs' });
+  const logs = h('div', { class: 'logs' }), deploys = h('div');
   main.append(h('div', { class: 'sub' }, h('a', { href: '#/server/' + encodeURIComponent(server) }, '← ' + server)), info,
     h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Metrics'),
       h('span', { class: 'right' }, h('select', { on: { change: e => { range = e.target.value; loadCharts(); } } }, ['15m', '1h', '6h', '24h', '7d'].map(r => h('option', { value: r, selected: r === range }, r))))),
-    charts, customSection(server, name), h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Live logs'),
+    charts, customSection(server, name), h('h2', {}, 'Deployments'), deploys, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Live logs'),
       h('span', { class: 'right' }, can('operator') ? h('button', { class: 'sm', on: { click: () => cmd(server, 'flush', name) } }, 'Flush logs') : null)), logs);
   async function loadCharts() {
     try {
       const m = await api(`/api/servers/${encodeURIComponent(server)}/metrics?range=${range}`);
       const pr = m.procs[name];
+      const dl = await fetchDeployments(server, range, name), marks = deployMarks(dl);
+      deploys.replaceChildren(deploymentsTable(dl, { showName: false }));
       charts.replaceChildren(
-        lineChart({ title: 'CPU (all instances)', unit: '%', fmt: v => v.toFixed(1), series: [{ label: 'cpu', color: C.blue, points: pointsOf(pr, p => p.cpu) }] }),
-        lineChart({ title: 'Memory', fmt: fmtBytes, series: [{ label: 'rss', color: C.purple, points: pointsOf(pr, p => p.mem) }] }),
-        lineChart({ title: 'Restarts (cumulative)', fmt: v => v.toFixed(0), series: [{ label: 'restarts', color: C.amber, points: pointsOf(pr, p => p.restarts) }] }));
+        lineChart({ title: 'CPU (all instances)', unit: '%', fmt: v => v.toFixed(1), series: [{ label: 'cpu', color: C.blue, points: pointsOf(pr, p => p.cpu) }], marks }),
+        lineChart({ title: 'Memory', fmt: fmtBytes, series: [{ label: 'rss', color: C.purple, points: pointsOf(pr, p => p.mem) }], marks }),
+        lineChart({ title: 'Restarts (cumulative)', fmt: v => v.toFixed(0), series: [{ label: 'restarts', color: C.amber, points: pointsOf(pr, p => p.restarts) }], marks }));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   every(3000, async () => {
@@ -33,7 +35,8 @@ async function pageProc(server, name) {
         list[0] ? h('div', { class: 'card', style: 'margin-top:12px' }, h('div', { class: 'kv' },
           ...[['Script', list[0].config.script], ['Args', (list[0].config.args || []).join(' ')], ['Working dir', list[0].config.cwd], ['Autorestart', list[0].config.autorestart === false ? 'off' : 'on'],
             ['Max restarts', list[0].config.max_restarts || 16], ['Max memory restart', list[0].config.max_memory_restart ? list[0].config.max_memory_restart + ' MB' : 'off'],
-            ['Cron restart', list[0].config.cron_restart || 'off'], ['Watch', list[0].config.watch ? 'on' : 'off'], ['Out log', list[0].out_log], ['Error log', list[0].err_log]
+            ['Cron restart', list[0].config.cron_restart || 'off'],
+            ...(list[0].git ? [['Revision', list[0].git.revision + (list[0].git.dirty ? ' (uncommitted changes)' : '')], ['Branch', list[0].git.branch || ''], ['Commit', list[0].git.subject || ''], ['Author', list[0].git.author || ''], ['Remote', list[0].git.remote || '']] : []), ['Watch', list[0].config.watch ? 'on' : 'off'], ['Out log', list[0].out_log], ['Error log', list[0].err_log]
           ].flatMap(([k, v]) => [h('span', {}, k), h('span', { class: 'mono' }, v)]))) : null);
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   });

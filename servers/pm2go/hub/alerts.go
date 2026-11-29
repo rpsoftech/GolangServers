@@ -26,6 +26,7 @@ const (
 	TypeRestartLoop  = "restart_loop"  // Count crashes within WindowS
 	TypeLogErrors    = "log_errors"    // Count matching log lines within WindowS
 	TypeServerOffl   = "server_offline"
+	TypeDeployment   = "deployment"    // a process started running a new git revision within WindowS (default 60 s)
 	TypeCustomMetric = "custom_metric" // an SDK metric of a process compared with Threshold
 )
 
@@ -84,6 +85,10 @@ func (r *Rule) Validate() error {
 			return errors.New(`comparison must be ">" or "<"`)
 		}
 	case TypeProcStatus, TypeServerOffl:
+	case TypeDeployment:
+		if r.WindowS < 0 {
+			return errors.New("window_s must be >= 0")
+		}
 	default:
 		return fmt.Errorf("unknown type %q", r.Type)
 	}
@@ -394,6 +399,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 				detail: fmt.Sprintf("load1 %.2f on %d cores (%.0f%% per core, threshold %.0f%%)", sy.Load1, sy.CPUCount, per, r.Threshold)})
 		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeRestartLoop, TypeLogErrors:
 			out = append(out, e.observeProcs(r, sv, now)...)
+		case TypeDeployment:
+			out = append(out, e.observeDeployments(r, sv.Name, now)...)
 		case TypeCustomMetric:
 			out = append(out, e.observeCustom(r, sv)...)
 		}

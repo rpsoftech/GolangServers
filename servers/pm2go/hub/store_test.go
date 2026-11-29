@@ -146,3 +146,34 @@ func TestMigrateRefusesNewerDatabase(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// Branches can merge out of order (version 4 before version 3). A database that
+// already recorded 4 must still receive 3 when it appears later.
+func TestMigrateAppliesMissingLowerVersion(t *testing.T) {
+	db := rawDB(t, t.TempDir())
+	first := []migration{
+		{version: 1, name: "one", sql: `CREATE TABLE a (x INTEGER)`},
+		{version: 2, name: "two", sql: `CREATE TABLE b (x INTEGER)`},
+		{version: 4, name: "four", sql: `CREATE TABLE d (x INTEGER)`},
+	}
+	if err := migrate(db, first); err != nil {
+		t.Fatal(err)
+	}
+	all := []migration{
+		first[0], first[1],
+		{version: 3, name: "three", sql: `CREATE TABLE c (x INTEGER)`},
+		first[2],
+	}
+	if err := migrate(db, all); err != nil {
+		t.Fatalf("late version 3: %v", err)
+	}
+	if got := versions(t, db); len(got) != 4 || got[2] != 3 {
+		t.Fatalf("versions = %v, want 1 2 3 4", got)
+	}
+	if _, err := db.Exec(`INSERT INTO c(x) VALUES (1)`); err != nil {
+		t.Fatalf("table from version 3 missing: %v", err)
+	}
+	if err := migrate(db, all); err != nil {
+		t.Fatalf("second run must apply nothing: %v", err)
+	}
+}

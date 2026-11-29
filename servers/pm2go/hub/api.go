@@ -56,6 +56,7 @@ func (a *API) Handler() http.Handler {
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
+	mux.HandleFunc("GET /api/deployments", viewer(a.deployments))
 	mux.HandleFunc("GET /api/issues", viewer(a.issues))
 	mux.HandleFunc("POST /api/issues/status", operator(a.issueStatus))
 

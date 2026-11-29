@@ -64,3 +64,5 @@ svg text{fill:var(--dim);font-size:10px}
 header .who{color:var(--dim);padding:6px 10px;border-radius:6px}header .who.on,header .who:hover{color:var(--text);background:var(--panel2);text-decoration:none}
 .once{background:var(--bg);border:1px solid var(--warn);border-radius:6px;padding:10px;word-break:break-all;user-select:all}
 .badge.admin{color:#fff;background:#8e2a27;border-color:#8e2a27}.badge.operator{color:#1a1200;background:var(--warn);border-color:var(--warn)}.badge.viewer{color:#fff;background:#1f4f94;border-color:#1f4f94}.badge.disabled{color:var(--dim)}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:1px 8px;font-size:12px;white-space:nowrap}.chip b{color:var(--accent)}.chip .dirty,.dirty{color:var(--warn);font-size:11px}
+.mark-hit{cursor:help}
