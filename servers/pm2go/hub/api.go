@@ -91,6 +91,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/tokens/{id}", a.auth.requireSession(roleViewer, a.deleteToken))
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
+	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
 	return secureHeaders(mux)
 }
 
@@ -126,8 +127,8 @@ var agentUp = websocket.Upgrader{ReadBufferSize: 1 << 16, WriteBufferSize: 1 << 
 	CheckOrigin: func(*http.Request) bool { return true }} // agents are not browsers; auth is the key
 
 func (a *API) agentWS(w http.ResponseWriter, r *http.Request) {
-	if !a.auth.agentKeyOK(r) {
-		httpErr(w, 401, "bad agent key")
+	ident, ok := a.auth.agentAuth(w, r) // writes the refusal itself (agentkeys.go)
+	if !ok {
 		return
 	}
 	conn, err := agentUp.Upgrade(w, r, nil)
@@ -145,8 +146,20 @@ func (a *API) agentWS(w http.ResponseWriter, r *http.Request) {
 	if json.Unmarshal(env.Data, &h) != nil || h.Machine == "" || len(h.Machine) > 100 {
 		return
 	}
+	if msg, ok := a.auth.agentMachineOK(r, ident, h.Machine, true); !ok {
+		closeAgent(&agentConn{conn: conn}, msg)
+		return
+	}
 	ag := a.reg.Attach(conn, h)
 	defer a.reg.Detach(ag)
+	a.reg.setKey(ag, ident.KeyID)
+	if msg, ok := a.auth.agentKeyUsable(ident); !ok { // revoked between the check and the attach
+		closeAgent(ag, msg)
+		return
+	}
+	done := make(chan struct{})
+	defer close(done)
+	go a.watchAgentKey(ag, ident, agentKeyRecheck, done)
 	ping := func(string) error { conn.SetReadDeadline(time.Now().Add(60 * time.Second)); return nil }
 	conn.SetPingHandler(func(s string) error {
 		_ = ping(s)
@@ -586,7 +599,10 @@ func (a *API) history(w http.ResponseWriter, r *http.Request) {
 func (a *API) info(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"retention_days": a.cfg.RetentionDays}
 	if roleRank[principalOf(r).Role] >= roleRank[roleAdmin] {
-		out["agent_key"] = a.cfg.AgentKey
+		out["legacy_agent_key_enabled"] = a.store.LegacyAgentKeyEnabled()
+		if a.store.LegacyAgentKeyEnabled() {
+			out["agent_key"] = a.cfg.AgentKey // the legacy shared key, see pm2go-agent-keys.md
+		}
 	}
 	writeJSON(w, out)
 }

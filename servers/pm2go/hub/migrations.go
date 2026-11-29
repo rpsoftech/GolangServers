@@ -26,6 +26,7 @@ var migrations = []migration{
 	{version: 7, name: "transaction tracing: route statistics and traces", sql: schemaV7}, // tracing.go
 	{version: 8, name: "profiles (remote pprof captures)", sql: schemaV8},
 	{version: 9, name: "update rollouts", sql: schemaV9},
+	{version: 10, name: "per-host agent keys", sql: schemaV10}, // agentkeys.go
 }
 
 const schemaV2 = `
