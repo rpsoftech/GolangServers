@@ -28,12 +28,13 @@ type SystemSample struct {
 
 // Agent <-> hub wire protocol: JSON messages over one WebSocket.
 const (
-	MsgHello    = "hello"    // agent -> hub
-	MsgSnapshot = "snapshot" // agent -> hub
-	MsgEvent    = "event"    // agent -> hub
-	MsgLogs     = "logs"     // agent -> hub
-	MsgResult   = "result"   // agent -> hub, reply to MsgCommand
-	MsgCommand  = "command"  // hub -> agent
+	MsgHello    = "hello"     // agent -> hub
+	MsgSnapshot = "snapshot"  // agent -> hub
+	MsgEvent    = "event"     // agent -> hub
+	MsgLogs     = "logs"      // agent -> hub
+	MsgResult   = "result"    // agent -> hub, reply to MsgCommand
+	MsgCommand  = "command"   // hub -> agent
+	MsgAppError = "app_error" // agent -> hub, an error reported through the SDK (AppError)
 )
 
 type Envelope struct {
@@ -57,16 +58,23 @@ type Snapshot struct {
 
 type Command struct {
 	ID     string     `json:"id"`
-	Action string     `json:"action"` // restart, stop, reload, delete, flush, scale, start
+	Action string     `json:"action"` // restart, stop, reload, delete, flush, scale, start, save, call_action
 	Target string     `json:"target,omitempty"`
 	Count  int        `json:"count,omitempty"`
 	Config *AppConfig `json:"config,omitempty"`
+	// call_action: Target is the process name or id, Name the app's action,
+	// Args its JSON object, Instance picks one instance (default: first that has it).
+	Name     string          `json:"name,omitempty"`
+	Args     json.RawMessage `json:"args,omitempty"`
+	Instance *int            `json:"instance,omitempty"`
 }
 
 type CommandResult struct {
 	ID    string `json:"id"`
 	OK    bool   `json:"ok"`
 	Error string `json:"error,omitempty"`
+	// Result is the JSON an action returned (call_action).
+	Result json.RawMessage `json:"result,omitempty"`
 }
 
 // LinkConfig tells the daemon's agent where the hub is.

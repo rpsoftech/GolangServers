@@ -56,6 +56,11 @@ func Run(opts Options) error {
 	if n := m.Adopt(); n > 0 {
 		fmt.Fprintf(os.Stderr, "pm2go: adopted %d running process(es)\n", n)
 	}
+	// The SDK socket opens after adoption: apps that survived a daemon
+	// restart reconnect to it and must find their process again.
+	if err := m.ServeSDK(common.SDKSocketPath()); err != nil {
+		fmt.Fprintln(os.Stderr, "pm2go: sdk socket:", err)
+	}
 	m.EnableState(monCtx)
 	if opts.Resurrect {
 		if _, err := m.Resurrect(); err != nil {
@@ -86,6 +91,7 @@ func Run(opts Options) error {
 		go s.serve(conn)
 	}
 	monCancel()
+	m.CloseSDK()
 	if onStop != nil {
 		onStop()
 	}

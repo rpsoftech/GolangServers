@@ -23,14 +23,16 @@ type Manager struct {
 	procs  []*Proc
 	nextID int
 	lns    *listeners
+	sdk    atomic.Pointer[sdkServer] // SDK socket server, nil until ServeSDK
 
 	stateOn   atomic.Bool   // state file persistence enabled (EnableState)
 	persistMu sync.Mutex    // one state write at a time
 	dirty     chan struct{} // coalesces change notifications for the writer
 
-	hookMu sync.RWMutex
-	onEv   func(common.Event)
-	onLog  func(common.LogLine)
+	hookMu   sync.RWMutex
+	onEv     func(common.Event)
+	onLog    func(common.LogLine)
+	onAppErr func(common.AppError) // error reports from the SDK
 
 	sampler *Sampler
 	sysMu   sync.Mutex

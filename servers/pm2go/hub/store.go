@@ -60,7 +60,7 @@ func (s *Store) Prune(retention time.Duration) error {
 		`DELETE FROM sys_metrics WHERE ts<?`, `DELETE FROM proc_metrics WHERE ts<?`,
 		`DELETE FROM events WHERE ts<?`, `DELETE FROM alert_history WHERE ts<?`,
 		`DELETE FROM audit WHERE ts<?`, `DELETE FROM deployments WHERE ts<?`,
-		`DELETE FROM alert_deliveries WHERE ts<?`, `DELETE FROM silences WHERE ts_end<?`,
+		`DELETE FROM alert_deliveries WHERE ts<?`, `DELETE FROM silences WHERE ts_end<?`, `DELETE FROM custom_metrics WHERE ts<?`,
 	} {
 		if _, err := s.db.Exec(q, cut); err != nil {
 			return fmt.Errorf("prune: %w", err)

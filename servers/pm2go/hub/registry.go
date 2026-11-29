@@ -254,6 +254,7 @@ func (r *Registry) persistMetrics(server string, s common.Snapshot) {
 	if err := tx.Commit(); err != nil {
 		log.Printf("persist metrics: %v", err)
 	}
+	r.persistCustom(server, s, ts)
 	_, _ = r.store.db.Exec(`UPDATE servers SET last_seen=? WHERE name=?`, ts, server)
 }
 
@@ -415,13 +416,27 @@ func (r *Registry) State(name string) (ServerState, bool) {
 
 // Command sends a command to a connected agent and waits for its result.
 func (r *Registry) Command(server string, cmd common.Command) error {
+	res, err := r.Call(server, cmd, commandWait)
+	if err != nil {
+		return err
+	}
+	if !res.OK {
+		return errors.New(res.Error)
+	}
+	return nil
+}
+
+// Call sends a command and returns the agent's result as it came (OK false
+// carries the command's error text). The error is set only when the command
+// could not be delivered or no result arrived within wait.
+func (r *Registry) Call(server string, cmd common.Command, wait time.Duration) (common.CommandResult, error) {
 	r.mu.Lock()
 	a := r.agents[server]
 	r.seq++
 	id := fmt.Sprintf("c%d", r.seq)
 	r.mu.Unlock()
 	if a == nil {
-		return errors.New("server is offline")
+		return common.CommandResult{}, errors.New("server is offline")
 	}
 	cmd.ID = id
 	ch := make(chan common.CommandResult, 1)
@@ -430,19 +445,19 @@ func (r *Registry) Command(server string, cmd common.Command) error {
 	a.pmu.Unlock()
 	b, _ := json.Marshal(cmd)
 	if err := a.write(common.Envelope{Type: common.MsgCommand, Data: b}); err != nil {
-		return err
-	}
-	select {
-	case res := <-ch:
-		if !res.OK {
-			return errors.New(res.Error)
-		}
-		return nil
-	case <-time.After(commandWait):
 		a.pmu.Lock()
 		delete(a.pending, id)
 		a.pmu.Unlock()
-		return errors.New("timed out waiting for agent")
+		return common.CommandResult{}, err
+	}
+	select {
+	case res := <-ch:
+		return res, nil
+	case <-time.After(wait):
+		a.pmu.Lock()
+		delete(a.pending, id)
+		a.pmu.Unlock()
+		return common.CommandResult{}, errors.New("timed out waiting for agent")
 	}
 }
 

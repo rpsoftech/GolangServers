@@ -26,7 +26,8 @@ const (
 	TypeRestartLoop  = "restart_loop"  // Count crashes within WindowS
 	TypeLogErrors    = "log_errors"    // Count matching log lines within WindowS
 	TypeServerOffl   = "server_offline"
-	TypeDeployment   = "deployment" // a process started running a new git revision within WindowS (default 60 s)
+	TypeDeployment   = "deployment"    // a process started running a new git revision within WindowS (default 60 s)
+	TypeCustomMetric = "custom_metric" // an SDK metric of a process compared with Threshold
 )
 
 // Rule is one alert definition. Several rules of the same type with different
@@ -44,8 +45,10 @@ type Rule struct {
 	WindowS        int      `json:"window_s"`
 	Count          int      `json:"count"`
 	Pattern        string   `json:"pattern"`
-	Stream         string   `json:"stream"`   // "", out, err
-	RepeatS        int      `json:"repeat_s"` // remind while still firing; 0 = never
+	Stream         string   `json:"stream"`               // "", out, err
+	Metric         string   `json:"metric,omitempty"`     // custom_metric: metric name
+	Comparison     string   `json:"comparison,omitempty"` // custom_metric: ">" or "<"
+	RepeatS        int      `json:"repeat_s"`             // remind while still firing; 0 = never
 	NotifyResolved bool     `json:"notify_resolved"`
 	Chats          []string `json:"chats"` // Telegram chat ids (rules from before destinations); see Destinations
 	// Destinations are alert channel ids. With Chats also empty the rule goes to every enabled channel whose minimum level allows it.
@@ -73,6 +76,13 @@ func (r *Rule) Validate() error {
 			if _, err := regexp.Compile(r.Pattern); err != nil {
 				return fmt.Errorf("pattern: %w", err)
 			}
+		}
+	case TypeCustomMetric:
+		if strings.TrimSpace(r.Metric) == "" || len(r.Metric) > 200 {
+			return errors.New("metric is required (at most 200 characters)")
+		}
+		if r.Comparison != ">" && r.Comparison != "<" {
+			return errors.New(`comparison must be ">" or "<"`)
 		}
 	case TypeProcStatus, TypeServerOffl:
 	case TypeDeployment:
@@ -391,6 +401,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			out = append(out, e.observeProcs(r, sv, now)...)
 		case TypeDeployment:
 			out = append(out, e.observeDeployments(r, sv.Name, now)...)
+		case TypeCustomMetric:
+			out = append(out, e.observeCustom(r, sv)...)
 		}
 	}
 	return out

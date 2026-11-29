@@ -51,7 +51,7 @@ func TestMigrationCreatesDeploymentTables(t *testing.T) {
 			t.Fatalf("table %s: %v", tbl, err)
 		}
 	}
-	if got := versions(t, s.db); got[len(got)-1] != len(migrations) {
+	if got := versions(t, s.db); got[len(got)-1] != migrations[len(migrations)-1].version {
 		t.Fatalf("versions = %v", got)
 	}
 }

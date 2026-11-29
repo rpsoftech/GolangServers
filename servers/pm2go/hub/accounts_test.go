@@ -106,6 +106,8 @@ var routeMatrix = []route{
 	{"GET", "/api/servers/box1/metrics", "", roleViewer, false},
 	{"GET", "/api/servers/box1/logs", "", roleViewer, false},
 	{"POST", "/api/servers/box1/command", `{"action":"restart","target":"x"}`, roleOperator, false},
+	{"GET", "/api/servers/box1/custom?proc=x", "", roleViewer, false},
+	{"POST", "/api/servers/box1/action", `{"target":"x","name":"y"}`, roleOperator, false},
 	{"GET", "/api/logs/ws", "", roleViewer, false},
 	{"GET", "/api/logs/search", "", roleViewer, false},
 	{"GET", "/api/logs/context", "", roleViewer, false},
