@@ -1,13 +1,13 @@
 {
  "generated_by": "docs/knowledge-base/graph/gen.go",
  "stats": {
-  "edges": 3417,
-  "files": 103,
-  "funcs": 880,
-  "nodes": 1243,
+  "edges": 3973,
+  "files": 115,
+  "funcs": 1003,
+  "nodes": 1404,
   "packages": 11,
-  "routes": 67,
-  "types": 210
+  "routes": 77,
+  "types": 231
  },
  "nodes": [
   {
@@ -17,7 +17,7 @@
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
    "extra": {
-    "lines": "366"
+    "lines": "385"
    }
   },
   {
@@ -28,6 +28,16 @@
    "file": "servers/pm2go/agent/profile.go",
    "extra": {
     "lines": "93"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/agent/update.go",
+   "kind": "file",
+   "name": "update.go",
+   "package": "agent",
+   "file": "servers/pm2go/agent/update.go",
+   "extra": {
+    "lines": "52"
    }
   },
   {
@@ -47,7 +57,7 @@
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
    "extra": {
-    "lines": "481"
+    "lines": "492"
    }
   },
   {
@@ -121,6 +131,26 @@
    }
   },
   {
+   "id": "file:servers/pm2go/cli/update.go",
+   "kind": "file",
+   "name": "update.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "extra": {
+    "lines": "225"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/cli/version.go",
+   "kind": "file",
+   "name": "version.go",
+   "package": "cli",
+   "file": "servers/pm2go/cli/version.go",
+   "extra": {
+    "lines": "58"
+   }
+  },
+  {
    "id": "file:servers/pm2go/common/deploy.go",
    "kind": "file",
    "name": "deploy.go",
@@ -177,7 +207,7 @@
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
    "extra": {
-    "lines": "127"
+    "lines": "135"
    }
   },
   {
@@ -208,6 +238,16 @@
    "file": "servers/pm2go/common/types.go",
    "extra": {
     "lines": "244"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/common/update.go",
+   "kind": "file",
+   "name": "update.go",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "extra": {
+    "lines": "207"
    }
   },
   {
@@ -307,7 +347,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
    "extra": {
-    "lines": "549"
+    "lines": "550"
    }
   },
   {
@@ -467,7 +507,7 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
    "extra": {
-    "lines": "234"
+    "lines": "294"
    }
   },
   {
@@ -511,6 +551,46 @@
    }
   },
   {
+   "id": "file:servers/pm2go/daemon/update.go",
+   "kind": "file",
+   "name": "update.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "extra": {
+    "lines": "862"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/update_other.go",
+   "kind": "file",
+   "name": "update_other.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_other.go",
+   "extra": {
+    "lines": "16"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/update_rpc.go",
+   "kind": "file",
+   "name": "update_rpc.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_rpc.go",
+   "extra": {
+    "lines": "67"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/daemon/update_unix.go",
+   "kind": "file",
+   "name": "update_unix.go",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "extra": {
+    "lines": "67"
+   }
+  },
+  {
    "id": "file:servers/pm2go/daemon/watch.go",
    "kind": "file",
    "name": "watch.go",
@@ -527,7 +607,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
    "extra": {
-    "lines": "657"
+    "lines": "669"
    }
   },
   {
@@ -537,7 +617,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
    "extra": {
-    "lines": "578"
+    "lines": "592"
    }
   },
   {
@@ -598,6 +678,16 @@
    "file": "servers/pm2go/hub/api_traces.go",
    "extra": {
     "lines": "88"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/api_updates.go",
+   "kind": "file",
+   "name": "api_updates.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "extra": {
+    "lines": "221"
    }
   },
   {
@@ -697,7 +787,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
    "extra": {
-    "lines": "221"
+    "lines": "222"
    }
   },
   {
@@ -737,7 +827,7 @@
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
    "extra": {
-    "lines": "474"
+    "lines": "481"
    }
   },
   {
@@ -751,13 +841,23 @@
    }
   },
   {
+   "id": "file:servers/pm2go/hub/rollout.go",
+   "kind": "file",
+   "name": "rollout.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "extra": {
+    "lines": "519"
+   }
+  },
+  {
    "id": "file:servers/pm2go/hub/server.go",
    "kind": "file",
    "name": "server.go",
    "package": "hub",
    "file": "servers/pm2go/hub/server.go",
    "extra": {
-    "lines": "183"
+    "lines": "185"
    }
   },
   {
@@ -821,6 +921,26 @@
    }
   },
   {
+   "id": "file:servers/pm2go/hub/updates.go",
+   "kind": "file",
+   "name": "updates.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "extra": {
+    "lines": "316"
+   }
+  },
+  {
+   "id": "file:servers/pm2go/hub/updates_schema.go",
+   "kind": "file",
+   "name": "updates_schema.go",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates_schema.go",
+   "extra": {
+    "lines": "34"
+   }
+  },
+  {
    "id": "file:servers/pm2go/hub/users.go",
    "kind": "file",
    "name": "users.go",
@@ -837,7 +957,7 @@
    "package": ".",
    "file": "servers/pm2go/main.go",
    "extra": {
-    "lines": "10"
+    "lines": "19"
    }
   },
   {
@@ -1027,7 +1147,7 @@
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
    "extra": {
-    "lines": "642"
+    "lines": "645"
    }
   },
   {
@@ -1046,7 +1166,7 @@
    "name": "main",
    "package": ".",
    "file": "servers/pm2go/main.go",
-   "line": 10
+   "line": 14
   },
   {
    "id": "func:agent.New",
@@ -1054,7 +1174,7 @@
    "name": "New",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 44,
+   "line": 46,
    "exported": true
   },
   {
@@ -1063,7 +1183,7 @@
    "name": "dialer",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 173,
+   "line": 178,
    "doc": "dialer builds the WebSocket dialer; link.CAFile adds a private CA to the system roots for https:// hubs."
   },
   {
@@ -1089,7 +1209,7 @@
    "name": "wsURL",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 131
+   "line": 136
   },
   {
    "id": "func:cli.Main",
@@ -1097,7 +1217,7 @@
    "name": "Main",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 82,
+   "line": 84,
    "exported": true,
    "doc": "Main runs the CLI and returns the exit code."
   },
@@ -1107,7 +1227,7 @@
    "name": "buildStartConfig",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 237,
+   "line": 244,
    "doc": "buildStartConfig builds the config of one command from the start flags."
   },
   {
@@ -1134,7 +1254,7 @@
    "name": "cmdDaemon",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 426
+   "line": 433
   },
   {
    "id": "func:cli.cmdDeploy",
@@ -1150,7 +1270,7 @@
    "name": "cmdDescribe",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 343
+   "line": 350
   },
   {
    "id": "func:cli.cmdFlush",
@@ -1158,7 +1278,7 @@
    "name": "cmdFlush",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 382
+   "line": 389
   },
   {
    "id": "func:cli.cmdKill",
@@ -1166,7 +1286,7 @@
    "name": "cmdKill",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 390
+   "line": 397
   },
   {
    "id": "func:cli.cmdLink",
@@ -1174,7 +1294,7 @@
    "name": "cmdLink",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 439
+   "line": 450
   },
   {
    "id": "func:cli.cmdList",
@@ -1182,7 +1302,7 @@
    "name": "cmdList",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 329
+   "line": 336
   },
   {
    "id": "func:cli.cmdLogs",
@@ -1190,7 +1310,7 @@
    "name": "cmdLogs",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 360
+   "line": 367
   },
   {
    "id": "func:cli.cmdMonit",
@@ -1207,7 +1327,7 @@
    "name": "cmdScale",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 412
+   "line": 419
   },
   {
    "id": "func:cli.cmdStart",
@@ -1215,7 +1335,7 @@
    "name": "cmdStart",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 290
+   "line": 297
   },
   {
    "id": "func:cli.cmdStartup",
@@ -1232,7 +1352,7 @@
    "name": "cmdTarget",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 318
+   "line": 325
   },
   {
    "id": "func:cli.cmdUnlink",
@@ -1240,7 +1360,23 @@
    "name": "cmdUnlink",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 471
+   "line": 482
+  },
+  {
+   "id": "func:cli.cmdUpdate",
+   "kind": "func",
+   "name": "cmdUpdate",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 66
+  },
+  {
+   "id": "func:cli.cmdVersion",
+   "kind": "func",
+   "name": "cmdVersion",
+   "package": "cli",
+   "file": "servers/pm2go/cli/version.go",
+   "line": 36
   },
   {
    "id": "func:cli.connect",
@@ -1249,6 +1385,14 @@
    "package": "cli",
    "file": "servers/pm2go/cli/client.go",
    "line": 69
+  },
+  {
+   "id": "func:cli.currentVersionInfo",
+   "kind": "func",
+   "name": "currentVersionInfo",
+   "package": "cli",
+   "file": "servers/pm2go/cli/version.go",
+   "line": 24
   },
   {
    "id": "func:cli.defaultDial",
@@ -1275,6 +1419,14 @@
    "file": "servers/pm2go/cli/monit.go",
    "line": 425,
    "doc": "fitANSI makes sure a line built from fitted cells is exactly w wide."
+  },
+  {
+   "id": "func:cli.flagSet",
+   "kind": "func",
+   "name": "flagSet",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 158
   },
   {
    "id": "func:cli.followFile",
@@ -1324,7 +1476,7 @@
    "name": "listAfter",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 316,
+   "line": 323,
    "doc": "listAfter prints the current table so users see state after a change."
   },
   {
@@ -1350,7 +1502,7 @@
    "name": "newStartFlagSet",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 171,
+   "line": 178,
    "doc": "newStartFlagSet declares the start flags and returns the values they fill."
   },
   {
@@ -1363,12 +1515,20 @@
    "doc": "notifyResize does nothing on Windows (no SIGWINCH); the dashboard re-reads the size on every one-second refresh instead."
   },
   {
+   "id": "func:cli.orNone",
+   "kind": "func",
+   "name": "orNone",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 168
+  },
+  {
    "id": "func:cli.parseInterspersed",
    "kind": "func",
    "name": "parseInterspersed",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 61,
+   "line": 63,
    "doc": "parseInterspersed lets flags appear before or after positional args."
   },
   {
@@ -1397,12 +1557,28 @@
    "line": 61
   },
   {
+   "id": "func:cli.printJSON",
+   "kind": "func",
+   "name": "printJSON",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 222
+  },
+  {
    "id": "func:cli.printTable",
    "kind": "func",
    "name": "printTable",
    "package": "cli",
    "file": "servers/pm2go/cli/format.go",
    "line": 43
+  },
+  {
+   "id": "func:cli.printUpdateStatus",
+   "kind": "func",
+   "name": "printUpdateStatus",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 175
   },
   {
    "id": "func:cli.remoteScript",
@@ -1436,7 +1612,7 @@
    "name": "resolveStartTargets",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 203,
+   "line": 210,
    "doc": "resolveStartTargets turns the start target into the app configs to start: every app of an ecosystem file (filtered by --only) or one command."
   },
   {
@@ -1541,12 +1717,29 @@
    "line": 20
   },
   {
+   "id": "func:cli.updateCall",
+   "kind": "func",
+   "name": "updateCall",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 35,
+   "doc": "updateCall runs one update operation: through the daemon when it runs, in this process otherwise."
+  },
+  {
+   "id": "func:cli.yesNo",
+   "kind": "func",
+   "name": "yesNo",
+   "package": "cli",
+   "file": "servers/pm2go/cli/update.go",
+   "line": 215
+  },
+  {
    "id": "func:common.CAPool",
    "kind": "func",
    "name": "CAPool",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 114,
+   "line": 122,
    "exported": true,
    "doc": "CAPool returns the system roots plus the PEM certificates in file."
   },
@@ -1598,6 +1791,16 @@
    "doc": "Home returns the state directory: $PMGO_HOME or ~/.pm2go."
   },
   {
+   "id": "func:common.InWindow",
+   "kind": "func",
+   "name": "InWindow",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 88,
+   "exported": true,
+   "doc": "InWindow reports whether t falls inside the window in t's own time zone."
+  },
+  {
    "id": "func:common.IsEcosystemFile",
    "kind": "func",
    "name": "IsEcosystemFile",
@@ -1613,7 +1816,7 @@
    "name": "LinkFile",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 91,
+   "line": 99,
    "exported": true
   },
   {
@@ -1652,7 +1855,7 @@
    "name": "LoadLink",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 93,
+   "line": 101,
    "exported": true
   },
   {
@@ -1663,6 +1866,16 @@
    "file": "servers/pm2go/common/paths.go",
    "line": 21,
    "exported": true
+  },
+  {
+   "id": "func:common.ParseWindow",
+   "kind": "func",
+   "name": "ParseWindow",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 70,
+   "exported": true,
+   "doc": "ParseWindow returns the start and end as minutes since midnight."
   },
   {
    "id": "func:common.PidFile",
@@ -1708,7 +1921,7 @@
    "name": "SaveLink",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 105,
+   "line": 113,
    "exported": true
   },
   {
@@ -1727,6 +1940,42 @@
    "package": "common",
    "file": "servers/pm2go/common/paths.go",
    "line": 26,
+   "exported": true
+  },
+  {
+   "id": "func:common.UpdateConfigFile",
+   "kind": "func",
+   "name": "UpdateConfigFile",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 186,
+   "exported": true
+  },
+  {
+   "id": "func:common.UpdatePendingFile",
+   "kind": "func",
+   "name": "UpdatePendingFile",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 187,
+   "exported": true
+  },
+  {
+   "id": "func:common.UpdateStateFile",
+   "kind": "func",
+   "name": "UpdateStateFile",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 188,
+   "exported": true
+  },
+  {
+   "id": "func:common.ValidChannel",
+   "kind": "func",
+   "name": "ValidChannel",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 36,
    "exported": true
   },
   {
@@ -1808,12 +2057,22 @@
    "doc": "DetachAttr starts the daemon detached from the console (CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS)."
   },
   {
+   "id": "func:daemon.LoadUpdateConfig",
+   "kind": "func",
+   "name": "LoadUpdateConfig",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 238,
+   "exported": true,
+   "doc": "LoadUpdateConfig reads update.json."
+  },
+  {
    "id": "func:daemon.NewManager",
    "kind": "func",
    "name": "NewManager",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 43,
+   "line": 44,
    "exported": true
   },
   {
@@ -1826,14 +2085,42 @@
    "exported": true
   },
   {
+   "id": "func:daemon.NewUpdater",
+   "kind": "func",
+   "name": "NewUpdater",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 103,
+   "exported": true,
+   "doc": "NewUpdater fills the defaults of deps."
+  },
+  {
    "id": "func:daemon.Run",
    "kind": "func",
    "name": "Run",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 28,
+   "line": 35,
    "exported": true,
    "doc": "Run starts the daemon and blocks until shutdown."
+  },
+  {
+   "id": "func:daemon.SelfCheck",
+   "kind": "func",
+   "name": "SelfCheck",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 847,
+   "exported": true,
+   "doc": "SelfCheck is `pm2go daemon --check`: it reads the files a daemon reads at start and opens nothing."
+  },
+  {
+   "id": "func:daemon.buildCommit",
+   "kind": "func",
+   "name": "buildCommit",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 326
   },
   {
    "id": "func:daemon.changed",
@@ -1842,6 +2129,23 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
    "line": 64
+  },
+  {
+   "id": "func:daemon.checkUnitKillMode",
+   "kind": "func",
+   "name": "checkUnitKillMode",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "line": 36,
+   "doc": "checkUnitKillMode refuses an exit-and-restart update under a unit that kills the whole control group: that would stop every application."
+  },
+  {
+   "id": "func:daemon.checkWritable",
+   "kind": "func",
+   "name": "checkWritable",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 352
   },
   {
    "id": "func:daemon.clearStaleSocket",
@@ -1878,6 +2182,14 @@
    "line": 15
   },
   {
+   "id": "func:daemon.copyFile",
+   "kind": "func",
+   "name": "copyFile",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 634
+  },
+  {
    "id": "func:daemon.cpuCount",
    "kind": "func",
    "name": "cpuCount",
@@ -1894,12 +2206,39 @@
    "line": 495
   },
   {
+   "id": "func:daemon.execSelf",
+   "kind": "func",
+   "name": "execSelf",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "line": 54,
+   "doc": "execSelf starts the (new) binary in place of this process: same pid, so the children stay children and the new daemon adopts them, and a service manager sees no restart."
+  },
+  {
+   "id": "func:daemon.executablePath",
+   "kind": "func",
+   "name": "executablePath",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 140,
+   "doc": "executablePath is the path the binary was started from."
+  },
+  {
    "id": "func:daemon.fail",
    "kind": "func",
    "name": "fail",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 145
+   "line": 202
+  },
+  {
+   "id": "func:daemon.freeBytes",
+   "kind": "func",
+   "name": "freeBytes",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "line": 13,
+   "doc": "freeBytes is the space a normal user can still use in dir."
   },
   {
    "id": "func:daemon.gitFor",
@@ -1935,6 +2274,14 @@
    "file": "servers/pm2go/daemon/logfile.go",
    "line": 204,
    "doc": "gzipFile compresses src into dst, then removes src."
+  },
+  {
+   "id": "func:daemon.httpClientWithPool",
+   "kind": "func",
+   "name": "httpClientWithPool",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 410
   },
   {
    "id": "func:daemon.ignored",
@@ -1993,7 +2340,7 @@
    "name": "ok",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 137
+   "line": 194
   },
   {
    "id": "func:daemon.openShared",
@@ -2009,7 +2356,7 @@
    "name": "parallel",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 379
+   "line": 380
   },
   {
    "id": "func:daemon.peerPID",
@@ -2079,12 +2426,28 @@
    "line": 110
   },
   {
+   "id": "func:daemon.readJSON",
+   "kind": "func",
+   "name": "readJSON",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 194
+  },
+  {
    "id": "func:daemon.readNet",
    "kind": "func",
    "name": "readNet",
    "package": "daemon",
    "file": "servers/pm2go/daemon/sampler_linux.go",
    "line": 137
+  },
+  {
+   "id": "func:daemon.readPending",
+   "kind": "func",
+   "name": "readPending",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 281
   },
   {
    "id": "func:daemon.readProcStat",
@@ -2113,6 +2476,15 @@
    "doc": "readLine reads one line of at most sdkMaxLine bytes."
   },
   {
+   "id": "func:daemon.reapAdopted",
+   "kind": "func",
+   "name": "reapAdopted",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "line": 64,
+   "doc": "reapAdopted collects an exited adopted child that is still our child (after exec the daemon keeps its pid and with it its children)."
+  },
+  {
    "id": "func:daemon.recoverListenerFD",
    "kind": "func",
    "name": "recoverListenerFD",
@@ -2135,7 +2507,16 @@
    "name": "reloadProc",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 285
+   "line": 286
+  },
+  {
+   "id": "func:daemon.runSelfTest",
+   "kind": "func",
+   "name": "runSelfTest",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 823,
+   "doc": "runSelfTest executes the verified new binary with fixed arguments."
   },
   {
    "id": "func:daemon.scanDir",
@@ -2144,6 +2525,23 @@
    "package": "daemon",
    "file": "servers/pm2go/daemon/watch.go",
    "line": 34
+  },
+  {
+   "id": "func:daemon.scrub",
+   "kind": "func",
+   "name": "scrub",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 376,
+   "doc": "scrub makes an error text safe to store, show and send to the hub: URLs (they may carry credentials or tokens) are replaced and the length is capped."
+  },
+  {
+   "id": "func:daemon.scrubOSError",
+   "kind": "func",
+   "name": "scrubOSError",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 363
   },
   {
    "id": "func:daemon.setProcAttr",
@@ -2188,12 +2586,21 @@
    "doc": "startTail creates the file when missing and follows it from its current end, so only lines written from now on are reported."
   },
   {
+   "id": "func:daemon.supervised",
+   "kind": "func",
+   "name": "supervised",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_unix.go",
+   "line": 27,
+   "doc": "supervised reports whether the operator asked for \"exit and let the supervisor start the new binary\" instead of the default exec in place (PMGO_SUPERVISED=1)."
+  },
+  {
    "id": "func:daemon.validate",
    "kind": "func",
    "name": "validate",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 105
+   "line": 106
   },
   {
    "id": "func:daemon.verifyRecord",
@@ -2210,7 +2617,7 @@
    "name": "waitStable",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 315
+   "line": 316
   },
   {
    "id": "func:daemon.watchExit",
@@ -2228,6 +2635,15 @@
    "file": "servers/pm2go/daemon/state.go",
    "line": 137,
    "doc": "writeFileAtomic replaces path with data: a temp file in the same directory, fsync, rename."
+  },
+  {
+   "id": "func:daemon.writeJSONAtomic",
+   "kind": "func",
+   "name": "writeJSONAtomic",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 203,
+   "doc": "writeJSONAtomic writes v to path through a temp file in the same directory."
   },
   {
    "id": "func:hub.BuildProfileView",
@@ -2314,7 +2730,7 @@
    "name": "NewEngine",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 150,
+   "line": 160,
    "exported": true
   },
   {
@@ -2351,7 +2767,7 @@
    "name": "NewRegistry",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 134,
+   "line": 141,
    "exported": true
   },
   {
@@ -2427,7 +2843,7 @@
    "name": "applyMigration",
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
-   "line": 200
+   "line": 201
   },
   {
    "id": "func:hub.asciiLower",
@@ -2436,6 +2852,14 @@
    "package": "hub",
    "file": "servers/pm2go/hub/logstore.go",
    "line": 457
+  },
+  {
+   "id": "func:hub.atoiSafe",
+   "kind": "func",
+   "name": "atoiSafe",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 287
   },
   {
    "id": "func:hub.b2i",
@@ -2510,7 +2934,7 @@
    "name": "compileRule",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 190
+   "line": 200
   },
   {
    "id": "func:hub.containsStr",
@@ -2555,6 +2979,15 @@
    "line": 301
   },
   {
+   "id": "func:hub.defaultFetch",
+   "kind": "func",
+   "name": "defaultFetch",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 63,
+   "doc": "defaultFetch reads the release source with signature verification."
+  },
+  {
    "id": "func:hub.defaultInterval",
    "kind": "func",
    "name": "defaultInterval",
@@ -2570,6 +3003,15 @@
    "file": "servers/pm2go/hub/profile_tree.go",
    "line": 53,
    "doc": "defaultSample picks the sample type of a kind, falling back to the last one (pprof's own default)."
+  },
+  {
+   "id": "func:hub.eligible",
+   "kind": "func",
+   "name": "eligible",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 117,
+   "doc": "eligible says whether a host can take part in a rollout to version/channel, and why not."
   },
   {
    "id": "func:hub.emailBody",
@@ -2654,6 +3096,15 @@
    "doc": "headline is the first line of a message in plain text."
   },
   {
+   "id": "func:hub.hostPlatform",
+   "kind": "func",
+   "name": "hostPlatform",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 81,
+   "doc": "hostPlatform returns the channel, os and arch a host's releases come from."
+  },
+  {
    "id": "func:hub.hsts",
    "kind": "func",
    "name": "hsts",
@@ -2668,7 +3119,7 @@
    "name": "httpErr",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 111
+   "line": 112
   },
   {
    "id": "func:hub.httpFailure",
@@ -2684,7 +3135,7 @@
    "name": "humanBytes",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 627
+   "line": 639
   },
   {
    "id": "func:hub.init",
@@ -2728,6 +3179,14 @@
    "line": 77
   },
   {
+   "id": "func:hub.latestKey",
+   "kind": "func",
+   "name": "latestKey",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 51
+  },
+  {
    "id": "func:hub.levelLabel",
    "kind": "func",
    "name": "levelLabel",
@@ -2759,7 +3218,7 @@
    "name": "matches",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 111
+   "line": 121
   },
   {
    "id": "func:hub.migrate",
@@ -2767,7 +3226,7 @@
    "name": "migrate",
    "package": "hub",
    "file": "servers/pm2go/hub/migrations.go",
-   "line": 136,
+   "line": 137,
    "doc": "migrate applies every migration that is not recorded yet, in version order, each in its own transaction together with its schema_migrations row."
   },
   {
@@ -2814,12 +3273,28 @@
    "line": 96
   },
   {
+   "id": "func:hub.newRollouts",
+   "kind": "func",
+   "name": "newRollouts",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 97
+  },
+  {
    "id": "func:hub.newTLSSetup",
    "kind": "func",
    "name": "newTLSSetup",
    "package": "hub",
    "file": "servers/pm2go/hub/tls.go",
    "line": 156
+  },
+  {
+   "id": "func:hub.nullInt",
+   "kind": "func",
+   "name": "nullInt",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 212
   },
   {
    "id": "func:hub.oneLine",
@@ -2901,7 +3376,7 @@
    "name": "readJSON",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 113
+   "line": 114
   },
   {
    "id": "func:hub.redactAll",
@@ -2935,7 +3410,7 @@
    "name": "ringKey",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 162
+   "line": 169
   },
   {
    "id": "func:hub.ruleDetail",
@@ -2951,7 +3426,7 @@
    "name": "ruleID",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 502
+   "line": 516
   },
   {
    "id": "func:hub.safeFileName",
@@ -2968,6 +3443,15 @@
    "package": "hub",
    "file": "servers/pm2go/hub/notify.go",
    "line": 510
+  },
+  {
+   "id": "func:hub.sanitizeUpdateStatus",
+   "kind": "func",
+   "name": "sanitizeUpdateStatus",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 200,
+   "doc": "sanitizeUpdateStatus bounds everything an agent says about its updates."
   },
   {
    "id": "func:hub.scanProfile",
@@ -2994,12 +3478,21 @@
    "line": 70
   },
   {
+   "id": "func:hub.scrubUpdateText",
+   "kind": "func",
+   "name": "scrubUpdateText",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 193,
+   "doc": "scrubUpdateText makes text that came from an agent or a network error safe to store, show and audit: URLs are replaced, whitespace collapsed, length capped."
+  },
+  {
    "id": "func:hub.secureHeaders",
    "kind": "func",
    "name": "secureHeaders",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 96
+   "line": 97
   },
   {
    "id": "func:hub.sha256Hex",
@@ -3145,7 +3638,7 @@
    "name": "writeBacklog",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 390,
+   "line": 404,
    "doc": "writeBacklog sends the history lines, arming a fresh write deadline before each write so a client that stops reading cannot block the handler."
   },
   {
@@ -3154,7 +3647,7 @@
    "name": "writeJSON",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 106
+   "line": 107
   },
   {
    "id": "func:sdk.Close",
@@ -3585,7 +4078,7 @@
    "name": "Dropped",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 414,
+   "line": 417,
    "exported": true,
    "doc": "Dropped returns how many kept traces were dropped (queue full or the 50 per second cap); route statistics are not affected."
   },
@@ -3595,7 +4088,7 @@
    "name": "Flush",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 406,
+   "line": 409,
    "exported": true,
    "doc": "Flush sends the kept traces and route statistics now."
   },
@@ -3635,7 +4128,7 @@
    "name": "Shutdown",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 410,
+   "line": 413,
    "exported": true,
    "doc": "Shutdown flushes and stops the background goroutine."
   },
@@ -3788,7 +4281,7 @@
    "name": "clip",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 280
+   "line": 283
   },
   {
    "id": "func:sdk/trace.clipAttrs",
@@ -3796,7 +4289,7 @@
    "name": "clipAttrs",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 287
+   "line": 290
   },
   {
    "id": "func:sdk/trace.endDB",
@@ -3836,7 +4329,7 @@
    "name": "itoa",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 615
+   "line": 618
   },
   {
    "id": "func:sdk/trace.newCollector",
@@ -3844,7 +4337,7 @@
    "name": "newCollector",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 342
+   "line": 345
   },
   {
    "id": "func:sdk/trace.newTraceID",
@@ -3852,7 +4345,7 @@
    "name": "newTraceID",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 535
+   "line": 538
   },
   {
    "id": "func:sdk/trace.normalizePath",
@@ -3936,7 +4429,7 @@
    "name": "Reload",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 104,
+   "line": 109,
    "exported": true,
    "doc": "Reload re-reads link.json and (re)connects, or disconnects if it is gone.",
    "extra": {
@@ -3949,7 +4442,7 @@
    "name": "Stop",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 122,
+   "line": 127,
    "exported": true,
    "extra": {
     "receiver": "Agent"
@@ -3961,8 +4454,20 @@
    "name": "exec",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 331,
+   "line": 348,
    "doc": "exec runs one hub command against the local manager.",
+   "extra": {
+    "receiver": "Agent"
+   }
+  },
+  {
+   "id": "method:agent.Agent.execUpdate",
+   "kind": "method",
+   "name": "execUpdate",
+   "package": "agent",
+   "file": "servers/pm2go/agent/update.go",
+   "line": 22,
+   "doc": "execUpdate runs an update command of the hub.",
    "extra": {
     "receiver": "Agent"
    }
@@ -3973,7 +4478,7 @@
    "name": "onEvent",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 59,
+   "line": 64,
    "doc": "onEvent forwards a process event.",
    "extra": {
     "receiver": "Agent"
@@ -3985,7 +4490,7 @@
    "name": "onLog",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 73,
+   "line": 78,
    "extra": {
     "receiver": "Agent"
    }
@@ -4008,7 +4513,7 @@
    "name": "run",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 148,
+   "line": 153,
    "extra": {
     "receiver": "Agent"
    }
@@ -4019,7 +4524,7 @@
    "name": "send",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 86,
+   "line": 91,
    "extra": {
     "receiver": "Agent"
    }
@@ -4030,7 +4535,18 @@
    "name": "sendSnapshot",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 324,
+   "line": 341,
+   "extra": {
+    "receiver": "Agent"
+   }
+  },
+  {
+   "id": "method:agent.Agent.sendUpdateStatus",
+   "kind": "method",
+   "name": "sendUpdateStatus",
+   "package": "agent",
+   "file": "servers/pm2go/agent/update.go",
+   "line": 12,
    "extra": {
     "receiver": "Agent"
    }
@@ -4041,7 +4557,7 @@
    "name": "session",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 185,
+   "line": 190,
    "extra": {
     "receiver": "Agent"
    }
@@ -4272,7 +4788,7 @@
    "name": "Set",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 57,
+   "line": 59,
    "exported": true,
    "extra": {
     "receiver": "multi"
@@ -4284,7 +4800,7 @@
    "name": "String",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 56,
+   "line": 58,
    "exported": true,
    "extra": {
     "receiver": "multi"
@@ -4490,6 +5006,32 @@
    }
   },
   {
+   "id": "method:common.UpdatePolicy.Interval",
+   "kind": "method",
+   "name": "Interval",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 129,
+   "exported": true,
+   "doc": "Interval is the minimum time between two checks.",
+   "extra": {
+    "receiver": "UpdatePolicy"
+   }
+  },
+  {
+   "id": "method:common.UpdatePolicy.Validate",
+   "kind": "method",
+   "name": "Validate",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 101,
+   "exported": true,
+   "doc": "Validate checks a policy and returns it with defaults filled in.",
+   "extra": {
+    "receiver": "UpdatePolicy"
+   }
+  },
+  {
    "id": "method:daemon.Manager.Adopt",
    "kind": "method",
    "name": "Adopt",
@@ -4547,7 +5089,7 @@
    "name": "Delete",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 369,
+   "line": 370,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -4559,7 +5101,7 @@
    "name": "Describe",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 404,
+   "line": 405,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -4597,7 +5139,7 @@
    "name": "Flush",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 467,
+   "line": 468,
    "exported": true,
    "doc": "Flush truncates the log files of the targets.",
    "extra": {
@@ -4610,7 +5152,7 @@
    "name": "List",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 397,
+   "line": 398,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -4622,7 +5164,7 @@
    "name": "Reload",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 254,
+   "line": 255,
    "exported": true,
    "doc": "Reload restarts processes one at a time per app name so multi-instance apps keep serving.",
    "extra": {
@@ -4635,7 +5177,7 @@
    "name": "Restart",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 234,
+   "line": 235,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -4647,7 +5189,7 @@
    "name": "Resurrect",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 519,
+   "line": 520,
    "exported": true,
    "doc": "Resurrect starts every app from the dump file that is not already known.",
    "extra": {
@@ -4660,7 +5202,7 @@
    "name": "RunMonitor",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 421,
+   "line": 422,
    "exported": true,
    "doc": "RunMonitor samples host and process usage until ctx ends, and enforces max_memory_restart.",
    "extra": {
@@ -4673,7 +5215,7 @@
    "name": "Save",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 491,
+   "line": 492,
    "exported": true,
    "doc": "Save writes every configured app to the dump file (one entry per name).",
    "extra": {
@@ -4686,7 +5228,7 @@
    "name": "Scale",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 330,
+   "line": 331,
    "exported": true,
    "doc": "Scale changes the instance count of an app without restarting existing ones.",
    "extra": {
@@ -4725,7 +5267,7 @@
    "name": "SetHooks",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 49,
+   "line": 50,
    "exported": true,
    "doc": "SetHooks registers receivers for process events and log lines.",
    "extra": {
@@ -4751,7 +5293,7 @@
    "name": "Start",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 137,
+   "line": 138,
    "exported": true,
    "doc": "Start adds an app, or updates the config of an existing one and restarts it.",
    "extra": {
@@ -4764,7 +5306,7 @@
    "name": "Stop",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 225,
+   "line": 226,
    "exported": true,
    "extra": {
     "receiver": "Manager"
@@ -4776,7 +5318,7 @@
    "name": "StopAll",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 546,
+   "line": 547,
    "exported": true,
    "doc": "StopAll stops every process; used on daemon shutdown.",
    "extra": {
@@ -4789,9 +5331,22 @@
    "name": "System",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 413,
+   "line": 414,
    "exported": true,
    "doc": "System returns the latest host sample.",
+   "extra": {
+    "receiver": "Manager"
+   }
+  },
+  {
+   "id": "method:daemon.Manager.Update",
+   "kind": "method",
+   "name": "Update",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_rpc.go",
+   "line": 14,
+   "exported": true,
+   "doc": "Update returns the update engine of this daemon, nil when the manager was not created by Run (unit tests).",
    "extra": {
     "receiver": "Manager"
    }
@@ -4802,7 +5357,7 @@
    "name": "addProc",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 127,
+   "line": 128,
    "extra": {
     "receiver": "Manager"
    }
@@ -4835,7 +5390,7 @@
    "name": "byName",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 68,
+   "line": 69,
    "doc": "byName returns all instances with the name, ordered by instance.",
    "extra": {
     "receiver": "Manager"
@@ -4847,7 +5402,7 @@
    "name": "eventHook",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 55,
+   "line": 56,
    "extra": {
     "receiver": "Manager"
    }
@@ -4858,7 +5413,7 @@
    "name": "infos",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 388,
+   "line": 389,
    "extra": {
     "receiver": "Manager"
    }
@@ -4869,7 +5424,7 @@
    "name": "logHook",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 61,
+   "line": 62,
    "extra": {
     "receiver": "Manager"
    }
@@ -4916,7 +5471,7 @@
    "name": "remove",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 205,
+   "line": 206,
    "extra": {
     "receiver": "Manager"
    }
@@ -4927,7 +5482,7 @@
    "name": "resolve",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 80,
+   "line": 81,
    "doc": "resolve returns the processes matching a target: \"all\", numeric id, name or namespace.",
    "extra": {
     "receiver": "Manager"
@@ -4939,7 +5494,7 @@
    "name": "sample",
    "package": "daemon",
    "file": "servers/pm2go/daemon/manager.go",
-   "line": 435,
+   "line": 436,
    "extra": {
     "receiver": "Manager"
    }
@@ -5333,6 +5888,382 @@
    "exported": true,
    "extra": {
     "receiver": "Sampler"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.Apply",
+   "kind": "method",
+   "name": "Apply",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 532,
+   "exported": true,
+   "doc": "Apply installs the newest release and returns when the new binary is in place and the restart was requested.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.ApplyAsync",
+   "kind": "method",
+   "name": "ApplyAsync",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 512,
+   "exported": true,
+   "doc": "ApplyAsync validates the request now and runs the install in the background; the result shows in the status.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.AutoTick",
+   "kind": "method",
+   "name": "AutoTick",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 779,
+   "exported": true,
+   "doc": "AutoTick is one pass of the automatic update loop: check at most every min_interval, apply in auto mode inside the window.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.Check",
+   "kind": "method",
+   "name": "Check",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 471,
+   "exported": true,
+   "doc": "Check asks the release source for the newest version on the channel.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.EvaluateGate",
+   "kind": "method",
+   "name": "EvaluateGate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 738,
+   "exported": true,
+   "doc": "EvaluateGate commits a pending update when the gate conditions hold.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.ExecInstalled",
+   "kind": "method",
+   "name": "ExecInstalled",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 163,
+   "exported": true,
+   "doc": "ExecInstalled starts the binary at the install path in place of this process (or returns when a supervisor will do it).",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.MarkLoaded",
+   "kind": "method",
+   "name": "MarkLoaded",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 731,
+   "exported": true,
+   "doc": "MarkLoaded tells the gate that state is loaded, children are adopted and the RPC socket serves.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.NoteHubConnected",
+   "kind": "method",
+   "name": "NoteHubConnected",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 734,
+   "exported": true,
+   "doc": "NoteHubConnected tells the gate that the agent reached the hub.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.OnChange",
+   "kind": "method",
+   "name": "OnChange",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 170,
+   "exported": true,
+   "doc": "OnChange registers the function that receives every status change.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.Recover",
+   "kind": "method",
+   "name": "Recover",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 688,
+   "exported": true,
+   "doc": "Recover runs at the start of the daemon, before anything is opened.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.Rollback",
+   "kind": "method",
+   "name": "Rollback",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 643,
+   "exported": true,
+   "doc": "Rollback restores the previous binary and restarts.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.RunAuto",
+   "kind": "method",
+   "name": "RunAuto",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 806,
+   "exported": true,
+   "doc": "RunAuto calls AutoTick every minute until ctx ends.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.RunGate",
+   "kind": "method",
+   "name": "RunGate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 764,
+   "exported": true,
+   "doc": "RunGate polls the gate until the update is committed or ctx ends.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.SetPolicy",
+   "kind": "method",
+   "name": "SetPolicy",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 392,
+   "exported": true,
+   "doc": "SetPolicy validates and stores the policy fields.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.Status",
+   "kind": "method",
+   "name": "Status",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 292,
+   "exported": true,
+   "doc": "Status builds the status of this host.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.channel",
+   "kind": "method",
+   "name": "channel",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 319,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.checkLocked",
+   "kind": "method",
+   "name": "checkLocked",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 477,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.fail",
+   "kind": "method",
+   "name": "fail",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 546,
+   "doc": "fail records a failed apply.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.loadState",
+   "kind": "method",
+   "name": "loadState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 257,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.mutateState",
+   "kind": "method",
+   "name": "mutateState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 273,
+   "doc": "mutateState reads, changes and writes the state file under one lock.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.notify",
+   "kind": "method",
+   "name": "notify",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 176,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.precheck",
+   "kind": "method",
+   "name": "precheck",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 431,
+   "doc": "precheck holds the cheap conditions every apply needs.",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.published",
+   "kind": "method",
+   "name": "published",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 167,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.recordRollback",
+   "kind": "method",
+   "name": "recordRollback",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 716,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.restorePrev",
+   "kind": "method",
+   "name": "restorePrev",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 672,
+   "doc": "restorePrev moves pm2go.prev over the binary (atomic rename).",
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.run",
+   "kind": "method",
+   "name": "run",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 557,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.running",
+   "kind": "method",
+   "name": "running",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 165,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.saveState",
+   "kind": "method",
+   "name": "saveState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 263,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.setPhase",
+   "kind": "method",
+   "name": "setPhase",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 185,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.source",
+   "kind": "method",
+   "name": "source",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 415,
+   "extra": {
+    "receiver": "Updater"
+   }
+  },
+  {
+   "id": "method:daemon.Updater.writable",
+   "kind": "method",
+   "name": "writable",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 341,
+   "doc": "writable reports whether the directory of the binary accepts new files.",
+   "extra": {
+    "receiver": "Updater"
    }
   },
   {
@@ -5973,7 +6904,19 @@
    "name": "handle",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 147,
+   "line": 204,
+   "extra": {
+    "receiver": "server"
+   }
+  },
+  {
+   "id": "method:daemon.server.handleUpdate",
+   "kind": "method",
+   "name": "handleUpdate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update_rpc.go",
+   "line": 18,
+   "doc": "handleUpdate answers the update RPC methods of the CLI.",
    "extra": {
     "receiver": "server"
    }
@@ -5984,7 +6927,7 @@
    "name": "serve",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 115,
+   "line": 172,
    "extra": {
     "receiver": "server"
    }
@@ -6018,7 +6961,7 @@
    "name": "addRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 511,
+   "line": 525,
    "extra": {
     "receiver": "API"
    }
@@ -6029,7 +6972,7 @@
    "name": "agentWS",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 127,
+   "line": 128,
    "extra": {
     "receiver": "API"
    }
@@ -6122,7 +7065,7 @@
    "name": "command",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 331,
+   "line": 343,
    "extra": {
     "receiver": "API"
    }
@@ -6225,7 +7168,7 @@
    "name": "deleteRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 543,
+   "line": 557,
    "extra": {
     "receiver": "API"
    }
@@ -6304,7 +7247,7 @@
    "name": "events",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 446,
+   "line": 460,
    "extra": {
     "receiver": "API"
    }
@@ -6327,7 +7270,19 @@
    "name": "history",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 556,
+   "line": 570,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.hostVersion",
+   "kind": "method",
+   "name": "hostVersion",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 94,
+   "doc": "hostVersion is the version the host runs now, for audit rows.",
    "extra": {
     "receiver": "API"
    }
@@ -6338,7 +7293,7 @@
    "name": "info",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 572,
+   "line": 586,
    "doc": "info hides the agent key from everyone below admin: it lets a holder push data and receive commands.",
    "extra": {
     "receiver": "API"
@@ -6350,7 +7305,7 @@
    "name": "issueStatus",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 483,
+   "line": 497,
    "extra": {
     "receiver": "API"
    }
@@ -6361,7 +7316,7 @@
    "name": "issues",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 479,
+   "line": 493,
    "extra": {
     "receiver": "API"
    }
@@ -6516,7 +7471,7 @@
    "name": "logs",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 317,
+   "line": 329,
    "extra": {
     "receiver": "API"
    }
@@ -6527,7 +7482,7 @@
    "name": "logsWS",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 400,
+   "line": 414,
    "extra": {
     "receiver": "API"
    }
@@ -6549,7 +7504,7 @@
    "name": "metrics",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 258,
+   "line": 270,
    "extra": {
     "receiver": "API"
    }
@@ -6634,6 +7589,50 @@
    }
   },
   {
+   "id": "method:hub.API.rolloutAbort",
+   "kind": "method",
+   "name": "rolloutAbort",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 80,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.rolloutGet",
+   "kind": "method",
+   "name": "rolloutGet",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 52,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.rolloutList",
+   "kind": "method",
+   "name": "rolloutList",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 48,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.rolloutStart",
+   "kind": "method",
+   "name": "rolloutStart",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 62,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
    "id": "method:hub.API.routeStats",
    "kind": "method",
    "name": "routeStats",
@@ -6662,7 +7661,7 @@
    "name": "server",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 247,
+   "line": 259,
    "extra": {
     "receiver": "API"
    }
@@ -6673,7 +7672,7 @@
    "name": "servers",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 217,
+   "line": 227,
    "extra": {
     "receiver": "API"
    }
@@ -6724,6 +7723,17 @@
    }
   },
   {
+   "id": "method:hub.API.updateApply",
+   "kind": "method",
+   "name": "updateApply",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 134,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
    "id": "method:hub.API.updateChannel",
    "kind": "method",
    "name": "updateChannel",
@@ -6735,12 +7745,57 @@
    }
   },
   {
+   "id": "method:hub.API.updateCheck",
+   "kind": "method",
+   "name": "updateCheck",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 111,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updatePolicy",
+   "kind": "method",
+   "name": "updatePolicy",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 194,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updateRollback",
+   "kind": "method",
+   "name": "updateRollback",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 178,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updateRoutes",
+   "kind": "method",
+   "name": "updateRoutes",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 16,
+   "doc": "updateRoutes registers the update routes (called from API.Handler).",
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
    "id": "method:hub.API.updateRule",
    "kind": "method",
    "name": "updateRule",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 525,
+   "line": 539,
    "extra": {
     "receiver": "API"
    }
@@ -6752,6 +7807,28 @@
    "package": "hub",
    "file": "servers/pm2go/hub/api_accounts.go",
    "line": 139,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updatesOverview",
+   "kind": "method",
+   "name": "updatesOverview",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 29,
+   "extra": {
+    "receiver": "API"
+   }
+  },
+  {
+   "id": "method:hub.API.updatesRefresh",
+   "kind": "method",
+   "name": "updatesRefresh",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 41,
    "extra": {
     "receiver": "API"
    }
@@ -6774,7 +7851,7 @@
    "name": "writeTimeout",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 375,
+   "line": 389,
    "doc": "writeTimeout bounds every write to a browser socket so a stalled client cannot pin a goroutine.",
    "extra": {
     "receiver": "API"
@@ -7030,7 +8107,7 @@
    "name": "Active",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 302,
+   "line": 312,
    "exported": true,
    "doc": "Active returns pending and firing alerts, most severe first.",
    "extra": {
@@ -7043,7 +8120,7 @@
    "name": "AddRule",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 233,
+   "line": 243,
    "exported": true,
    "extra": {
     "receiver": "Engine"
@@ -7055,7 +8132,7 @@
    "name": "DeleteRule",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 275,
+   "line": 285,
    "exported": true,
    "extra": {
     "receiver": "Engine"
@@ -7067,7 +8144,7 @@
    "name": "Evaluate",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 340,
+   "line": 350,
    "exported": true,
    "doc": "Evaluate runs one pass over all enabled rules.",
    "extra": {
@@ -7080,7 +8157,7 @@
    "name": "History",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 638,
+   "line": 650,
    "exported": true,
    "doc": "History returns recent alert transitions, newest first.",
    "extra": {
@@ -7093,7 +8170,7 @@
    "name": "Rules",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 223,
+   "line": 233,
    "exported": true,
    "extra": {
     "receiver": "Engine"
@@ -7105,7 +8182,7 @@
    "name": "Run",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 326,
+   "line": 336,
    "exported": true,
    "doc": "Run evaluates on a ticker until stop closes.",
    "extra": {
@@ -7118,7 +8195,7 @@
    "name": "UpdateRule",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 250,
+   "line": 260,
    "exported": true,
    "extra": {
     "receiver": "Engine"
@@ -7130,7 +8207,7 @@
    "name": "apply",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 488,
+   "line": 500,
    "doc": "apply advances the state machine for one (rule, target).",
    "extra": {
     "receiver": "Engine"
@@ -7142,7 +8219,7 @@
    "name": "dropStates",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 293,
+   "line": 303,
    "doc": "dropStates forgets live state of a rule.",
    "extra": {
     "receiver": "Engine"
@@ -7154,7 +8231,7 @@
    "name": "loadRules",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 163,
+   "line": 173,
    "extra": {
     "receiver": "Engine"
    }
@@ -7165,7 +8242,7 @@
    "name": "markSuppression",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 538,
+   "line": 550,
    "doc": "markSuppression flags lower-level firing alerts covered by a higher one for the same target and type, then sends due notifications and reminders.",
    "extra": {
     "receiver": "Engine"
@@ -7177,7 +8254,7 @@
    "name": "observe",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 375,
+   "line": 385,
    "extra": {
     "receiver": "Engine"
    }
@@ -7212,7 +8289,7 @@
    "name": "observeProcs",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 427,
+   "line": 439,
    "extra": {
     "receiver": "Engine"
    }
@@ -7230,12 +8307,24 @@
    }
   },
   {
+   "id": "method:hub.Engine.observeUpdates",
+   "kind": "method",
+   "name": "observeUpdates",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 290,
+   "doc": "observeUpdates feeds the agent_outdated and update_failed rules.",
+   "extra": {
+    "receiver": "Engine"
+   }
+  },
+  {
    "id": "method:hub.Engine.record",
    "kind": "method",
    "name": "record",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 616,
+   "line": 628,
    "doc": "record writes one alert_history row and returns its id (0 on failure).",
    "extra": {
     "receiver": "Engine"
@@ -7247,7 +8336,7 @@
    "name": "seedDefaults",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 198,
+   "line": 208,
    "extra": {
     "receiver": "Engine"
    }
@@ -7786,7 +8875,7 @@
    "name": "Attach",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 178,
+   "line": 185,
    "exported": true,
    "doc": "Attach registers a connected agent after its hello.",
    "extra": {
@@ -7812,7 +8901,7 @@
    "name": "Call",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 434,
+   "line": 441,
    "exported": true,
    "doc": "Call sends a command and returns the agent's result as it came (OK false carries the command's error text).",
    "extra": {
@@ -7825,7 +8914,7 @@
    "name": "Command",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 420,
+   "line": 427,
    "exported": true,
    "doc": "Command sends a command to a connected agent and waits for its result.",
    "extra": {
@@ -7838,7 +8927,7 @@
    "name": "CrashCount",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 297,
+   "line": 304,
    "exported": true,
    "doc": "CrashCount counts unplanned exits of an app within the window.",
    "extra": {
@@ -7851,8 +8940,21 @@
    "name": "Detach",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 201,
+   "line": 208,
    "exported": true,
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.LatestAll",
+   "kind": "method",
+   "name": "LatestAll",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 160,
+   "exported": true,
+   "doc": "LatestAll lists the cache for the dashboard.",
    "extra": {
     "receiver": "Registry"
    }
@@ -7863,7 +8965,7 @@
    "name": "LogsSince",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 384,
+   "line": 391,
    "exported": true,
    "doc": "LogsSince returns lines newer than the time, used by log alert rules.",
    "extra": {
@@ -7889,7 +8991,7 @@
    "name": "OnEvent",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 263,
+   "line": 270,
    "exported": true,
    "extra": {
     "receiver": "Registry"
@@ -7901,7 +9003,7 @@
    "name": "OnLogs",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 310,
+   "line": 317,
    "exported": true,
    "extra": {
     "receiver": "Registry"
@@ -7913,8 +9015,21 @@
    "name": "OnSnapshot",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 219,
+   "line": 226,
    "exported": true,
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.OnUpdateStatus",
+   "kind": "method",
+   "name": "OnUpdateStatus",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 216,
+   "exported": true,
+   "doc": "OnUpdateStatus stores the update status an agent sent.",
    "extra": {
     "receiver": "Registry"
    }
@@ -7925,9 +9040,48 @@
    "name": "RecentLogs",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 373,
+   "line": 380,
    "exported": true,
    "doc": "RecentLogs returns up to n lines of one app, oldest first.",
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.RefreshLatest",
+   "kind": "method",
+   "name": "RefreshLatest",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 97,
+   "exported": true,
+   "doc": "RefreshLatest asks the release source about every channel and platform the known hosts use.",
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.Rollouts",
+   "kind": "method",
+   "name": "Rollouts",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 108,
+   "exported": true,
+   "doc": "Rollouts returns the registry's rollout manager.",
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.RunLatestRefresh",
+   "kind": "method",
+   "name": "RunLatestRefresh",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 171,
+   "exported": true,
+   "doc": "RunLatestRefresh refreshes the cache now and every latestRefreshEvery.",
    "extra": {
     "receiver": "Registry"
    }
@@ -7938,7 +9092,7 @@
    "name": "State",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 410,
+   "line": 417,
    "exported": true,
    "extra": {
     "receiver": "Registry"
@@ -7950,7 +9104,7 @@
    "name": "States",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 395,
+   "line": 402,
    "exported": true,
    "doc": "States returns a copy of every known server, marking stale ones offline.",
    "extra": {
@@ -7963,7 +9117,7 @@
    "name": "Subscribe",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 358,
+   "line": 365,
    "exported": true,
    "extra": {
     "receiver": "Registry"
@@ -7975,8 +9129,33 @@
    "name": "Unsubscribe",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 366,
+   "line": 373,
    "exported": true,
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.Updates",
+   "kind": "method",
+   "name": "Updates",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 277,
+   "exported": true,
+   "doc": "Updates is the fleet table.",
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.latestFor",
+   "kind": "method",
+   "name": "latestFor",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 145,
+   "doc": "Latest returns what the hub knows about the newest release for a host.",
    "extra": {
     "receiver": "Registry"
    }
@@ -7987,7 +9166,7 @@
    "name": "loadKnown",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 144,
+   "line": 151,
    "extra": {
     "receiver": "Registry"
    }
@@ -8033,7 +9212,7 @@
    "name": "persistMetrics",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 240,
+   "line": 247,
    "extra": {
     "receiver": "Registry"
    }
@@ -8056,9 +9235,201 @@
    "name": "ringFor",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 164,
+   "line": 171,
    "extra": {
     "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Registry.updateViewOf",
+   "kind": "method",
+   "name": "updateViewOf",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 257,
+   "extra": {
+    "receiver": "Registry"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Abort",
+   "kind": "method",
+   "name": "Abort",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 337,
+   "exported": true,
+   "doc": "Abort stops the running rollout.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Active",
+   "kind": "method",
+   "name": "Active",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 167,
+   "exported": true,
+   "doc": "Active returns the running rollout, nil when none.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Get",
+   "kind": "method",
+   "name": "Get",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 176,
+   "exported": true,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.List",
+   "kind": "method",
+   "name": "List",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 179,
+   "exported": true,
+   "doc": "List returns the newest rollouts without their host rows.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Run",
+   "kind": "method",
+   "name": "Run",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 354,
+   "exported": true,
+   "doc": "Run advances the running rollout every few seconds until stop closes.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Start",
+   "kind": "method",
+   "name": "Start",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 238,
+   "exported": true,
+   "doc": "Start creates a rollout.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.Step",
+   "kind": "method",
+   "name": "Step",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 370,
+   "exported": true,
+   "doc": "Step does one pass over the running rollout.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.driveBatch",
+   "kind": "method",
+   "name": "driveBatch",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 456,
+   "doc": "driveBatch sends the command to waiting hosts of a batch and checks the sent ones.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.fail",
+   "kind": "method",
+   "name": "fail",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 511,
+   "doc": "fail marks the host failed and aborts the rollout.",
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.finish",
+   "kind": "method",
+   "name": "finish",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 223,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.load",
+   "kind": "method",
+   "name": "load",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 139,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.setHost",
+   "kind": "method",
+   "name": "setHost",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 204,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.setPhase",
+   "kind": "method",
+   "name": "setPhase",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 219,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.stepBatch",
+   "kind": "method",
+   "name": "stepBatch",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 423,
+   "extra": {
+    "receiver": "Rollouts"
+   }
+  },
+  {
+   "id": "method:hub.Rollouts.stepSoak",
+   "kind": "method",
+   "name": "stepSoak",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 397,
+   "doc": "stepSoak handles the soak phase: the canary must stay connected and healthy.",
+   "extra": {
+    "receiver": "Rollouts"
    }
   },
   {
@@ -8078,7 +9449,7 @@
    "name": "Validate",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 62,
+   "line": 64,
    "exported": true,
    "extra": {
     "receiver": "Rule"
@@ -8727,7 +10098,7 @@
    "name": "resolve",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 466,
+   "line": 473,
    "extra": {
     "receiver": "agentConn"
    }
@@ -9097,6 +10468,28 @@
    "exported": true,
    "extra": {
     "receiver": "telegramChannel"
+   }
+  },
+  {
+   "id": "method:hub.updateHub.clock",
+   "kind": "method",
+   "name": "clock",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 53,
+   "extra": {
+    "receiver": "updateHub"
+   }
+  },
+  {
+   "id": "method:hub.updateHub.record",
+   "kind": "method",
+   "name": "record",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 120,
+   "extra": {
+    "receiver": "updateHub"
    }
   },
   {
@@ -9518,7 +10911,7 @@
    "name": "SetAttr",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 253,
+   "line": 256,
    "exported": true,
    "doc": "SetAttr adds an attribute (ignored beyond 10 per span).",
    "extra": {
@@ -9531,7 +10924,7 @@
    "name": "SetError",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 241,
+   "line": 244,
    "exported": true,
    "doc": "SetError marks the span as failed with err's text.",
    "extra": {
@@ -9544,7 +10937,7 @@
    "name": "discard",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 273,
+   "line": 276,
    "extra": {
     "receiver": "Span"
    }
@@ -9579,7 +10972,7 @@
    "name": "acc",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 416,
+   "line": 419,
    "extra": {
     "receiver": "collector"
    }
@@ -9590,7 +10983,7 @@
    "name": "configure",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 349,
+   "line": 352,
    "extra": {
     "receiver": "collector"
    }
@@ -9601,7 +10994,7 @@
    "name": "enqueueTrace",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 492,
+   "line": 495,
    "extra": {
     "receiver": "collector"
    }
@@ -9612,7 +11005,7 @@
    "name": "ensure",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 358,
+   "line": 361,
    "doc": "ensure starts the background sender the first time tracing is used under pm2go.",
    "extra": {
     "receiver": "collector"
@@ -9624,7 +11017,7 @@
    "name": "finish",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 447,
+   "line": 450,
    "doc": "finish records a finished request: statistics always, the trace when it is sampled, failed or slow.",
    "extra": {
     "receiver": "collector"
@@ -9636,7 +11029,7 @@
    "name": "flush",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 400,
+   "line": 403,
    "extra": {
     "receiver": "collector"
    }
@@ -9647,7 +11040,7 @@
    "name": "flushStats",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 586,
+   "line": 589,
    "extra": {
     "receiver": "collector"
    }
@@ -9658,7 +11051,7 @@
    "name": "flushTraces",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 564,
+   "line": 567,
    "extra": {
     "receiver": "collector"
    }
@@ -9669,7 +11062,7 @@
    "name": "loop",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 372,
+   "line": 375,
    "extra": {
     "receiver": "collector"
    }
@@ -9691,7 +11084,7 @@
    "name": "shutdown",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 391,
+   "line": 394,
    "doc": "shutdown stops the sender after a last flush.",
    "extra": {
     "receiver": "collector"
@@ -10120,7 +11513,7 @@
    "name": "rec",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 266,
+   "line": 269,
    "doc": "rec returns the record of span id.",
    "extra": {
     "receiver": "traceState"
@@ -10144,7 +11537,7 @@
    "name": "sqlMode",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 634,
+   "line": 637,
    "doc": "sqlMode reads the SQL setting of the collector the request belongs to.",
    "extra": {
     "receiver": "traceState"
@@ -10156,7 +11549,7 @@
    "name": "wire",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 548,
+   "line": 551,
    "extra": {
     "receiver": "tracedRequest"
    }
@@ -10539,6 +11932,24 @@
    "package": "hub"
   },
   {
+   "id": "route:GET /api/updates",
+   "kind": "route",
+   "name": "GET /api/updates",
+   "package": "hub"
+  },
+  {
+   "id": "route:GET /api/updates/rollouts",
+   "kind": "route",
+   "name": "GET /api/updates/rollouts",
+   "package": "hub"
+  },
+  {
+   "id": "route:GET /api/updates/rollouts/{id}",
+   "kind": "route",
+   "name": "GET /api/updates/rollouts/{id}",
+   "package": "hub"
+  },
+  {
    "id": "route:GET /api/users",
    "kind": "route",
    "name": "GET /api/users",
@@ -10641,6 +12052,24 @@
    "package": "hub"
   },
   {
+   "id": "route:POST /api/servers/{name}/update/apply",
+   "kind": "route",
+   "name": "POST /api/servers/{name}/update/apply",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/servers/{name}/update/check",
+   "kind": "route",
+   "name": "POST /api/servers/{name}/update/check",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/servers/{name}/update/rollback",
+   "kind": "route",
+   "name": "POST /api/servers/{name}/update/rollback",
+   "package": "hub"
+  },
+  {
    "id": "route:POST /api/sessions/revoke-all",
    "kind": "route",
    "name": "POST /api/sessions/revoke-all",
@@ -10656,6 +12085,24 @@
    "id": "route:POST /api/tokens",
    "kind": "route",
    "name": "POST /api/tokens",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/updates/refresh",
+   "kind": "route",
+   "name": "POST /api/updates/refresh",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/updates/rollouts",
+   "kind": "route",
+   "name": "POST /api/updates/rollouts",
+   "package": "hub"
+  },
+  {
+   "id": "route:POST /api/updates/rollouts/{id}/abort",
+   "kind": "route",
+   "name": "POST /api/updates/rollouts/{id}/abort",
    "package": "hub"
   },
   {
@@ -10701,6 +12148,12 @@
    "package": "hub"
   },
   {
+   "id": "route:PUT /api/servers/{name}/update/policy",
+   "kind": "route",
+   "name": "PUT /api/servers/{name}/update/policy",
+   "package": "hub"
+  },
+  {
    "id": "route:PUT /api/users/{id}",
    "kind": "route",
    "name": "PUT /api/users/{id}",
@@ -10712,7 +12165,7 @@
    "name": "Agent",
    "package": "agent",
    "file": "servers/pm2go/agent/agent.go",
-   "line": 31,
+   "line": 33,
    "exported": true
   },
   {
@@ -10782,7 +12235,7 @@
    "name": "multi",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 54
+   "line": 56
   },
   {
    "id": "type:cli.startOpts",
@@ -10790,8 +12243,17 @@
    "name": "startOpts",
    "package": "cli",
    "file": "servers/pm2go/cli/commands.go",
-   "line": 155,
+   "line": 162,
    "doc": "startOpts holds the parsed values of the start flags."
+  },
+  {
+   "id": "type:cli.versionInfo",
+   "kind": "struct",
+   "name": "versionInfo",
+   "package": "cli",
+   "file": "servers/pm2go/cli/version.go",
+   "line": 15,
+   "doc": "versionInfo is what `pm2go version --json` prints."
   },
   {
    "id": "type:common.ActionArg",
@@ -10839,7 +12301,7 @@
    "name": "Command",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 59,
+   "line": 60,
    "exported": true
   },
   {
@@ -10848,7 +12310,7 @@
    "name": "CommandResult",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 75,
+   "line": 83,
    "exported": true
   },
   {
@@ -10914,7 +12376,7 @@
    "name": "LinkConfig",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 84,
+   "line": 92,
    "exported": true,
    "doc": "LinkConfig tells the daemon's agent where the hub is."
   },
@@ -10991,7 +12453,7 @@
    "name": "Snapshot",
    "package": "common",
    "file": "servers/pm2go/common/proto.go",
-   "line": 53,
+   "line": 54,
    "exported": true
   },
   {
@@ -11055,6 +12517,56 @@
    "doc": "TraceSpan is one step of a request."
   },
   {
+   "id": "type:common.UpdateConfig",
+   "kind": "struct",
+   "name": "UpdateConfig",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 55,
+   "exported": true,
+   "doc": "UpdateConfig is ~/.pm2go/update.json."
+  },
+  {
+   "id": "type:common.UpdateHistory",
+   "kind": "struct",
+   "name": "UpdateHistory",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 137,
+   "exported": true,
+   "doc": "UpdateHistory is one entry of the host's update log."
+  },
+  {
+   "id": "type:common.UpdateParams",
+   "kind": "struct",
+   "name": "UpdateParams",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 177,
+   "exported": true,
+   "doc": "UpdateParams is the payload of the update RPC methods."
+  },
+  {
+   "id": "type:common.UpdatePolicy",
+   "kind": "struct",
+   "name": "UpdatePolicy",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 46,
+   "exported": true,
+   "doc": "UpdatePolicy is the part of update.json that the hub may change."
+  },
+  {
+   "id": "type:common.UpdateStatus",
+   "kind": "struct",
+   "name": "UpdateStatus",
+   "package": "common",
+   "file": "servers/pm2go/common/update.go",
+   "line": 148,
+   "exported": true,
+   "doc": "UpdateStatus is what a host knows about its own updates."
+  },
+  {
    "id": "type:daemon.Manager",
    "kind": "struct",
    "name": "Manager",
@@ -11070,7 +12582,7 @@
    "name": "Options",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 20,
+   "line": 25,
    "exported": true,
    "doc": "Options tune daemon startup."
   },
@@ -11111,6 +12623,26 @@
    "file": "servers/pm2go/daemon/sampler_windows.go",
    "line": 22,
    "exported": true
+  },
+  {
+   "id": "type:daemon.Updater",
+   "kind": "struct",
+   "name": "Updater",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 86,
+   "exported": true,
+   "doc": "Updater owns the update state of one daemon."
+  },
+  {
+   "id": "type:daemon.UpdaterDeps",
+   "kind": "struct",
+   "name": "UpdaterDeps",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 63,
+   "exported": true,
+   "doc": "UpdaterDeps are the parts of the environment the updater uses; tests replace them."
   },
   {
    "id": "type:daemon.actionReply",
@@ -11206,6 +12738,15 @@
    "line": 106
   },
   {
+   "id": "type:daemon.pendingUpdate",
+   "kind": "struct",
+   "name": "pendingUpdate",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 40,
+   "doc": "pendingUpdate is update-pending.json: an installed update that has not passed the health gate yet."
+  },
+  {
    "id": "type:daemon.procRecord",
    "kind": "struct",
    "name": "procRecord",
@@ -11288,7 +12829,7 @@
    "name": "server",
    "package": "daemon",
    "file": "servers/pm2go/daemon/server.go",
-   "line": 109
+   "line": 166
   },
   {
    "id": "type:daemon.sharedListener",
@@ -11326,6 +12867,15 @@
    "line": 26
   },
   {
+   "id": "type:daemon.updateState",
+   "kind": "struct",
+   "name": "updateState",
+   "package": "daemon",
+   "file": "servers/pm2go/daemon/update.go",
+   "line": 50,
+   "doc": "updateState is update-state.json: what survives a restart besides the pending file."
+  },
+  {
    "id": "type:daemon.usage",
    "kind": "struct",
    "name": "usage",
@@ -11358,7 +12908,7 @@
    "name": "AlertState",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 114,
+   "line": 124,
    "exported": true,
    "doc": "AlertState is one tracked (rule, server, process) condition."
   },
@@ -11468,7 +13018,7 @@
    "name": "Engine",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 138,
+   "line": 148,
    "exported": true,
    "doc": "Engine evaluates rules against registry state on a timer."
   },
@@ -11507,7 +13057,7 @@
    "name": "LogMsg",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 110,
+   "line": 115,
    "exported": true
   },
   {
@@ -11586,7 +13136,7 @@
    "name": "LogSub",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 105,
+   "line": 110,
    "exported": true,
    "doc": "LogSub receives live log lines for one server/process."
   },
@@ -11665,7 +13215,44 @@
    "name": "Registry",
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
-   "line": 116,
+   "line": 121,
+   "exported": true
+  },
+  {
+   "id": "type:hub.Rollout",
+   "kind": "struct",
+   "name": "Rollout",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 60,
+   "exported": true
+  },
+  {
+   "id": "type:hub.RolloutHost",
+   "kind": "struct",
+   "name": "RolloutHost",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 49,
+   "exported": true
+  },
+  {
+   "id": "type:hub.RolloutRequest",
+   "kind": "struct",
+   "name": "RolloutRequest",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 79,
+   "exported": true,
+   "doc": "RolloutRequest is what an admin sends."
+  },
+  {
+   "id": "type:hub.Rollouts",
+   "kind": "struct",
+   "name": "Rollouts",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 88,
    "exported": true
   },
   {
@@ -11704,7 +13291,7 @@
    "name": "Rule",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 37,
+   "line": 39,
    "exported": true,
    "doc": "Rule is one alert definition."
   },
@@ -11842,7 +13429,7 @@
    "name": "agg",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 420
+   "line": 432
   },
   {
    "id": "type:hub.auth",
@@ -11851,6 +13438,14 @@
    "package": "hub",
    "file": "servers/pm2go/hub/auth.go",
    "line": 18
+  },
+  {
+   "id": "type:hub.batchResult",
+   "kind": "type",
+   "name": "batchResult",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 446
   },
   {
    "id": "type:hub.bucket",
@@ -11974,7 +13569,7 @@
    "name": "jsonConn",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 383,
+   "line": 397,
    "doc": "jsonConn is the part of a websocket connection writeBacklog needs."
   },
   {
@@ -11985,6 +13580,15 @@
    "file": "servers/pm2go/hub/notify.go",
    "line": 47,
    "doc": "lastResult is the newest recorded delivery of a destination."
+  },
+  {
+   "id": "type:hub.latestInfo",
+   "kind": "struct",
+   "name": "latestInfo",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 31,
+   "doc": "latestInfo is the newest release the hub saw for one channel and platform."
   },
   {
    "id": "type:hub.legacyTelegram",
@@ -12042,7 +13646,7 @@
    "name": "observation",
    "package": "hub",
    "file": "servers/pm2go/hub/alerts.go",
-   "line": 318
+   "line": 328
   },
   {
    "id": "type:hub.principal",
@@ -12060,6 +13664,24 @@
    "package": "hub",
    "file": "servers/pm2go/hub/registry.go",
    "line": 31
+  },
+  {
+   "id": "type:hub.rolloutFleet",
+   "kind": "interface",
+   "name": "rolloutFleet",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 44,
+   "doc": "rolloutFleet is what a rollout needs from the registry; tests supply fake agents."
+  },
+  {
+   "id": "type:hub.rolloutStore",
+   "kind": "struct",
+   "name": "rolloutStore",
+   "package": "hub",
+   "file": "servers/pm2go/hub/rollout.go",
+   "line": 102,
+   "doc": "rolloutStore lets the registry create its Rollouts on first use."
   },
   {
    "id": "type:hub.routeAgg",
@@ -12093,7 +13715,7 @@
    "name": "serverSummary",
    "package": "hub",
    "file": "servers/pm2go/hub/api.go",
-   "line": 205
+   "line": 211
   },
   {
    "id": "type:hub.slackChannel",
@@ -12143,6 +13765,32 @@
    "package": "hub",
    "file": "servers/pm2go/hub/tracing.go",
    "line": 122
+  },
+  {
+   "id": "type:hub.updateHub",
+   "kind": "struct",
+   "name": "updateHub",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 42,
+   "doc": "updateHub is the latest-version cache."
+  },
+  {
+   "id": "type:hub.updateReq",
+   "kind": "struct",
+   "name": "updateReq",
+   "package": "hub",
+   "file": "servers/pm2go/hub/api_updates.go",
+   "line": 104
+  },
+  {
+   "id": "type:hub.updateView",
+   "kind": "struct",
+   "name": "updateView",
+   "package": "hub",
+   "file": "servers/pm2go/hub/updates.go",
+   "line": 235,
+   "doc": "updateView is one row of the fleet table."
   },
   {
    "id": "type:hub.webhookChannel",
@@ -12377,7 +14025,7 @@
    "name": "collector",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 314
+   "line": 317
   },
   {
    "id": "type:sdk/trace.config",
@@ -12442,7 +14090,7 @@
    "name": "finishInfo",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 436
+   "line": 439
   },
   {
    "id": "type:sdk/trace.respWriter",
@@ -12485,7 +14133,7 @@
    "name": "statsMsg",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 579
+   "line": 582
   },
   {
    "id": "type:sdk/trace.statusError",
@@ -12518,7 +14166,7 @@
    "name": "tracedRequest",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 303
+   "line": 306
   },
   {
    "id": "type:sdk/trace.transport",
@@ -12542,7 +14190,7 @@
    "name": "wireSpan",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 511
+   "line": 514
   },
   {
    "id": "type:sdk/trace.wireTrace",
@@ -12550,7 +14198,7 @@
    "name": "wireTrace",
    "package": "sdk/trace",
    "file": "servers/pm2go/sdk/trace/trace.go",
-   "line": 522
+   "line": 525
   }
  ],
  "edges": [
@@ -12632,6 +14280,16 @@
   {
    "from": "file:servers/pm2go/agent/profile.go",
    "to": "method:agent.Agent.profile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/agent/update.go",
+   "to": "method:agent.Agent.execUpdate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/agent/update.go",
+   "to": "method:agent.Agent.sendUpdateStatus",
    "kind": "contains"
   },
   {
@@ -13055,6 +14713,56 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.cmdUpdate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.flagSet",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.orNone",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.printJSON",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.printUpdateStatus",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.updateCall",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/update.go",
+   "to": "func:cli.yesNo",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/version.go",
+   "to": "func:cli.cmdVersion",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/version.go",
+   "to": "func:cli.currentVersionInfo",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/cli/version.go",
+   "to": "type:cli.versionInfo",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/common/deploy.go",
    "to": "func:common.LoadDeploy",
    "kind": "contains"
@@ -13407,6 +15115,71 @@
   {
    "from": "file:servers/pm2go/common/types.go",
    "to": "type:common.ProcessInfo",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.InWindow",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.ParseWindow",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.UpdateConfigFile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.UpdateStateFile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "func:common.ValidChannel",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "method:common.UpdatePolicy.Interval",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "method:common.UpdatePolicy.Validate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "type:common.UpdateConfig",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "type:common.UpdateHistory",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "type:common.UpdateParams",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "type:common.UpdatePolicy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/common/update.go",
+   "to": "type:common.UpdateStatus",
    "kind": "contains"
   },
   {
@@ -14570,6 +16343,311 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.NewUpdater",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.SelfCheck",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.buildCommit",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.checkWritable",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.copyFile",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.executablePath",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.httpClientWithPool",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.readJSON",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.readPending",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.runSelfTest",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.scrub",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.scrubOSError",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "func:daemon.writeJSONAtomic",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.Apply",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.ApplyAsync",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.AutoTick",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.Check",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.EvaluateGate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.ExecInstalled",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.MarkLoaded",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.NoteHubConnected",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.OnChange",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.Recover",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.Rollback",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.RunAuto",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.RunGate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.SetPolicy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.Status",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.channel",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.checkLocked",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.fail",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.notify",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.precheck",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.published",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.recordRollback",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.restorePrev",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.run",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.running",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.saveState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.source",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "method:daemon.Updater.writable",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "type:daemon.Updater",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "type:daemon.UpdaterDeps",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "type:daemon.pendingUpdate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update.go",
+   "to": "type:daemon.updateState",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_other.go",
+   "to": "func:daemon.checkUnitKillMode",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_other.go",
+   "to": "func:daemon.execSelf",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_other.go",
+   "to": "func:daemon.freeBytes",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_other.go",
+   "to": "func:daemon.reapAdopted",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_other.go",
+   "to": "func:daemon.supervised",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_rpc.go",
+   "to": "method:daemon.Manager.Update",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_rpc.go",
+   "to": "method:daemon.server.handleUpdate",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_unix.go",
+   "to": "func:daemon.checkUnitKillMode",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_unix.go",
+   "to": "func:daemon.execSelf",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_unix.go",
+   "to": "func:daemon.freeBytes",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_unix.go",
+   "to": "func:daemon.reapAdopted",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/daemon/update_unix.go",
+   "to": "func:daemon.supervised",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/daemon/watch.go",
    "to": "func:daemon.changed",
    "kind": "contains"
@@ -15177,6 +17255,71 @@
   {
    "from": "file:servers/pm2go/hub/api_traces.go",
    "to": "method:hub.API.tracingRoutes",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.hostVersion",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.rolloutAbort",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.rolloutGet",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.rolloutList",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.rolloutStart",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updateApply",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updateCheck",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updatePolicy",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updateRollback",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updateRoutes",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updatesOverview",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "method:hub.API.updatesRefresh",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/api_updates.go",
+   "to": "type:hub.updateReq",
    "kind": "contains"
   },
   {
@@ -16350,6 +18493,136 @@
    "kind": "contains"
   },
   {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "func:hub.eligible",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "func:hub.newRollouts",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "func:hub.nullInt",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Abort",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Active",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Get",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.List",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Run",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Start",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.Step",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.driveBatch",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.fail",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.finish",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.load",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.setHost",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.setPhase",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.stepBatch",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "method:hub.Rollouts.stepSoak",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.Rollout",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.RolloutHost",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.RolloutRequest",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.Rollouts",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.batchResult",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.rolloutFleet",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/rollout.go",
+   "to": "type:hub.rolloutStore",
+   "kind": "contains"
+  },
+  {
    "from": "file:servers/pm2go/hub/server.go",
    "to": "func:hub.Run",
    "kind": "contains"
@@ -16782,6 +19055,101 @@
   {
    "from": "file:servers/pm2go/hub/tracing.go",
    "to": "type:hub.traceRow",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.atoiSafe",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.defaultFetch",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.hostPlatform",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.latestKey",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.sanitizeUpdateStatus",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Engine.observeUpdates",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.LatestAll",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.OnUpdateStatus",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.RefreshLatest",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.RunLatestRefresh",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.Updates",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.latestFor",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.Registry.updateViewOf",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.updateHub.clock",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "method:hub.updateHub.record",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "type:hub.latestInfo",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "type:hub.updateHub",
+   "kind": "contains"
+  },
+  {
+   "from": "file:servers/pm2go/hub/updates.go",
+   "to": "type:hub.updateView",
    "kind": "contains"
   },
   {
@@ -18030,6 +20398,17 @@
    "kind": "calls"
   },
   {
+   "from": "func:agent.New",
+   "to": "method:daemon.Manager.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "func:agent.New",
+   "to": "method:daemon.Updater.OnChange",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "func:agent.dialer",
    "to": "func:common.CAPool",
    "kind": "calls"
@@ -18133,6 +20512,16 @@
   },
   {
    "from": "func:cli.Main",
+   "to": "func:cli.cmdUpdate",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.Main",
+   "to": "func:cli.cmdVersion",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.Main",
    "to": "func:cli.printTable",
    "kind": "calls"
   },
@@ -18179,6 +20568,11 @@
   {
    "from": "func:cli.cmdDaemon",
    "to": "func:daemon.Run",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdDaemon",
+   "to": "func:daemon.SelfCheck",
    "kind": "calls"
   },
   {
@@ -18381,6 +20775,68 @@
    "kind": "calls"
   },
   {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:cli.flagSet",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:cli.orNone",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:cli.parseInterspersed",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:cli.printUpdateStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:cli.updateCall",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:common.UpdateConfigFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "method:cli.multi.String",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.cmdUpdate",
+   "to": "method:common.UpdatePolicy.Interval",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.cmdVersion",
+   "to": "func:cli.currentVersionInfo",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.cmdVersion",
+   "to": "func:cli.parseInterspersed",
+   "kind": "calls"
+  },
+  {
    "from": "func:cli.connect",
    "to": "func:common.DaemonLogFile",
    "kind": "calls"
@@ -18459,6 +20915,21 @@
   {
    "from": "func:cli.printTable",
    "to": "func:cli.humanDuration",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.printUpdateStatus",
+   "to": "func:cli.orNone",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.printUpdateStatus",
+   "to": "func:cli.printJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.printUpdateStatus",
+   "to": "func:cli.yesNo",
    "kind": "calls"
   },
   {
@@ -18664,6 +21135,45 @@
    "approx": true
   },
   {
+   "from": "func:cli.updateCall",
+   "to": "func:cli.connect",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "func:cli.roundTrip",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "func:daemon.NewUpdater",
+   "kind": "calls"
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "method:daemon.Updater.Apply",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "method:daemon.Updater.Check",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "method:daemon.Updater.SetPolicy",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:cli.updateCall",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "func:common.DaemonLogFile",
    "to": "func:common.Home",
    "kind": "calls"
@@ -18676,6 +21186,11 @@
   {
    "from": "func:common.EnsureDirs",
    "to": "func:common.LogsDir",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.InWindow",
+   "to": "func:common.ParseWindow",
    "kind": "calls"
   },
   {
@@ -18750,6 +21265,21 @@
    "kind": "calls"
   },
   {
+   "from": "func:common.UpdateConfigFile",
+   "to": "func:common.Home",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.UpdatePendingFile",
+   "to": "func:common.Home",
+   "kind": "calls"
+  },
+  {
+   "from": "func:common.UpdateStateFile",
+   "to": "func:common.Home",
+   "kind": "calls"
+  },
+  {
    "from": "func:common.ecosystemJSON",
    "to": "func:common.yamlToJSON",
    "kind": "calls"
@@ -18785,6 +21315,16 @@
    "kind": "calls"
   },
   {
+   "from": "func:daemon.LoadUpdateConfig",
+   "to": "func:common.UpdateConfigFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.LoadUpdateConfig",
+   "to": "func:daemon.readJSON",
+   "kind": "calls"
+  },
+  {
    "from": "func:daemon.NewManager",
    "to": "func:daemon.NewSampler",
    "kind": "calls"
@@ -18792,6 +21332,16 @@
   {
    "from": "func:daemon.NewManager",
    "to": "func:daemon.newListeners",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.NewUpdater",
+   "to": "func:common.LoadLink",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.NewUpdater",
+   "to": "func:daemon.executablePath",
    "kind": "calls"
   },
   {
@@ -18816,7 +21366,22 @@
   },
   {
    "from": "func:daemon.Run",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.Run",
    "to": "func:daemon.NewManager",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "func:daemon.NewUpdater",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "func:daemon.execSelf",
    "kind": "calls"
   },
   {
@@ -18875,6 +21440,42 @@
   },
   {
    "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.MarkLoaded",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.Recover",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.RunAuto",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.RunGate",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.recordRollback",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
+   "to": "method:daemon.Updater.restorePrev",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:daemon.Run",
    "to": "method:daemon.server.serve",
    "kind": "calls"
   },
@@ -18883,6 +21484,41 @@
    "to": "method:hub.Dispatcher.Notify",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "func:daemon.SelfCheck",
+   "to": "func:common.LinkFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.SelfCheck",
+   "to": "func:common.UpdateConfigFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.SelfCheck",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.SelfCheck",
+   "to": "func:common.UpdateStateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.SelfCheck",
+   "to": "func:daemon.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.checkUnitKillMode",
+   "to": "func:daemon.supervised",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.checkWritable",
+   "to": "func:daemon.scrubOSError",
+   "kind": "calls"
   },
   {
    "from": "func:daemon.collectGit",
@@ -18895,6 +21531,17 @@
    "kind": "calls"
   },
   {
+   "from": "func:daemon.execSelf",
+   "to": "func:daemon.supervised",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.execSelf",
+   "to": "method:sdk/trace.stmt.Exec",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "func:daemon.ignored",
    "to": "func:daemon.compileIgnore",
    "kind": "calls"
@@ -18904,6 +21551,11 @@
    "to": "method:daemon.ignorePattern.matches",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "func:daemon.newAdoptedChild",
+   "to": "func:daemon.reapAdopted",
+   "kind": "calls"
   },
   {
    "from": "func:daemon.newAdoptedChild",
@@ -18955,6 +21607,16 @@
    "to": "method:hub.Registry.Command",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "func:daemon.readPending",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "func:daemon.readPending",
+   "to": "func:daemon.readJSON",
+   "kind": "calls"
   },
   {
    "from": "func:daemon.refreshGit",
@@ -19261,6 +21923,18 @@
   },
   {
    "from": "func:hub.Run",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:hub.Run",
+   "to": "method:hub.Registry.RunLatestRefresh",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "func:hub.Run",
    "to": "method:hub.Store.Audit",
    "kind": "calls",
    "approx": true
@@ -19310,12 +21984,6 @@
    "approx": true
   },
   {
-   "from": "func:hub.applyMigration",
-   "to": "method:sdk/trace.txWrap.Rollback",
-   "kind": "calls",
-   "approx": true
-  },
-  {
    "from": "func:hub.cleanErr",
    "to": "func:hub.redactAll",
    "kind": "calls"
@@ -19335,6 +22003,11 @@
   {
    "from": "func:hub.customOf",
    "to": "func:hub.sumKind",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.defaultFetch",
+   "to": "func:common.CAPool",
    "kind": "calls"
   },
   {
@@ -19381,6 +22054,11 @@
   {
    "from": "func:hub.headline",
    "to": "func:hub.levelLabel",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.hostPlatform",
+   "to": "func:common.ValidChannel",
    "kind": "calls"
   },
   {
@@ -19493,6 +22171,21 @@
   {
    "from": "func:hub.ruleID",
    "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.sanitizeUpdateStatus",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.sanitizeUpdateStatus",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "func:hub.scrubUpdateText",
+   "to": "func:hub.clip",
    "kind": "calls"
   },
   {
@@ -20032,6 +22725,11 @@
   },
   {
    "from": "method:agent.Agent.exec",
+   "to": "method:agent.Agent.execUpdate",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.exec",
    "to": "method:agent.Agent.profile",
    "kind": "calls"
   },
@@ -20081,6 +22779,29 @@
    "kind": "calls"
   },
   {
+   "from": "method:agent.Agent.execUpdate",
+   "to": "method:daemon.Manager.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.execUpdate",
+   "to": "method:daemon.Updater.ApplyAsync",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:agent.Agent.execUpdate",
+   "to": "method:daemon.Updater.Check",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:agent.Agent.execUpdate",
+   "to": "method:daemon.Updater.SetPolicy",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:agent.Agent.onEvent",
    "to": "method:agent.Agent.send",
    "kind": "calls"
@@ -20116,6 +22837,22 @@
    "kind": "calls"
   },
   {
+   "from": "method:agent.Agent.sendUpdateStatus",
+   "to": "method:agent.Agent.send",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.sendUpdateStatus",
+   "to": "method:daemon.Manager.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.sendUpdateStatus",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:agent.Agent.session",
    "to": "func:agent.dialer",
    "kind": "calls"
@@ -20139,6 +22876,28 @@
    "from": "method:agent.Agent.session",
    "to": "method:agent.Agent.sendSnapshot",
    "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.session",
+   "to": "method:agent.Agent.sendUpdateStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.session",
+   "to": "method:daemon.Manager.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:agent.Agent.session",
+   "to": "method:daemon.Updater.NoteHubConnected",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:agent.Agent.session",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls",
+   "approx": true
   },
   {
    "from": "method:cli.lineWriter.Write",
@@ -20348,6 +23107,16 @@
   {
    "from": "method:common.GitInfo.Clean",
    "to": "func:common.SanitizeRemote",
+   "kind": "calls"
+  },
+  {
+   "from": "method:common.UpdatePolicy.Validate",
+   "to": "func:common.ParseWindow",
+   "kind": "calls"
+  },
+  {
+   "from": "method:common.UpdatePolicy.Validate",
+   "to": "func:common.ValidChannel",
    "kind": "calls"
   },
   {
@@ -21199,6 +23968,461 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.Updater.Apply",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Apply",
+   "to": "method:daemon.Updater.precheck",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Apply",
+   "to": "method:daemon.Updater.run",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.ApplyAsync",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.ApplyAsync",
+   "to": "method:daemon.Updater.precheck",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.ApplyAsync",
+   "to": "method:daemon.Updater.run",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.ApplyAsync",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "func:common.InWindow",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:common.UpdatePolicy.Interval",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:daemon.Updater.Apply",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:daemon.Updater.Check",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:daemon.Updater.published",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.AutoTick",
+   "to": "method:daemon.Updater.running",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Check",
+   "to": "method:daemon.Updater.checkLocked",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.EvaluateGate",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.EvaluateGate",
+   "to": "func:daemon.readPending",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.EvaluateGate",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.EvaluateGate",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.ExecInstalled",
+   "to": "func:daemon.execSelf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Recover",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Recover",
+   "to": "func:daemon.readPending",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Recover",
+   "to": "func:daemon.writeJSONAtomic",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Recover",
+   "to": "method:daemon.Updater.recordRollback",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Recover",
+   "to": "method:daemon.Updater.restorePrev",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Rollback",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Rollback",
+   "to": "method:daemon.Manager.Restart",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Updater.Rollback",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Rollback",
+   "to": "method:daemon.Updater.restorePrev",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Rollback",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.RunAuto",
+   "to": "method:daemon.Updater.AutoTick",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.RunGate",
+   "to": "method:daemon.Updater.EvaluateGate",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "func:common.UpdateConfigFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "func:daemon.writeJSONAtomic",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "method:common.UpdatePolicy.Validate",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.SetPolicy",
+   "to": "method:daemon.Updater.notify",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "func:daemon.buildCommit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "func:daemon.readPending",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:cli.multi.String",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:common.UpdatePolicy.Interval",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:daemon.Updater.channel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:daemon.Updater.published",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:daemon.Updater.running",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.Status",
+   "to": "method:daemon.Updater.writable",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "func:daemon.LoadUpdateConfig",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "func:daemon.scrub",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.channel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.notify",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.published",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.running",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.checkLocked",
+   "to": "method:daemon.Updater.source",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.fail",
+   "to": "func:daemon.scrub",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.fail",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.fail",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.loadState",
+   "to": "func:common.UpdateStateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.loadState",
+   "to": "func:daemon.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.mutateState",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.mutateState",
+   "to": "method:daemon.Updater.saveState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.notify",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.precheck",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.precheck",
+   "to": "func:daemon.checkWritable",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.precheck",
+   "to": "func:daemon.readPending",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.precheck",
+   "to": "method:daemon.Updater.channel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.precheck",
+   "to": "method:daemon.Updater.published",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.recordRollback",
+   "to": "func:daemon.scrub",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.recordRollback",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "func:common.UpdatePendingFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "func:daemon.copyFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "func:daemon.writeJSONAtomic",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Manager.Restart",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.fail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.running",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.run",
+   "to": "method:daemon.Updater.source",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.saveState",
+   "to": "func:common.UpdateStateFile",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.saveState",
+   "to": "func:daemon.writeJSONAtomic",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.setPhase",
+   "to": "method:daemon.Updater.notify",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.source",
+   "to": "func:common.CAPool",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.source",
+   "to": "func:daemon.httpClientWithPool",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.Updater.writable",
+   "to": "func:daemon.checkWritable",
+   "kind": "calls"
+  },
+  {
    "from": "method:daemon.gitInfoCache.get",
    "to": "func:daemon.gitKey",
    "kind": "calls"
@@ -21550,6 +24774,50 @@
    "kind": "calls"
   },
   {
+   "from": "method:daemon.server.handle",
+   "to": "method:daemon.server.handleUpdate",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "func:daemon.fail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "func:daemon.ok",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "method:daemon.Manager.Update",
+   "kind": "calls"
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "method:daemon.Updater.Apply",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "method:daemon.Updater.Check",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "method:daemon.Updater.SetPolicy",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:daemon.server.handleUpdate",
+   "to": "method:daemon.Updater.Status",
+   "kind": "calls",
+   "approx": true
+  },
+  {
    "from": "method:daemon.server.serve",
    "to": "method:daemon.server.handle",
    "kind": "calls"
@@ -21587,6 +24855,11 @@
   {
    "from": "method:hub.API.Handler",
    "to": "method:hub.API.tracingRoutes",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.Handler",
+   "to": "method:hub.API.updateRoutes",
    "kind": "calls"
   },
   {
@@ -21878,6 +25151,11 @@
   {
    "from": "method:hub.API.agentWS",
    "to": "method:hub.Registry.OnSnapshot",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.agentWS",
+   "to": "method:hub.Registry.OnUpdateStatus",
    "kind": "calls"
   },
   {
@@ -22618,6 +25896,11 @@
    "approx": true
   },
   {
+   "from": "method:hub.API.hostVersion",
+   "to": "method:hub.Registry.State",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.API.info",
    "to": "func:hub.principalOf",
    "kind": "calls"
@@ -23188,6 +26471,92 @@
    "kind": "calls"
   },
   {
+   "from": "method:hub.API.rolloutAbort",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutAbort",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutAbort",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutAbort",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutAbort",
+   "to": "method:hub.Rollouts.Abort",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.API.rolloutGet",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutGet",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutGet",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutList",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutList",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.rolloutStart",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.API.routeStats",
    "to": "func:hub.httpErr",
    "kind": "calls"
@@ -23266,6 +26635,11 @@
   {
    "from": "method:hub.API.servers",
    "to": "method:hub.Registry.States",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.servers",
+   "to": "method:hub.Registry.updateViewOf",
    "kind": "calls"
   },
   {
@@ -23351,6 +26725,51 @@
    "kind": "registers"
   },
   {
+   "from": "method:hub.API.updateApply",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "func:hub.principalOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "method:hub.API.hostVersion",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateApply",
+   "to": "method:hub.Registry.Call",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.API.updateChannel",
    "to": "func:hub.channelDetail",
    "kind": "calls"
@@ -23385,6 +26804,156 @@
    "from": "method:hub.API.updateChannel",
    "to": "method:hub.Dispatcher.Update",
    "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "method:hub.API.hostVersion",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateCheck",
+   "to": "method:hub.Registry.Call",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "func:hub.readJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatePolicy",
+   "to": "method:hub.Registry.Call",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "func:hub.httpErr",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "method:hub.API.audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "method:hub.API.hostVersion",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRollback",
+   "to": "method:hub.Registry.Call",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:GET /api/updates",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:GET /api/updates/rollouts",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:GET /api/updates/rollouts/{id}",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/servers/{name}/update/apply",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/servers/{name}/update/check",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/servers/{name}/update/rollback",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/updates/refresh",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/updates/rollouts",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:POST /api/updates/rollouts/{id}/abort",
+   "kind": "registers"
+  },
+  {
+   "from": "method:hub.API.updateRoutes",
+   "to": "route:PUT /api/servers/{name}/update/policy",
+   "kind": "registers"
   },
   {
    "from": "method:hub.API.updateRule",
@@ -23449,6 +27018,47 @@
   {
    "from": "method:hub.API.updateUser",
    "to": "method:hub.Store.UpdateUser",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesOverview",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesOverview",
+   "to": "method:hub.Registry.LatestAll",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesOverview",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesOverview",
+   "to": "method:hub.Registry.Updates",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesRefresh",
+   "to": "func:hub.writeJSON",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesRefresh",
+   "to": "method:hub.LogStore.Context",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.API.updatesRefresh",
+   "to": "method:hub.Registry.LatestAll",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.API.updatesRefresh",
+   "to": "method:hub.Registry.RefreshLatest",
    "kind": "calls"
   },
   {
@@ -23852,6 +27462,11 @@
    "kind": "calls"
   },
   {
+   "from": "method:hub.Engine.observe",
+   "to": "method:hub.Engine.observeUpdates",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.Engine.observeCustom",
    "to": "func:hub.customOf",
    "kind": "calls"
@@ -23922,6 +27537,11 @@
    "to": "method:hub.routeAgg.quantileMs",
    "kind": "calls",
    "approx": true
+  },
+  {
+   "from": "method:hub.Engine.observeUpdates",
+   "to": "method:hub.Registry.latestFor",
+   "kind": "calls"
   },
   {
    "from": "method:hub.Engine.record",
@@ -24142,12 +27762,6 @@
   {
    "from": "method:hub.LogStore.flush",
    "to": "method:sdk/trace.txWrap.Commit",
-   "kind": "calls",
-   "approx": true
-  },
-  {
-   "from": "method:hub.LogStore.flush",
-   "to": "method:sdk/trace.txWrap.Rollback",
    "kind": "calls",
    "approx": true
   },
@@ -24393,6 +28007,16 @@
    "kind": "calls"
   },
   {
+   "from": "method:hub.Registry.OnUpdateStatus",
+   "to": "func:hub.sanitizeUpdateStatus",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.OnUpdateStatus",
+   "to": "method:hub.updateHub.clock",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.Registry.RecentLogs",
    "to": "func:hub.ringKey",
    "kind": "calls"
@@ -24404,8 +28028,53 @@
    "approx": true
   },
   {
+   "from": "method:hub.Registry.RefreshLatest",
+   "to": "func:hub.hostPlatform",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.RefreshLatest",
+   "to": "func:hub.latestKey",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.RefreshLatest",
+   "to": "method:hub.Registry.States",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.Rollouts",
+   "to": "func:hub.newRollouts",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.RunLatestRefresh",
+   "to": "method:hub.Registry.RefreshLatest",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.Registry.State",
    "to": "method:hub.Registry.States",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.Updates",
+   "to": "method:hub.Registry.States",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.Updates",
+   "to": "method:hub.Registry.updateViewOf",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.latestFor",
+   "to": "func:hub.hostPlatform",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.latestFor",
+   "to": "func:hub.latestKey",
    "kind": "calls"
   },
   {
@@ -24448,12 +28117,6 @@
    "approx": true
   },
   {
-   "from": "method:hub.Registry.observeRevision",
-   "to": "method:sdk/trace.txWrap.Rollback",
-   "kind": "calls",
-   "approx": true
-  },
-  {
    "from": "method:hub.Registry.persistCustom",
    "to": "method:sdk/trace.conn.Begin",
    "kind": "calls",
@@ -24468,12 +28131,6 @@
   {
    "from": "method:hub.Registry.persistCustom",
    "to": "method:sdk/trace.txWrap.Commit",
-   "kind": "calls",
-   "approx": true
-  },
-  {
-   "from": "method:hub.Registry.persistCustom",
-   "to": "method:sdk/trace.txWrap.Rollback",
    "kind": "calls",
    "approx": true
   },
@@ -24503,6 +28160,242 @@
   {
    "from": "method:hub.Registry.ringFor",
    "to": "func:hub.ringKey",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Registry.updateViewOf",
+   "to": "method:hub.Registry.latestFor",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Abort",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Abort",
+   "to": "method:hub.Rollouts.finish",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Abort",
+   "to": "method:hub.Rollouts.load",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Active",
+   "to": "method:hub.Rollouts.load",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Get",
+   "to": "method:hub.Rollouts.load",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.List",
+   "to": "method:hub.Rollouts.load",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.List",
+   "to": "method:sdk/trace.stmt.Query",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Run",
+   "to": "method:hub.Rollouts.Step",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "func:common.ValidChannel",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "func:hub.eligible",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:hub.Registry.States",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:hub.Rollouts.Active",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:hub.Rollouts.load",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:sdk/trace.conn.Begin",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:sdk/trace.stmt.Exec",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Start",
+   "to": "method:sdk/trace.txWrap.Commit",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Registry.States",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Rollouts.Active",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Rollouts.driveBatch",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Rollouts.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Rollouts.stepBatch",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.Step",
+   "to": "method:hub.Rollouts.stepSoak",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.driveBatch",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.driveBatch",
+   "to": "method:hub.Registry.Command",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.driveBatch",
+   "to": "method:hub.Rollouts.fail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.driveBatch",
+   "to": "method:hub.Rollouts.setHost",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.fail",
+   "to": "method:hub.Rollouts.finish",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.fail",
+   "to": "method:hub.Rollouts.setHost",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.finish",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.finish",
+   "to": "method:hub.Store.Audit",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.finish",
+   "to": "method:sdk/trace.stmt.Exec",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.load",
+   "to": "method:sdk/trace.stmt.Query",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.setHost",
+   "to": "func:hub.clip",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.setHost",
+   "to": "func:hub.nullInt",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.setHost",
+   "to": "method:sdk/trace.stmt.Exec",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.setPhase",
+   "to": "method:sdk/trace.stmt.Exec",
+   "kind": "calls",
+   "approx": true
+  },
+  {
+   "from": "method:hub.Rollouts.stepBatch",
+   "to": "method:hub.Rollouts.driveBatch",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.stepBatch",
+   "to": "method:hub.Rollouts.finish",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.stepBatch",
+   "to": "method:hub.Rollouts.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.stepSoak",
+   "to": "method:hub.Rollouts.fail",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.stepSoak",
+   "to": "method:hub.Rollouts.setPhase",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.Rollouts.stepSoak",
+   "to": "method:hub.Rollouts.stepBatch",
    "kind": "calls"
   },
   {
@@ -25151,6 +29044,21 @@
    "kind": "calls"
   },
   {
+   "from": "method:hub.updateHub.record",
+   "to": "func:hub.latestKey",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.updateHub.record",
+   "to": "func:hub.scrubUpdateText",
+   "kind": "calls"
+  },
+  {
+   "from": "method:hub.updateHub.record",
+   "to": "method:hub.updateHub.clock",
+   "kind": "calls"
+  },
+  {
    "from": "method:hub.webhookChannel.Send",
    "to": "func:hub.Sign",
    "kind": "calls"
@@ -25690,6 +29598,11 @@
   },
   {
    "from": "pkg:agent",
+   "to": "file:servers/pm2go/agent/update.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:agent",
    "to": "pkg:common",
    "kind": "imports"
   },
@@ -25741,6 +29654,16 @@
   {
    "from": "pkg:cli",
    "to": "file:servers/pm2go/cli/startup.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/update.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:cli",
+   "to": "file:servers/pm2go/cli/version.go",
    "kind": "contains"
   },
   {
@@ -25806,6 +29729,11 @@
   {
    "from": "pkg:common",
    "to": "file:servers/pm2go/common/types.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:common",
+   "to": "file:servers/pm2go/common/update.go",
    "kind": "contains"
   },
   {
@@ -25960,6 +29888,26 @@
   },
   {
    "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/update.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/update_other.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/update_rpc.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
+   "to": "file:servers/pm2go/daemon/update_unix.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:daemon",
    "to": "file:servers/pm2go/daemon/watch.go",
    "kind": "contains"
   },
@@ -26006,6 +29954,11 @@
   {
    "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/api_traces.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/api_updates.go",
    "kind": "contains"
   },
   {
@@ -26085,6 +30038,11 @@
   },
   {
    "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/rollout.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/server.go",
    "kind": "contains"
   },
@@ -26116,6 +30074,16 @@
   {
    "from": "pkg:hub",
    "to": "file:servers/pm2go/hub/tracing.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/updates.go",
+   "kind": "contains"
+  },
+  {
+   "from": "pkg:hub",
+   "to": "file:servers/pm2go/hub/updates_schema.go",
    "kind": "contains"
   },
   {
@@ -26424,6 +30392,21 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:GET /api/updates",
+   "to": "method:hub.API.updatesOverview",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:GET /api/updates/rollouts",
+   "to": "method:hub.API.rolloutList",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:GET /api/updates/rollouts/{id}",
+   "to": "method:hub.API.rolloutGet",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:GET /api/users",
    "to": "method:hub.API.listUsers",
    "kind": "handled_by"
@@ -26474,6 +30457,21 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:POST /api/servers/{name}/update/apply",
+   "to": "method:hub.API.updateApply",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/servers/{name}/update/check",
+   "to": "method:hub.API.updateCheck",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/servers/{name}/update/rollback",
+   "to": "method:hub.API.updateRollback",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:POST /api/sessions/revoke-all",
    "to": "method:hub.API.revokeMySessions",
    "kind": "handled_by"
@@ -26486,6 +30484,21 @@
   {
    "from": "route:POST /api/tokens",
    "to": "method:hub.API.createToken",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/updates/refresh",
+   "to": "method:hub.API.updatesRefresh",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/updates/rollouts",
+   "to": "method:hub.API.rolloutStart",
+   "kind": "handled_by"
+  },
+  {
+   "from": "route:POST /api/updates/rollouts/{id}/abort",
+   "to": "method:hub.API.rolloutAbort",
    "kind": "handled_by"
   },
   {
@@ -26524,6 +30537,11 @@
    "kind": "handled_by"
   },
   {
+   "from": "route:PUT /api/servers/{name}/update/policy",
+   "to": "method:hub.API.updatePolicy",
+   "kind": "handled_by"
+  },
+  {
    "from": "route:PUT /api/users/{id}",
    "to": "method:hub.API.updateUser",
    "kind": "handled_by"
@@ -26541,6 +30559,11 @@
   {
    "from": "type:agent.Agent",
    "to": "method:agent.Agent.exec",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:agent.Agent",
+   "to": "method:agent.Agent.execUpdate",
    "kind": "has_method"
   },
   {
@@ -26571,6 +30594,11 @@
   {
    "from": "type:agent.Agent",
    "to": "method:agent.Agent.sendSnapshot",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:agent.Agent",
+   "to": "method:agent.Agent.sendUpdateStatus",
    "kind": "has_method"
   },
   {
@@ -26774,6 +30802,11 @@
    "kind": "field_type"
   },
   {
+   "from": "type:common.Command",
+   "to": "type:common.UpdatePolicy",
+   "kind": "field_type"
+  },
+  {
    "from": "type:common.DeployConfig",
    "to": "method:common.DeployConfig.Keep",
    "kind": "has_method"
@@ -26856,6 +30889,31 @@
   {
    "from": "type:common.TraceReport",
    "to": "type:common.TraceSpan",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:common.UpdateConfig",
+   "to": "type:common.UpdatePolicy",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:common.UpdateParams",
+   "to": "type:common.UpdatePolicy",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:common.UpdatePolicy",
+   "to": "method:common.UpdatePolicy.Interval",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.UpdatePolicy",
+   "to": "method:common.UpdatePolicy.Validate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:common.UpdateStatus",
+   "to": "type:common.UpdateHistory",
    "kind": "field_type"
   },
   {
@@ -26976,6 +31034,11 @@
   {
    "from": "type:daemon.Manager",
    "to": "method:daemon.Manager.System",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Manager",
+   "to": "method:daemon.Manager.Update",
    "kind": "has_method"
   },
   {
@@ -27271,6 +31334,166 @@
   {
    "from": "type:daemon.Sampler",
    "to": "type:daemon.netCounters",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.Apply",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.ApplyAsync",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.AutoTick",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.Check",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.EvaluateGate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.ExecInstalled",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.MarkLoaded",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.NoteHubConnected",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.OnChange",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.Recover",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.Rollback",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.RunAuto",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.RunGate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.SetPolicy",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.Status",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.channel",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.checkLocked",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.fail",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.loadState",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.mutateState",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.notify",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.precheck",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.published",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.recordRollback",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.restorePrev",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.run",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.running",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.saveState",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.setPhase",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.source",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "method:daemon.Updater.writable",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.Updater",
+   "to": "type:daemon.UpdaterDeps",
    "kind": "field_type"
   },
   {
@@ -27620,6 +31843,11 @@
   },
   {
    "from": "type:daemon.server",
+   "to": "method:daemon.server.handleUpdate",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:daemon.server",
    "to": "method:daemon.server.serve",
    "kind": "has_method"
   },
@@ -27641,6 +31869,11 @@
   {
    "from": "type:daemon.superviseResult",
    "to": "type:daemon.child",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:daemon.updateState",
+   "to": "type:common.UpdateHistory",
    "kind": "field_type"
   },
   {
@@ -27790,6 +32023,11 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.hostVersion",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.info",
    "kind": "has_method"
   },
@@ -27925,6 +32163,26 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.rolloutAbort",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.rolloutGet",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.rolloutList",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.rolloutStart",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.routeStats",
    "kind": "has_method"
   },
@@ -27965,7 +32223,32 @@
   },
   {
    "from": "type:hub.API",
+   "to": "method:hub.API.updateApply",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
    "to": "method:hub.API.updateChannel",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updateCheck",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updatePolicy",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updateRollback",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updateRoutes",
    "kind": "has_method"
   },
   {
@@ -27976,6 +32259,16 @@
   {
    "from": "type:hub.API",
    "to": "method:hub.API.updateUser",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updatesOverview",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.API",
+   "to": "method:hub.API.updatesRefresh",
    "kind": "has_method"
   },
   {
@@ -28241,6 +32534,11 @@
   {
    "from": "type:hub.Engine",
    "to": "method:hub.Engine.observeRoutes",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Engine",
+   "to": "method:hub.Engine.observeUpdates",
    "kind": "has_method"
   },
   {
@@ -28590,6 +32888,11 @@
   },
   {
    "from": "type:hub.Registry",
+   "to": "method:hub.Registry.LatestAll",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
    "to": "method:hub.Registry.LogsSince",
    "kind": "has_method"
   },
@@ -28615,7 +32918,27 @@
   },
   {
    "from": "type:hub.Registry",
+   "to": "method:hub.Registry.OnUpdateStatus",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
    "to": "method:hub.Registry.RecentLogs",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.RefreshLatest",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.Rollouts",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.RunLatestRefresh",
    "kind": "has_method"
   },
   {
@@ -28636,6 +32959,16 @@
   {
    "from": "type:hub.Registry",
    "to": "method:hub.Registry.Unsubscribe",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.Updates",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.latestFor",
    "kind": "has_method"
   },
   {
@@ -28671,6 +33004,11 @@
   {
    "from": "type:hub.Registry",
    "to": "method:hub.Registry.ringFor",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "method:hub.Registry.updateViewOf",
    "kind": "has_method"
   },
   {
@@ -28714,6 +33052,106 @@
    "kind": "field_type"
   },
   {
+   "from": "type:hub.Registry",
+   "to": "type:hub.rolloutStore",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.Registry",
+   "to": "type:hub.updateHub",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.Rollout",
+   "to": "type:hub.RolloutHost",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Abort",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Active",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Get",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.List",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Run",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Start",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.Step",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.driveBatch",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.fail",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.finish",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.load",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.setHost",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.setPhase",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.stepBatch",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "method:hub.Rollouts.stepSoak",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "type:hub.Store",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.Rollouts",
+   "to": "type:hub.rolloutFleet",
+   "kind": "field_type"
+  },
+  {
    "from": "type:hub.Route",
    "to": "method:hub.Route.selects",
    "kind": "has_method"
@@ -28746,6 +33184,11 @@
   {
    "from": "type:hub.ServerState",
    "to": "type:common.Snapshot",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.ServerState",
+   "to": "type:common.UpdateStatus",
    "kind": "field_type"
   },
   {
@@ -29219,6 +33662,11 @@
    "kind": "field_type"
   },
   {
+   "from": "type:hub.rolloutStore",
+   "to": "type:hub.Rollouts",
+   "kind": "field_type"
+  },
+  {
    "from": "type:hub.routeAgg",
    "to": "method:hub.routeAgg.add",
    "kind": "has_method"
@@ -29286,6 +33734,26 @@
   {
    "from": "type:hub.traceRow",
    "to": "type:common.TraceReport",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.updateHub",
+   "to": "method:hub.updateHub.clock",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.updateHub",
+   "to": "method:hub.updateHub.record",
+   "kind": "has_method"
+  },
+  {
+   "from": "type:hub.updateHub",
+   "to": "type:hub.latestInfo",
+   "kind": "field_type"
+  },
+  {
+   "from": "type:hub.updateReq",
+   "to": "type:common.UpdatePolicy",
    "kind": "field_type"
   },
   {

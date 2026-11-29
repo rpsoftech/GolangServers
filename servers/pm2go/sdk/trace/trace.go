@@ -228,10 +228,13 @@ func (s *Span) End() {
 	if s == nil || s.start.IsZero() {
 		return
 	}
-	d := time.Since(s.start).Microseconds()
+	end := time.Now()
 	if r := s.lock(); r != nil {
 		if !r.done {
-			r.done, r.durUs = true, d
+			// Measure from the trace start like startUs does, so a child that
+			// ends before its parent can never end a microsecond after it
+			// because of two independent roundings.
+			r.done, r.durUs = true, max(end.Sub(s.ts.start).Microseconds()-r.startUs, 0)
 		}
 		s.ts.mu.Unlock()
 	}

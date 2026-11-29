@@ -16,7 +16,11 @@ import (
 // shortHome returns a short PMGO_HOME under /tmp (unix socket path limit).
 func shortHome(t *testing.T) string {
 	t.Helper()
-	d, err := os.MkdirTemp("/tmp", "pgcli")
+	base := "/tmp" // short path keeps unix socket names under the OS limit
+	if st, err := os.Stat(base); err != nil || !st.IsDir() {
+		base = "" // no /tmp (Windows): the default temp dir
+	}
+	d, err := os.MkdirTemp(base, "pgcli")
 	if err != nil {
 		t.Fatal(err)
 	}

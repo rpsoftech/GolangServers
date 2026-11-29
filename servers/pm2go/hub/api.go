@@ -54,7 +54,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/servers/{name}", viewer(a.server))
 	mux.HandleFunc("GET /api/servers/{name}/metrics", viewer(a.metrics))
 	mux.HandleFunc("GET /api/servers/{name}/logs", viewer(a.logs))
-	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
+	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // actions "delete" and "start" need admin, checked in the handler
 	a.tracingRoutes(mux, viewer)                                            // route statistics and traces (api_traces.go)
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
 	a.profileRoutes(mux, viewer, operator, admin)                           // remote profiling (api_profiles.go)
@@ -354,9 +354,11 @@ func (a *API) command(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	server := r.PathValue("name")
-	if c.Action == "delete" && roleRank[principalOf(r).Role] < roleRank[roleAdmin] {
-		a.audit(r, "command", server+"/"+c.Target, "delete denied: requires admin", false)
-		httpErr(w, 403, "forbidden: deleting a process requires role admin")
+	// delete removes a process; start runs an arbitrary command (script,
+	// interpreter, arguments, environment) as the daemon's user on that host.
+	if (c.Action == "delete" || c.Action == "start") && roleRank[principalOf(r).Role] < roleRank[roleAdmin] {
+		a.audit(r, "command", server+"/"+c.Target, c.Action+" denied: requires admin", false)
+		httpErr(w, 403, "forbidden: "+c.Action+" requires role admin")
 		return
 	}
 	detail := c.Action

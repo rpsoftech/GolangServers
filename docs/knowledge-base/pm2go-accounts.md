@@ -7,7 +7,7 @@ Phase 1 of issue #102: local accounts. SSO (OIDC) is phase 2 and not built. Code
 | Role | Can do |
 |------|--------|
 | viewer | read everything except secrets (agent key, alert channels, users, audit log) |
-| operator | viewer plus process commands (restart, reload, stop, scale, flush, start, save) and issue status |
+| operator | viewer plus process commands (restart, reload, stop, scale, flush, save) and issue status. `start` and `delete` need admin: `start` runs an arbitrary command as the daemon user on that host |
 | admin | everything: alert rules, alert channels, delete a process, users, audit log, the agent key |
 
 A request's effective role is the user's role, lowered by the API token's `role_cap` for token requests. The check is `auth.requireRole(min, handler)`; the UI hides what a role cannot use but never decides anything.
@@ -23,7 +23,7 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `GET /api/servers`, `/servers/{name}`, `/servers/{name}/metrics`, `/servers/{name}/logs`, `/logs/ws`, `/events`, `/issues` | viewer |
 | `GET /api/alerts/rules`, `/alerts/active`, `/alerts/history` | viewer |
 | `GET /api/settings/info` | viewer (`agent_key` only in the admin response) |
-| `POST /api/servers/{name}/command` | operator; action `delete` needs admin |
+| `POST /api/servers/{name}/command` | operator; actions `delete` and `start` need admin |
 | `POST /api/issues/status` | operator |
 | `POST /api/alerts/rules`, `PUT`/`DELETE /api/alerts/rules/{id}` | admin |
 | `GET`/`POST /api/channels`, `PUT`/`DELETE /api/channels/{id}`, `POST /api/channels/{id}/test` | admin |

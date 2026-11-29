@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -165,6 +166,9 @@ func TestTopAgreesWithGoToolPprof(t *testing.T) {
 	}
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "profapp")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	if out, err := exec.Command("go", "build", "-o", bin, "../daemon/testdata/profapp").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
@@ -271,7 +275,7 @@ func TestSaveStoresGzipAndRejectsGarbage(t *testing.T) {
 	if err != nil || len(raw) < 2 || raw[0] != 0x1f || raw[1] != 0x8b {
 		t.Fatalf("stored file is not gzip: %v", err)
 	}
-	if st, _ := os.Stat(p.path(m.ID)); st.Mode().Perm() != 0o600 {
+	if st, _ := os.Stat(p.path(m.ID)); runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 { // Windows has no unix permission bits
 		t.Fatalf("file mode %v", st.Mode())
 	}
 	// an uncompressed pprof is stored as gzip too

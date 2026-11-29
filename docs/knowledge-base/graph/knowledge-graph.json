@@ -544,7 +544,7 @@
    "name": "type:hub.Registry",
    "extra": {
     "file": "servers/pm2go/hub/registry.go",
-    "line": "116"
+    "line": "121"
    }
   },
   {
@@ -554,7 +554,7 @@
    "summary": "Engine evaluates rules against registry state on a timer.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "138"
+    "line": "148"
    }
   },
   {
@@ -564,7 +564,7 @@
    "summary": "Rule is one alert definition.",
    "extra": {
     "file": "servers/pm2go/hub/alerts.go",
-    "line": "37"
+    "line": "39"
    }
   },
   {
@@ -717,6 +717,14 @@
    "name": "pm2go monit",
    "extra": {
     "path": "docs/knowledge-base/pm2go-monit.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-ota.md",
+   "kind": "doc",
+   "name": "pm2go: over-the-air updates",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-ota.md"
    }
   },
   {
@@ -1029,11 +1037,11 @@
    "id": "issue:122",
    "kind": "issue",
    "name": "#122 Over-the-air updates for all servers",
-   "status": "open",
+   "status": "in progress",
    "extra": {
-    "branch": "",
+    "branch": "feat/over-the-air-updates",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/122",
-    "pr": "",
+    "pr": "(not opened yet)",
     "size_lane_needs": "L | Lane: daemon+hub+release | Needs first: #104, #105 (merge order only, migration 9)",
     "work_file": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
    }

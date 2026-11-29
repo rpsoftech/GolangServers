@@ -885,3 +885,27 @@ type okConn struct{ writes, deadlines int }
 
 func (c *okConn) SetWriteDeadline(time.Time) error { c.deadlines++; return nil }
 func (c *okConn) WriteJSON(any) error              { c.writes++; return nil }
+
+// "start" runs an arbitrary command on the host, so it needs admin, not just operator.
+func TestStartCommandRequiresAdmin(t *testing.T) {
+	srv, api, _ := newAPI(t)
+	vw := authz{cookie: mkSession(t, api, mkUser(t, api, "vw", roleViewer))}
+	op := authz{cookie: mkSession(t, api, mkUser(t, api, "op", roleOperator))}
+	ad := authz{cookie: mkSession(t, api, mkUser(t, api, "ad", roleAdmin))}
+	body := `{"action":"start","config":{"name":"x","script":"/bin/sh","args":["-c","id"]}}`
+	for name, who := range map[string]authz{"viewer": vw, "operator": op} {
+		if r := do(t, srv, "POST", "/api/servers/box1/command", body, who); r.StatusCode != 403 {
+			t.Fatalf("%s start = %d, want 403", name, r.StatusCode)
+		}
+	}
+	if r := do(t, srv, "POST", "/api/servers/box1/command", body, ad); r.StatusCode != 502 { // passes the role check, host offline
+		t.Fatalf("admin start = %d, want 502 (offline host)", r.StatusCode)
+	}
+	// the other process actions stay available to operators
+	for _, action := range []string{"restart", "reload", "stop", "scale", "flush", "save"} {
+		b := `{"action":"` + action + `","target":"x"}`
+		if r := do(t, srv, "POST", "/api/servers/box1/command", b, op); r.StatusCode != 502 {
+			t.Fatalf("operator %s = %d, want 502 (allowed, host offline)", action, r.StatusCode)
+		}
+	}
+}

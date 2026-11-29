@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"strings"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -67,7 +68,9 @@ func Run(opts Options) error {
 		return err
 	}
 	_ = os.Chmod(sock, 0o600)
-	_ = os.WriteFile(common.PidFile(), []byte(fmt.Sprint(os.Getpid())), 0o644)
+	ourSock, _ := os.Stat(sock)
+	myPid := fmt.Sprint(os.Getpid())
+	_ = os.WriteFile(common.PidFile(), []byte(myPid), 0o644)
 
 	m := NewManager()
 	quit := make(chan struct{})
@@ -134,8 +137,16 @@ func Run(opts Options) error {
 	} else {
 		m.persistNow() // leave the applications running for the next daemon
 	}
-	_ = os.Remove(sock)
-	_ = os.Remove(common.PidFile())
+	// Closing the listener already unlinked our socket. A replacement daemon
+	// (started as soon as the old one stops answering) may have created its own
+	// socket and pid file at the same paths by now, so only remove what is
+	// still ours.
+	if st, err := os.Stat(sock); err == nil && ourSock != nil && os.SameFile(st, ourSock) {
+		_ = os.Remove(sock)
+	}
+	if b, err := os.ReadFile(common.PidFile()); err == nil && strings.TrimSpace(string(b)) == myPid {
+		_ = os.Remove(common.PidFile())
+	}
 	if restarting.Load() {
 		// An update replaced the binary: start it in this process's place.
 		// The applications keep running and the new daemon adopts them.
