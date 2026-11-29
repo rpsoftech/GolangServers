@@ -36,6 +36,7 @@ async function pageProc(server, name) {
           ...[['Script', list[0].config.script], ['Args', (list[0].config.args || []).join(' ')], ['Working dir', list[0].config.cwd], ['Autorestart', list[0].config.autorestart === false ? 'off' : 'on'],
             ['Max restarts', list[0].config.max_restarts || 16], ['Max memory restart', list[0].config.max_memory_restart ? list[0].config.max_memory_restart + ' MB' : 'off'],
             ['Cron restart', list[0].config.cron_restart || 'off'],
+            ...(list[0].user ? [['Run as', list[0].user]] : []), ...(list[0].error ? [['Last start error', list[0].error]] : []),
             ...(list[0].git ? [['Revision', list[0].git.revision + (list[0].git.dirty ? ' (uncommitted changes)' : '')], ['Branch', list[0].git.branch || ''], ['Commit', list[0].git.subject || ''], ['Author', list[0].git.author || ''], ['Remote', list[0].git.remote || '']] : []), ['Watch', list[0].config.watch ? 'on' : 'off'], ['Out log', list[0].out_log], ['Error log', list[0].err_log]
           ].flatMap(([k, v]) => [h('span', {}, k), h('span', { class: 'mono' }, v)]))) : null);
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }

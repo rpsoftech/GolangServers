@@ -46,26 +46,61 @@ func lastLines(path string, n int) ([]string, int64) {
 }
 
 type logSource struct {
-	label string
-	path  string
-	off   int64
+	label  string
+	path   string
+	off    int64
+	layout string // time layout of the stamp; "" prints no stamp
+	now    func() time.Time
 }
 
+// stamp returns the prefix of a live line: the time it was read. The files
+// hold no time, so lines that were already there when logs started get a
+// blank of the same width (docs/knowledge-base/pm2go-process-options.md).
+func (s *logSource) stamp(history bool) string {
+	if s.layout == "" {
+		return ""
+	}
+	if history {
+		return strings.Repeat("-", len(s.layout0())) + " "
+	}
+	now := time.Now
+	if s.now != nil {
+		now = s.now
+	}
+	return now().Format(s.layout) + " "
+}
+
+// layout0 is the stamp width: the layout formatted at the zero time.
+func (s *logSource) layout0() string { return time.Time{}.Format(s.layout) }
+
 func showLogs(infos []common.ProcessInfo, lines int, follow, outOnly, errOnly bool) {
+	showLogsStamped(infos, lines, follow, outOnly, errOnly, false)
+}
+
+// showLogsStamped is showLogs with stamps: forced by stamps, or per app by its
+// time and log_date_format settings.
+func showLogsStamped(infos []common.ProcessInfo, lines int, follow, outOnly, errOnly, stamps bool) {
 	var srcs []*logSource
 	for _, i := range infos {
+		layout, on := i.Config.LogStamp()
+		if !on && stamps {
+			layout, on = common.DefaultLogDateFormat, true
+		}
+		if !on {
+			layout = ""
+		}
 		if !errOnly {
-			srcs = append(srcs, &logSource{label: i.Name + " | out", path: i.OutLog})
+			srcs = append(srcs, &logSource{label: i.Name + " | out", path: i.OutLog, layout: layout})
 		}
 		if !outOnly {
-			srcs = append(srcs, &logSource{label: i.Name + " | err", path: i.ErrLog})
+			srcs = append(srcs, &logSource{label: i.Name + " | err", path: i.ErrLog, layout: layout})
 		}
 	}
 	for _, s := range srcs {
 		ls, off := lastLines(s.path, lines)
 		s.off = off
 		for _, l := range ls {
-			fmt.Printf("%s: %s\n", s.label, l)
+			fmt.Printf("%s: %s%s\n", s.label, s.stamp(true), l)
 		}
 	}
 	if !follow {
@@ -116,7 +151,7 @@ func followFile(ctx context.Context, s *logSource, mu *sync.Mutex) {
 					}
 					s.off += int64(len(line))
 					mu.Lock()
-					fmt.Printf("%s: %s\n", s.label, strings.TrimRight(line, "\r\n"))
+					fmt.Printf("%s: %s%s\n", s.label, s.stamp(false), strings.TrimRight(line, "\r\n"))
 					mu.Unlock()
 				}
 			}

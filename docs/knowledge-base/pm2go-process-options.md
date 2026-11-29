@@ -1,6 +1,6 @@
 # pm2go: process options (run as another user, env files, merged logs, log timestamps)
 
-Status: design (issue #129). This note settles the open points; the sections after "Behaviour" are filled in as the code lands.
+Status: implemented (issue #129).
 
 ## Decisions
 
@@ -51,6 +51,25 @@ Chosen: **option 2**. It is simple and cannot lose or reorder output. Consequenc
 - A missing or unreadable file is a start error: the process status shows it (`ProcessInfo.Error`, cleared by the next successful start) and the restart policy applies. A world-writable file is loaded with a warning on stderr.
 - Secrets in the file are not stored in the dump or `state.json`: only the path is.
 
-## Behaviour (filled in by the implementation)
+## Where it lives
 
-See the sections below once implemented.
+| Part | Code |
+|------|------|
+| Fields, `IDRef`, `LogStamp`, `ProcessInfo.User` and `.Error` | `common/types.go` (`env_file` is not an `env_<profile>` block, so a profile cannot be named `file`) |
+| `.env` parser, file loading | `daemon/envfile.go` |
+| uid/gid resolution, fake-able lookups, chown | `daemon/cred.go`; apply: `cred_linux.go`, refusal: `cred_other.go` |
+| Shared tailers | `daemon/logshare.go` (`Manager.tails`) |
+| Environment, credentials in `buildCmd`, `Error` in status | `daemon/proc.go` |
+| Start flags, `logs --timestamps` | `cli/commands.go`, `cli/logs.go` |
+| Dashboard rows "Run as" and "Last start error" | `hub/ui/page-process.js` |
+
+## Tests
+
+`daemon/envfile_test.go` (parser table, loading, warnings), `daemon/procopts_test.go` (fake credential layer, errors for non-root and unknown users, env precedence, restart picks up edits, missing file in status, merge_logs with 3 instances, shared `out_file`, files unchanged with `time` on, credential in adopted config, one real uid/gid test that skips unless Linux and root), `common/procopts_test.go` (JSON and YAML ecosystem keys, old configs and dumps), `cli/unit_test.go` (flags, stamps).
+
+## Known limits
+
+- A numeric `uid` with no user database entry runs with that uid and gid, but `HOME`, `USER` and `LOGNAME` stay those of the daemon.
+- `merge_logs` lines cannot name their instance; concurrent long lines written in several `write` calls can interleave.
+- Stamps are read times, not write times.
+- `Resurrect` stops at the first app that fails validation (existing behaviour); a root-only app fails when the daemon is no longer root.

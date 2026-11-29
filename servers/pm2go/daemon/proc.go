@@ -47,6 +47,10 @@ type Proc struct {
 	pidCmd   string
 	adopted  *child // set before Start to supervise an already running process
 
+	lastErr string      // why the last start failed, cleared by a successful start
+	runAs   *credential // identity of the log files' owner, set while the child is built
+	label   string      // cached dashboard label of the user, see userLabel
+
 	sdk procSDK // connection of the app's SDK, see sdkserver.go
 }
 
@@ -73,7 +77,7 @@ func (p *Proc) name() string {
 
 func (p *Proc) logBase() string {
 	b := common.SafeName(p.cfg.Name)
-	if p.cfg.InstancesOrDefault() > 1 {
+	if p.cfg.InstancesOrDefault() > 1 && !p.cfg.MergeLogs {
 		b = fmt.Sprintf("%s-%d", b, p.instance)
 	}
 	return b
@@ -172,6 +176,7 @@ func (p *Proc) Stop() {
 func (p *Proc) closeLogs() {
 	p.mu.Lock()
 	ts := []*logTail{p.outT, p.errT}
+	paths := []string{p.outPath(), p.errPath()}
 	fs := []*os.File{p.outF, p.errF}
 	p.outT, p.errT, p.outF, p.errF = nil, nil, nil, nil
 	p.mu.Unlock()
@@ -180,9 +185,9 @@ func (p *Proc) closeLogs() {
 			f.Close()
 		}
 	}
-	for _, t := range ts {
+	for i, t := range ts {
 		if t != nil {
-			t.Close()
+			p.m.tails.release(p, paths[i]) // the shared tailer closes with its last holder
 		}
 	}
 }
@@ -200,18 +205,6 @@ func (p *Proc) drainLogs() {
 	}
 }
 
-// logLineHook is called with p.mu held (ensureLogs); it captures the name so
-// the tailer goroutine never reads p.cfg.
-func (p *Proc) logLineHook(stream string) func(string) {
-	name := p.cfg.Name
-	return func(line string) {
-		if h := p.m.logHook(); h != nil {
-			h(common.LogLine{TS: time.Now().UnixMilli(), ID: p.id, Instance: p.instance,
-				Name: name, Stream: stream, Line: line})
-		}
-	}
-}
-
 // ensureLogs starts the tailers once and, when writers is set, opens the files
 // the child writes to. They stay open across restarts. Caller holds p.mu.
 func (p *Proc) ensureLogs(writers bool) error {
@@ -224,11 +217,14 @@ func (p *Proc) ensureLogs(writers bool) error {
 		{p.errPath(), "err", &p.errT, &p.errF},
 	} {
 		if *l.t == nil {
-			t, err := startTail(l.path, p.cfg.LogMaxBytes(), p.cfg.LogRetainOrDefault(), p.logLineHook(l.stream))
+			t, err := p.m.tails.acquire(p, l.path, l.stream)
 			if err != nil {
 				return err
 			}
 			*l.t = t
+			if err := p.runAs.chown(l.path); err != nil {
+				return err
+			}
 		}
 		if writers && *l.f == nil {
 			f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
@@ -259,7 +255,31 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 		}
 	}
 	cmd.Dir = cfg.Cwd
+	cred, err := resolveCred(cfg)
+	if err != nil {
+		return nil, err
+	}
+	p.runAs = cred
+	// Precedence, later wins: daemon environment < env_file < env < the user's
+	// HOME, USER and LOGNAME (only when not set before) < PMGO_*.
+	fileEnv, err := loadEnvFiles(cfg.Cwd, cfg.EnvFile, func(msg string) {
+		fmt.Fprintf(os.Stderr, "pm2go: warning: %q: %s\n", cfg.Name, msg)
+	})
+	if err != nil {
+		return nil, err
+	}
 	env := append([]string{}, p.env...)
+	env = append(env, fileEnv...)
+	set := map[string]bool{}
+	for _, kv := range fileEnv {
+		k, _, _ := strings.Cut(kv, "=")
+		set[k] = true
+	}
+	for k, v := range cfg.Env {
+		env = append(env, k+"="+v)
+		set[k] = true
+	}
+	env = append(env, cred.env(set)...)
 	env = append(env,
 		fmt.Sprintf("%s=%s", common.EnvName, cfg.Name),
 		fmt.Sprintf("%s=%d", common.EnvID, p.id),
@@ -269,11 +289,13 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 	if sock := p.m.sdkSocket(); sock != "" {
 		env = append(env, common.EnvSDKSocket+"="+sock)
 	}
-	for k, v := range cfg.Env {
-		env = append(env, k+"="+v)
-	}
 	cmd.Env = env
 	setProcAttr(cmd)
+	if cred != nil {
+		if err := applyCred(cmd, cred); err != nil {
+			return nil, err
+		}
+	}
 	if err := p.ensureLogs(true); err != nil {
 		return nil, err
 	}
@@ -323,7 +345,9 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 			return
 		}
 		c, err := p.nextChild()
+		p.lastErr = ""
 		if err != nil {
+			p.lastErr = err.Error()
 			p.unstable++
 			p.mu.Unlock()
 			fmt.Fprintf(os.Stderr, "pm2go: start %q: %v\n", p.cfg.Name, err)
@@ -517,7 +541,30 @@ func (p *Proc) info() common.ProcessInfo {
 		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode,
 		CreatedAt: p.createdAt.UnixMilli(),
 		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg, Git: gitFor(p.cfg.Cwd),
+		User: p.userLabel(), Error: p.lastErr,
 	}
 	p.sdk.fill(&info)
 	return info
+}
+
+// userLabel is the user the child runs as, for the dashboard; empty for the
+// daemon's own user. It is looked up once per uid and gid setting. Caller
+// holds p.mu.
+func (p *Proc) userLabel() string {
+	if p.cfg.UID == "" && p.cfg.GID == "" {
+		return ""
+	}
+	key := string(p.cfg.UID) + ":" + string(p.cfg.GID)
+	if p.label != "" && strings.HasPrefix(p.label, key+"|") {
+		return strings.TrimPrefix(p.label, key+"|")
+	}
+	label := string(p.cfg.UID)
+	if p.cfg.GID != "" {
+		label += ":" + string(p.cfg.GID)
+	}
+	if c, err := resolveCred(p.cfg); err == nil && c != nil {
+		label = c.label
+	}
+	p.label = key + "|" + label
+	return label
 }
