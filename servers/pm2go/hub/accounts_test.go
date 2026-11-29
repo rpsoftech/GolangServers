@@ -662,12 +662,12 @@ func TestUnknownAndDisabledUsersGetTheSameAnswer(t *testing.T) {
 	off := true
 	api.store.UpdateUser(u.ID, nil, &off) // other admin (bootstrap) still exists
 	r1, _ := login(t, srv, "off", "password-off")
-	b1 := bodyOf(r1)
+	b1 := errorTextOf(bodyOf(r1))
 	api.auth.mu.Lock()
 	api.auth.fails = map[string]failure{}
 	api.auth.mu.Unlock()
 	r2, _ := login(t, srv, "ghost", "whatever")
-	if r1.StatusCode != 401 || r2.StatusCode != 401 || b1 != bodyOf(r2) {
+	if r1.StatusCode != 401 || r2.StatusCode != 401 || b1 != errorTextOf(bodyOf(r2)) {
 		t.Fatalf("responses differ: %d %q vs %d", r1.StatusCode, b1, r2.StatusCode)
 	}
 }
@@ -913,4 +913,15 @@ func TestStartCommandRequiresAdmin(t *testing.T) {
 			t.Fatalf("operator %s = %d, want 502 (allowed, host offline)", action, r.StatusCode)
 		}
 	}
+}
+
+// errorTextOf returns the "error" text of an API error body, so two responses can be compared without their request ids.
+func errorTextOf(body string) string {
+	var e struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal([]byte(body), &e) != nil || e.Error == "" {
+		return body
+	}
+	return e.Error
 }
