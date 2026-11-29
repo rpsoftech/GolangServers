@@ -290,5 +290,8 @@ func (s *server) handle(req common.Request) common.Response {
 	if r, handled := s.handleUpdate(req); handled {
 		return r
 	}
+	if r, handled := s.handleExtra(req); handled {
+		return r
+	}
 	return common.Response{Error: "unknown method " + req.Method}
 }

@@ -4,7 +4,7 @@ Internal process manager modelled on PM2, plus a web dashboard modelled on PM2 P
 
 One binary, `servers/pm2go`, runs in three roles:
 
-- **CLI**: `pm2go start|stop|restart|reload|delete|scale|ls|describe|logs|flush|save|resurrect|link|unlink|startup|kill|version|update`.
+- **CLI**: `pm2go start|stop|restart|reload|delete|reset|scale|ls|describe|logs|flush|save|resurrect|link|unlink|startup|kill|version|update|ecosystem|init|sendSignal|env|trigger|serve|report` (the last seven are PM2 parity commands, see `pm2go-cli.md`).
 - **Daemon** (`pm2go daemon`, auto-spawned by the CLI, or run by systemd with `--resurrect`): supervises processes and hosts the agent.
 - **Hub** (`pm2go hub`): web dashboard, API, alert engine, Telegram notifier. One hub serves many hosts.
 
