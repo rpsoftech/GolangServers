@@ -38,6 +38,8 @@ Usage: pm2go <command> [args]
   save                    write process list to dump file
   resurrect               start processes from dump file
   deploy [-f FILE] <env> setup|update|revert [n]|curr|prev|list|exec "cmd" [--dry-run] [--serial] [--fail-fast]
+  version [--json]        version, channel, os/arch
+  update check|apply|rollback|status|policy   over-the-air updates (pm2go update for help)
   ping                    check the daemon
   kill                    stop all processes and the daemon
 
@@ -131,6 +133,10 @@ func Main(args []string) int {
 		}
 	case "deploy":
 		err = cmdDeploy(rest)
+	case "version", "--version", "-v":
+		err = cmdVersion(rest)
+	case "update":
+		err = cmdUpdate(rest)
 	case "ping":
 		var r map[string]int
 		if err = call(common.MethodPing, nil, &r); err == nil {
@@ -426,10 +432,14 @@ func cmdScale(args []string) error {
 func cmdDaemon(args []string) error {
 	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
 	res := fs.Bool("resurrect", false, "start saved processes on boot")
+	check := fs.Bool("check", false, "load the configuration files, open nothing, exit 0 when they are fine (update self-test)")
 	if _, _, err := parseInterspersed(fs, args); err != nil {
 		return err
 	}
-	return daemon.Run(daemon.Options{Resurrect: *res, OnReady: func(m *daemon.Manager) (func(), func()) {
+	if *check {
+		return daemon.SelfCheck()
+	}
+	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, OnReady: func(m *daemon.Manager) (func(), func()) {
 		a := agent.New(m, Version)
 		a.Reload()
 		return a.Reload, a.Stop

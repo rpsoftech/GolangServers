@@ -24,6 +24,7 @@ type Manager struct {
 	nextID int
 	lns    *listeners
 	sdk    atomic.Pointer[sdkServer] // SDK socket server, nil until ServeSDK
+	upd    atomic.Pointer[Updater]   // over-the-air updates, set by Run
 
 	stateOn   atomic.Bool   // state file persistence enabled (EnableState)
 	persistMu sync.Mutex    // one state write at a time

@@ -125,6 +125,6 @@ func newAdoptedChild(r procRecord) *child {
 		c.started = time.UnixMilli(r.StartedAt)
 	}
 	exited := watchExit(r.PID, r.StartTime)
-	go func() { <-exited; c.waitCh <- nil }()
+	go func() { <-exited; reapAdopted(r.PID); c.waitCh <- nil }()
 	return c
 }
