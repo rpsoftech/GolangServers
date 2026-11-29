@@ -99,6 +99,11 @@ type ServerState struct {
 	LastSeen    int64            `json:"last_seen"`
 	ConnectedAt int64            `json:"connected_at"`
 	Snapshot    *common.Snapshot `json:"snapshot,omitempty"`
+	// Update is the last update status the agent sent (nil before the first),
+	// UpdateAt when it arrived (hub clock, unix ms).
+	Update         *common.UpdateStatus `json:"update,omitempty"`
+	UpdateAt       int64                `json:"update_at,omitempty"`
+	updateFailedAt int64                // hub time the current failure was first seen
 }
 
 // LogSub receives live log lines for one server/process.
@@ -128,6 +133,8 @@ type Registry struct {
 	Issues *Issues
 	seq    uint64
 	deploy deployTracker
+	upd    updateHub    // latest versions and staged rollouts (updates.go)
+	rolls  rolloutStore // zero value is usable
 }
 
 func NewRegistry(store *Store, issues *Issues) *Registry {

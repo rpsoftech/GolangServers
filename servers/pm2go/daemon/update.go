@@ -519,6 +519,7 @@ func (u *Updater) ApplyAsync(p common.UpdateParams) error {
 		u.opMu.Unlock()
 		return err
 	}
+	u.setPhase(common.UpdateDownloading) // before the reply: no stale "failed" status can follow it
 	go func() {
 		defer u.opMu.Unlock()
 		_ = u.run(context.Background(), p, cfg, channel)

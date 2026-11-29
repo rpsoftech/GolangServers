@@ -92,6 +92,7 @@ func Main(args []string) int {
 	case "daemon":
 		err = cmdDaemon(rest)
 	case "hub":
+		hub.Version = Version
 		err = hub.Run(rest)
 	case "reload":
 		err = cmdTarget("reload", rest)

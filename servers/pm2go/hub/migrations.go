@@ -23,6 +23,8 @@ var migrations = []migration{
 	{version: 3, name: "deployments", sql: schemaV3},
 	{version: 4, name: "alert channels, silences, delivery results", sql: schemaV4, fn: migrateTelegramToChannels},
 	{version: 6, name: "custom metrics and app error reports", sql: schemaV6},
+	// 7 (transaction tracing) and 8 (profiling) are reserved by other branches.
+	{version: 9, name: "update rollouts", sql: schemaV9},
 }
 
 const schemaV2 = `

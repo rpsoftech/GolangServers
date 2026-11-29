@@ -55,6 +55,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/servers/{name}/logs", viewer(a.logs))
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // action "delete" needs admin, checked in the handler
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
+	a.updateRoutes(mux, viewer, operator, admin)                            // over-the-air updates and rollouts (api_updates.go)
 	mux.HandleFunc("GET /api/logs/ws", viewer(a.logsWS))
 	mux.HandleFunc("GET /api/logs/search", viewer(a.logSearch))
 	mux.HandleFunc("GET /api/logs/context", viewer(a.logContext))
@@ -173,6 +174,11 @@ func (a *API) agentWS(w http.ResponseWriter, r *http.Request) {
 			if json.Unmarshal(env.Data, &l) == nil {
 				a.reg.OnLogs(ag.name, l)
 			}
+		case common.MsgUpdateStatus:
+			var u common.UpdateStatus
+			if json.Unmarshal(env.Data, &u) == nil {
+				a.reg.OnUpdateStatus(ag.name, u)
+			}
 		case common.MsgAppError:
 			var e common.AppError
 			if json.Unmarshal(env.Data, &e) == nil {
@@ -199,6 +205,10 @@ type serverSummary struct {
 	Running   int                  `json:"online_processes"`
 	Errored   int                  `json:"errored_processes"`
 	AlertsMax string               `json:"alert_level,omitempty"`
+	Version   string               `json:"version,omitempty"`
+	// UpdateAvailable is set when a newer pm2go release exists for the host's channel.
+	UpdateAvailable bool   `json:"update_available,omitempty"`
+	UpdateState     string `json:"update_state,omitempty"`
 }
 
 func (a *API) servers(w http.ResponseWriter, r *http.Request) {
@@ -212,6 +222,8 @@ func (a *API) servers(w http.ResponseWriter, r *http.Request) {
 	out := make([]serverSummary, 0, len(states))
 	for _, s := range states {
 		sum := serverSummary{Name: s.Name, Online: s.Online, Hostname: s.Hello.Hostname, LastSeen: s.LastSeen, AlertsMax: worst[s.Name]}
+		uv := a.reg.updateViewOf(s)
+		sum.Version, sum.UpdateAvailable, sum.UpdateState = uv.Version, uv.Available, uv.State
 		if s.Snapshot != nil {
 			sy := s.Snapshot.System
 			sum.System = &sy

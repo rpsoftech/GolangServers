@@ -16,18 +16,20 @@ import (
 
 // Rule types.
 const (
-	TypeSystemCPU    = "system_cpu"    // percent
-	TypeSystemMemory = "system_memory" // percent
-	TypeSystemDisk   = "system_disk"   // percent
-	TypeSystemLoad   = "system_load"   // load1 per CPU core x100 (100 = one runnable task per core)
-	TypeProcCPU      = "proc_cpu"      // percent of one core, summed over instances
-	TypeProcMemory   = "proc_memory"   // MB, summed over instances
-	TypeProcStatus   = "proc_status"   // an instance is errored (crash loop gave up)
-	TypeRestartLoop  = "restart_loop"  // Count crashes within WindowS
-	TypeLogErrors    = "log_errors"    // Count matching log lines within WindowS
-	TypeServerOffl   = "server_offline"
-	TypeDeployment   = "deployment"    // a process started running a new git revision within WindowS (default 60 s)
-	TypeCustomMetric = "custom_metric" // an SDK metric of a process compared with Threshold
+	TypeSystemCPU     = "system_cpu"    // percent
+	TypeSystemMemory  = "system_memory" // percent
+	TypeSystemDisk    = "system_disk"   // percent
+	TypeSystemLoad    = "system_load"   // load1 per CPU core x100 (100 = one runnable task per core)
+	TypeProcCPU       = "proc_cpu"      // percent of one core, summed over instances
+	TypeProcMemory    = "proc_memory"   // MB, summed over instances
+	TypeProcStatus    = "proc_status"   // an instance is errored (crash loop gave up)
+	TypeRestartLoop   = "restart_loop"  // Count crashes within WindowS
+	TypeLogErrors     = "log_errors"    // Count matching log lines within WindowS
+	TypeServerOffl    = "server_offline"
+	TypeDeployment    = "deployment"     // a process started running a new git revision within WindowS (default 60 s)
+	TypeCustomMetric  = "custom_metric"  // an SDK metric of a process compared with Threshold
+	TypeAgentOutdated = "agent_outdated" // the host runs a pm2go older than the newest release, known for Threshold days
+	TypeUpdateFailed  = "update_failed"  // an update on the host failed or was rolled back within WindowS (default 24 h)
 )
 
 // Rule is one alert definition. Several rules of the same type with different
@@ -85,6 +87,14 @@ func (r *Rule) Validate() error {
 			return errors.New(`comparison must be ">" or "<"`)
 		}
 	case TypeProcStatus, TypeServerOffl:
+	case TypeAgentOutdated:
+		if r.Threshold < 0 {
+			return errors.New("threshold (days) must be >= 0")
+		}
+	case TypeUpdateFailed:
+		if r.WindowS < 0 {
+			return errors.New("window_s must be >= 0")
+		}
 	case TypeDeployment:
 		if r.WindowS < 0 {
 			return errors.New("window_s must be >= 0")
@@ -403,6 +413,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			out = append(out, e.observeDeployments(r, sv.Name, now)...)
 		case TypeCustomMetric:
 			out = append(out, e.observeCustom(r, sv)...)
+		case TypeAgentOutdated, TypeUpdateFailed:
+			out = append(out, e.observeUpdates(r, sv, now)...)
 		}
 	}
 	return out
