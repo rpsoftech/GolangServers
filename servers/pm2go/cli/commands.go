@@ -34,8 +34,9 @@ Usage: pm2go <command> [args]
   link --hub URL --key KEY [--name MACHINE] [--hub-ca FILE]   connect this host to a hub
   unlink                  disconnect from the hub
   hub [--listen :8080]    run the web dashboard server
-  startup [daemon|hub]    install a systemd unit (run as root)
-  unstartup [daemon|hub]  remove the systemd unit
+  startup [daemon|hub] [--user [--enable-linger]]   install a systemd unit (root, or --user without root)
+  startup status [--user]  show unit state and recent journal lines
+  unstartup [daemon|hub] [--user]   remove the systemd unit
   list | ls | status      list processes
   jlist                   list processes as JSON
   describe <id|name>      show process details
