@@ -259,7 +259,10 @@ func TestLogIngestNeverBlocksAndCountsDrops(t *testing.T) {
 // is either stored or counted as dropped.
 func TestLogSustained5kPerSecond(t *testing.T) {
 	ls := newLogs(t, LogOptions{RatePerSec: 10000})
-	const seconds, perSec, batch = 3, 5000, 50
+	seconds, perSec, batch := 3, 5000, 50
+	if raceOn {
+		seconds = 1
+	}
 	var produced int64
 	var worst time.Duration
 	start := time.Now()
@@ -274,7 +277,7 @@ func TestLogSustained5kPerSecond(t *testing.T) {
 		if d := time.Since(t0); d > worst {
 			worst = d
 		}
-		time.Sleep(time.Until(start.Add(time.Duration(tick+1) * time.Second * batch / perSec)))
+		time.Sleep(time.Until(start.Add(time.Duration(tick+1) * time.Second * time.Duration(batch) / time.Duration(perSec))))
 	}
 	ls.Flush()
 	if worst > 2*time.Second { // a stalled ingest takes far longer; a slow CI box does not reach this
@@ -347,14 +350,17 @@ func TestLogRetentionByAge(t *testing.T) {
 // Soak: far more data than the size limit is written while the pruner runs; the
 // file stays within a small multiple of the limit and the newest lines are kept.
 func TestLogRetentionBoundsFileSize(t *testing.T) {
-	const maxMB = 2
+	maxMB, perRound, rounds := 2, 1000, 24
+	if raceOn {
+		maxMB, perRound, rounds = 1, 400, 20
+	}
 	ls := newLogs(t, LogOptions{MaxMB: maxMB, RatePerSec: 10_000_000, QueueCap: 100000, PruneChunk: 300})
 	pad := strings.Repeat("0123456789abcdef", 8) // 128 bytes of text per line
 	id := 0
 	var worst, worstPeak int64
-	for round := 0; round < 24; round++ {
+	for round := 0; round < rounds; round++ {
 		var b []common.LogLine
-		for i := 0; i < 1000; i++ {
+		for i := 0; i < perRound; i++ {
 			id++
 			b = append(b, ll("api", "out", fmt.Sprintf("soak %d %s", id, pad), time.Now().UnixMilli()))
 		}
