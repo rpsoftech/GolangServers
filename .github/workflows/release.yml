@@ -90,9 +90,11 @@ jobs:
           else
             ENV="$INPUT_ENV"; COMPONENT="$INPUT_COMPONENT"; VERSION="$INPUT_VERSION"
           fi
-          echo "env=$ENV" >> "$GITHUB_OUTPUT"
-          echo "component=$COMPONENT" >> "$GITHUB_OUTPUT"
-          echo "version=${VERSION:-0}" >> "$GITHUB_OUTPUT"
+          {
+            echo "env=$ENV"
+            echo "component=$COMPONENT"
+            echo "version=${VERSION:-0}"
+          } >> "$GITHUB_OUTPUT"
           if [ -z "$COMPONENT" ]; then
             echo "No releasable component changed; nothing to release."
           else

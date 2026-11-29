@@ -110,10 +110,10 @@ Reusable code lives in two places in this repository, so another program can cop
 
 | Practice | Status | Notes |
 |----------|--------|-------|
-| Change detector so docs-only changes skip heavy jobs, tested itself | Planned (#144) | |
-| Parallel jobs, layer cache, one aggregate check for branch protection | Partly done, planned (#144) | jobs are parallel and cached; the aggregate `ci-ok` check is planned |
+| Change detector so docs-only changes skip heavy jobs, tested itself | Done | `ops-kit/ci/changes.sh`, see [ci-hygiene.md](ci-hygiene.md) |
+| Parallel jobs, layer cache, one aggregate check for branch protection | Done | `ci-ok` and `pm2go-ok`; the owner requires them in branch protection |
 | Test shell scripts with fake commands on `PATH` | Planned (#141) | |
-| `govulncheck`, `actionlint`, compose validation | Planned (#144) | `govulncheck` runs through `go run ...@version`, so `go.mod` stays untouched |
+| `govulncheck`, `actionlint`, `shellcheck`, compose validation | Done | `govulncheck` runs through `go run ...@version`, so `go.mod` stays untouched |
 | Own database per test package | Done | tests use temporary directories |
 | Browser end-to-end tests, accessibility checks, no sideways scroll at phone width | Later | with the dashboard UX issue (#137); needs Node and browsers in CI, no `go.mod` change |
 
@@ -121,8 +121,8 @@ Reusable code lives in two places in this repository, so another program can cop
 
 | Practice | Status | Notes |
 |----------|--------|-------|
-| Grouped Dependabot updates | Planned (#144) | monthly, because a `go.mod` change releases every component to STAGING |
-| Combine conflicting dependency PRs, regenerate the lockfile with the tool, never by hand | Planned (#144) | written down in `release-pipeline.md` |
+| Grouped Dependabot updates | Done | monthly, because a `go.mod` change releases every component to STAGING |
+| Combine conflicting dependency PRs, regenerate the lockfile with the tool, never by hand | Done | written down in `release-pipeline.md` |
 | Read a red dependency PR's log before blaming the update | Reference | |
 
 ## Working practice
@@ -130,9 +130,9 @@ Reusable code lives in two places in this repository, so another program can cop
 | Practice | Status | Notes |
 |----------|--------|-------|
 | Build in stages, stop for review after each | Done | feature PRs into the integration branch, one review PR to `main` |
-| Project instruction file with decisions, open decisions and working rules; notes page about surprises | Partly done, planned (#144) | `CLAUDE.md` and the knowledge base exist; `lessons.md` is planned |
-| Feature branches, PR template with checklist, review, squash merges, honest "not tested" section | Partly done, planned (#144) | the template is planned |
-| One roadmap issue with checkboxes, ticked only when fully done | Planned | see the roadmap issue linked from `pm2go-status.md` |
+| Project instruction file with decisions, open decisions and working rules; notes page about surprises | Done | `CLAUDE.md`, the knowledge base and [lessons.md](lessons.md) |
+| Feature branches, PR template with checklist, review, squash merges, honest "not tested" section | Done | `.github/pull_request_template.md` |
+| One roadmap issue with checkboxes, ticked only when fully done | Done (rule) | one roadmap issue holds the checkboxes (linked from `pm2go-status.md`); tick a box only when the work is merged, tested and documented, never for partly done work, and say in a comment what is left instead |
 | Add tooling when it pays for itself, remove it when it does not | Reference | the Grafana, Prometheus and Loki experiment from the source project was removed; pm2go has a Prometheus endpoint only as an option (#134) |
 
 ## Using this in another project
