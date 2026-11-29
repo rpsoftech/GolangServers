@@ -20,6 +20,7 @@ type migration struct {
 var migrations = []migration{
 	{version: 1, name: "initial schema", sql: schemaV1},
 	{version: 2, name: "users, sessions, api tokens, audit log", sql: schemaV2},
+	{version: 3, name: "deployments", sql: schemaV3},
 }
 
 const schemaV2 = `
@@ -47,6 +48,16 @@ CREATE TABLE audit (
   action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
   success INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX audit_ts ON audit(ts);
+`
+
+const schemaV3 = `
+CREATE TABLE deployments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, server TEXT NOT NULL, name TEXT NOT NULL,
+  revision TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '', dirty INTEGER NOT NULL DEFAULT 0, prev_revision TEXT NOT NULL DEFAULT '');
+CREATE INDEX deployments_server_ts ON deployments(server, ts);
+CREATE TABLE deploy_baseline (
+  server TEXT NOT NULL, name TEXT NOT NULL, revision TEXT NOT NULL, PRIMARY KEY (server, name));
 `
 
 const schemaV1 = `

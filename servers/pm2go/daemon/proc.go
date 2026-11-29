@@ -280,6 +280,7 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 // nextChild returns the adopted process on the first round, a fresh spawn
 // afterwards. Caller holds p.mu.
 func (p *Proc) nextChild() (*child, error) {
+	refreshGit(p.cfg.Cwd) // a restart is how a new deployment shows up
 	if a := p.adopted; a != nil {
 		p.adopted = nil
 		return a, p.ensureLogs(false)
@@ -510,6 +511,6 @@ func (p *Proc) info() common.ProcessInfo {
 		PID: p.pid, Restarts: p.restarts, Unstable: p.unstable, UptimeMs: up,
 		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode,
 		CreatedAt: p.createdAt.UnixMilli(),
-		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg,
+		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg, Git: gitFor(p.cfg.Cwd),
 	}
 }
