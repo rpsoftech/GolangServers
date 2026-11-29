@@ -44,7 +44,7 @@ jobs:
       - name: shellcheck
         run: |
           shellcheck --version
-          shellcheck -x -s sh \
+          shellcheck -x -P SCRIPTDIR -s sh \
             ops-kit/deploy/update.sh \
             ops-kit/systemd/install.sh \
             ops-kit/watchdog/watchdog.sh \

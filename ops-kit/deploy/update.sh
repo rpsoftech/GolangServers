@@ -175,6 +175,7 @@ short() { printf '%s' "${1#sha256:}" | cut -c1-12; }
 
 # ---- lock -----------------------------------------------------------------
 LOCK_DIR=
+# shellcheck disable=SC2329  # called through the EXIT trap
 cleanup() {
 	if [ -n "$LOCK_DIR" ]; then
 		rm -rf "${LOCK_DIR:?}"
@@ -184,7 +185,7 @@ trap cleanup EXIT
 trap 'exit 1' INT TERM
 
 if [ "$LOCK_MODE" = auto ]; then
-	if command -v flock >/dev/null 2>&1; then LOCK_MODE=flock; else LOCK_MODE=mkdir; fi
+	if command -v flock >/dev/null 2>&1; then LOCK_MODE="flock"; else LOCK_MODE="mkdir"; fi
 fi
 case $LOCK_MODE in
 flock)

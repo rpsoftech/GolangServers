@@ -127,6 +127,7 @@ fi
 
 NOW=${WD_NOW:-$(date +%s)}
 TMP=$(mktemp -d)
+# shellcheck disable=SC2329  # called through the EXIT trap
 cleanup() { rm -rf "${TMP:?}"; }
 trap cleanup EXIT
 trap 'exit 1' INT TERM

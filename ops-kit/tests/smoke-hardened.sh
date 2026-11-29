@@ -34,7 +34,7 @@ FILES="-f $DEPLOY/docker-compose.yml -f $DEPLOY/docker-compose.hardened.yml"
 if [ "$MODE" = build ]; then
 	FILES="$FILES -f $DEPLOY/docker-compose.build.yml"
 else
-	export PM2GO_IMAGE=$REF
+	export PM2GO_IMAGE="$REF"
 fi
 export PM2GO_DOMAIN=smoke.example.test
 
