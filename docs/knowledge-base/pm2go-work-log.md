@@ -46,6 +46,7 @@ Size: S small (hours), M medium (1 day), L large (several days). Lane: which are
 | [#104](https://github.com/rpsoftech/GolangServers/issues/104) | Transaction tracing | L | sdk+hub | #103 | `sdk/trace`, hub, UI | [`104-transaction-tracing.md`](pm2go-work/104-transaction-tracing.md) |
 | [#105](https://github.com/rpsoftech/GolangServers/issues/105) | Remote CPU and heap profiling | L | sdk+hub | #103 | `sdk/profile.go`, hub, UI | [`105-remote-cpu-and-heap-profiling.md`](pm2go-work/105-remote-cpu-and-heap-profiling.md) |
 | [#106](https://github.com/rpsoftech/GolangServers/issues/106) | Verify on real infrastructure (Docker, Caddy, Linux, Telegram) | M | human | none | docs only | [`106-verify-on-real-infrastructure-docker-cad.md`](pm2go-work/106-verify-on-real-infrastructure-docker-cad.md) |
+| [#122](https://github.com/rpsoftech/GolangServers/issues/122) | Over-the-air updates for all servers | L | daemon+hub+release | #104, #105 (merge order) | `common/proto.go`, `agent/agent.go`, `hub/api.go`, `hub/migrations.go`, `utility/deploy/components.go` | [`122-over-the-air-updates.md`](pm2go-work/122-over-the-air-updates.md) |
 
 Status values (in the `Status:` line of each issue file): `open`, `in progress`, `in review`, `done`, `blocked (reason)`.
 

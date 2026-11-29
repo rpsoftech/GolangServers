@@ -818,6 +818,18 @@
    "ext:caddy",
    "ext:docker",
    "ext:systemd"
+  ],
+  "122": [
+   "comp:cli",
+   "comp:daemon",
+   "comp:agent",
+   "comp:protocol",
+   "comp:hub",
+   "comp:alert-engine",
+   "comp:dashboard-ui",
+   "comp:store",
+   "comp:ci",
+   "comp:supervisor"
   ]
  }
 }

@@ -1010,6 +1010,19 @@
    }
   },
   {
+   "id": "issue:122",
+   "kind": "issue",
+   "name": "#122 Over-the-air updates for all servers",
+   "status": "open",
+   "extra": {
+    "branch": "",
+    "issue": "https://github.com/rpsoftech/GolangServers/issues/122",
+    "pr": "",
+    "size_lane_needs": "L | Lane: daemon+hub+release | Needs first: #104, #105 (merge order only, migration 9)",
+    "work_file": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
+   }
+  },
+  {
    "id": "doc:pm2go-work/000-project.md",
    "kind": "doc",
    "name": "000-project.md",
@@ -1159,6 +1172,14 @@
    "name": "106-verify-on-real-infrastructure-docker-cad.md",
    "extra": {
     "path": "docs/knowledge-base/pm2go-work/106-verify-on-real-infrastructure-docker-cad.md"
+   }
+  },
+  {
+   "id": "doc:pm2go-work/122-over-the-air-updates.md",
+   "kind": "doc",
+   "name": "122-over-the-air-updates.md",
+   "extra": {
+    "path": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
    }
   }
  ],
@@ -2141,6 +2162,71 @@
   {
    "from": "issue:106",
    "to": "doc:pm2go-work/106-verify-on-real-infrastructure-docker-cad.md",
+   "kind": "tracked_in"
+  },
+  {
+   "from": "issue:122",
+   "to": "issue:104",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:122",
+   "to": "issue:105",
+   "kind": "depends_on"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:cli",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:daemon",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:agent",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:protocol",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:hub",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:alert-engine",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:dashboard-ui",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:store",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:ci",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "comp:supervisor",
+   "kind": "changes"
+  },
+  {
+   "from": "issue:122",
+   "to": "doc:pm2go-work/122-over-the-air-updates.md",
    "kind": "tracked_in"
   }
  ]
