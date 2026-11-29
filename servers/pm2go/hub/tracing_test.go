@@ -75,7 +75,10 @@ func TestMigrationSevenAddsTracingTables(t *testing.T) {
 func TestRouteStatisticsMergeAndQuery(t *testing.T) {
 	e := setup(t)
 	tr := e.reg.Trace
-	minute := time.Now().Truncate(time.Minute).UnixMilli()
+	// A minute that is fully in the past: with the current minute the query end
+	// is clipped to "now", and in the first second of a minute the expected
+	// rps below has a zero or negative denominator (flaky on a loaded runner).
+	minute := time.Now().Truncate(time.Minute).Add(-2 * time.Minute).UnixMilli()
 	var fast, slow []int64
 	for i := 0; i < 1000; i++ {
 		fast = append(fast, int64(2000+i*10))    // 2 ms .. 12 ms
