@@ -233,9 +233,9 @@ func TestHelloAndMetrics(t *testing.T) {
 	if r, ok := vals["hits"].(float64); !ok || r <= 0 || types["hits"] != "meter" {
 		t.Errorf("hits = %v (%v)", vals["hits"], types["hits"])
 	}
-	if !Connected() {
-		t.Error("should be connected")
-	}
+	// the connected flag is set by the client goroutine, which may still be
+	// running when the daemon has already read the messages
+	eventually(t, "connected", Connected)
 	// metrics keep coming at the interval
 	cnt.Inc()
 	eventually(t, "updated counter", func() bool {
