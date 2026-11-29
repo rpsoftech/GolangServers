@@ -122,7 +122,7 @@ pm2go link --hub https://pm2.example.com --key <agent key> --hub-ca /etc/pm2go/c
 
 Open `https://<your domain>/`, sign in as `admin` with the printed initial password (you must change it at once), then:
 
-1. Settings, Telegram: paste the bot token, add chats with a minimum level, press "Send test".
+1. Channels: add a Telegram channel (bot token and chat id) with a minimum level, press "Send test".
 2. Alerts: review the 13 default rules and adjust thresholds.
 3. Settings shows the exact `pm2go link` command for hosts.
 

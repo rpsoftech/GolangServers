@@ -6,17 +6,20 @@ const RULE_TYPES = {
   proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''],
   custom_metric: ['Custom metric (SDK)', 'custom']
 };
+const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
 async function pageAlerts() {
   const main = shell('#/alerts');
-  const active = h('div'), rules = h('div'), hist = h('div');
-  main.append(h('div', { class: 'row' }, h('h1', {}, 'Alerts'), h('span', { class: 'right' }, can('admin') ? h('button', { class: 'primary', on: { click: () => ruleForm(null, load) } }, 'New rule') : null)),
+  const active = h('div'), rules = h('div'), hist = h('div'), sils = h('div');
+  main.append(h('div', { class: 'row' }, h('h1', {}, 'Alerts'), h('span', { class: 'right row' }, can('operator') ? h('button', { on: { click: () => silenceForm({}, load) } }, 'Silence alerts') : null, can('admin') ? h('button', { class: 'primary', on: { click: () => ruleForm(null, load) } }, 'New rule') : null)),
     h('div', { class: 'sub' }, 'Rules fire after the condition holds for the set duration. A higher level covers lower ones for the same target.'),
-    h('h2', {}, 'Active'), active, h('h2', {}, 'Rules'), rules, h('h2', {}, 'History'), hist);
+    h('h2', {}, 'Active'), active, h('h2', {}, 'Silences'), sils, h('h2', {}, 'Rules'), rules, h('h2', {}, 'History'), hist);
   async function load() {
     try {
-      const [act, rl, hi] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50')]);
+      const [act, rl, hi, sl] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50'), api('/api/silences')]);
+      sils.replaceChildren(silenceList(sl, load));
       active.replaceChildren(act.length ? h('div', { class: 'strip' }, act.map(a => h('div', { class: 'alert ' + a.level }, badge(a.level), badge(a.state), a.suppressed ? badge('covered', 'ignored') : null,
-        h('b', {}, a.rule_name), h('span', {}, a.server + (a.process ? ' / ' + a.process : '')), h('span', { class: 'd' }, a.detail), h('span', { class: 'sub', style: 'margin:0' }, ago(a.since))))) : h('div', { class: 'empty card' }, 'Nothing firing'));
+        h('b', {}, a.rule_name), h('span', {}, a.server + (a.process ? ' / ' + a.process : '')), h('span', { class: 'd' }, a.detail), h('span', { class: 'sub', style: 'margin:0' }, ago(a.since)),
+        !can('operator') ? null : h('button', { class: 'sm', title: 'Pause notifications for this alert for one hour', on: { click: () => silenceForm({ matcher_server: a.server, matcher_process: a.process, matcher_rule: a.rule_name, duration_s: 3600, comment: '' }, load) } }, 'Silence')))) : h('div', { class: 'empty card' }, 'Nothing firing'));
       rules.replaceChildren(h('div', { class: 'tablewrap' }, h('table', {},
         h('tr', {}, ['On', 'Level', 'Name', 'Condition', 'Scope', 'Repeat', ''].map(x => h('th', {}, x))),
         rl.map(r => h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: r.enabled, disabled: !can('admin'), on: { change: async e => { await api('/api/alerts/rules/' + r.id, { method: 'PUT', body: { ...r, enabled: e.target.checked } }); } } })),
@@ -24,12 +27,19 @@ async function pageAlerts() {
           h('td', {}, r.repeat_s ? 'every ' + fmtDur(r.repeat_s * 1000) : '–'),
           h('td', { class: 'row' }, !can('admin') ? null : [h('button', { class: 'sm', on: { click: () => ruleForm(r, load) } }, 'Edit'),
             h('button', { class: 'sm danger', on: { click: async () => { if (confirm('Delete rule ' + r.name + '?')) { await api('/api/alerts/rules/' + r.id, { method: 'DELETE' }); load(); } } } }, 'Delete')]))))));
-      hist.replaceChildren(hi.length ? h('div', { class: 'tablewrap' }, h('table', {}, h('tr', {}, ['Time', 'State', 'Level', 'Rule', 'Target', 'Detail', 'Telegram'].map(x => h('th', {}, x))),
+      hist.replaceChildren(hi.length ? h('div', { class: 'tablewrap' }, h('table', {}, h('tr', {}, ['Time', 'State', 'Level', 'Rule', 'Target', 'Detail', 'Delivery'].map(x => h('th', {}, x))),
         hi.map(e => h('tr', {}, h('td', {}, dt(e.ts)), h('td', {}, badge(e.state)), h('td', {}, badge(e.level)), h('td', {}, e.rule_name),
-          h('td', {}, e.server + (e.process ? ' / ' + e.process : '')), h('td', {}, e.message), h('td', {}, e.notified ? 'sent' : '–'))))) : h('div', { class: 'empty card' }, 'No history yet'));
+          h('td', {}, e.server + (e.process ? ' / ' + e.process : '')), h('td', {}, e.message), h('td', {}, deliveryCell(e)))))) : h('div', { class: 'empty card' }, 'No history yet'));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   every(5000, load);
+}
+function deliveryCell(e) {
+  const kids = [];
+  if (e.silenced) kids.push(badge('silenced', 'warning'), ' ');
+  kids.push(e.notified ? 'sent to ' + e.notified_count : (e.silenced ? 'held' : '–'));
+  if (e.notify_error) kids.push(h('div', { class: 'sub', style: 'margin:0;color:var(--crit)' }, e.notify_error));
+  return kids;
 }
 function describeRule(r) {
   const d = r.duration_s ? ` for ${fmtDur(r.duration_s * 1000)}` : '';
@@ -46,8 +56,8 @@ function describeRule(r) {
   return r.type;
 }
 async function ruleForm(rule, done) {
-  const r = rule || { name: '', enabled: true, level: 'warning', type: 'proc_cpu', server: '', process: '', threshold: 80, duration_s: 300, window_s: 300, count: 5, pattern: '', stream: '', repeat_s: 0, notify_resolved: true, chats: [] };
-  const tg = await api('/api/settings/telegram');
+  const r = rule || { name: '', enabled: true, level: 'warning', type: 'proc_cpu', server: '', process: '', threshold: 80, duration_s: 300, window_s: 300, count: 5, pattern: '', stream: '', repeat_s: 0, notify_resolved: true, chats: [], destinations: [] };
+  const dests = await api('/api/channels');
   const f = {};
   const mk = (key, type = 'text') => { if (!f[key]) f[key] = h('input', { type, value: r[key] ?? '' }); return f[key]; };
   const inp = (key, label, type = 'text', cls = '') => h('div', { class: cls }, h('label', {}, label), mk(key, type));
@@ -56,7 +66,8 @@ async function ruleForm(rule, done) {
   f.stream = h('select', {}, [['', 'both'], ['out', 'stdout'], ['err', 'stderr']].map(([v, l]) => h('option', { value: v, selected: v === r.stream }, l)));
   f.cmp = h('select', {}, ['>', '<'].map(c => h('option', { value: c, selected: c === (r.comparison || '>') }, c)));
   f.enabled = h('input', { type: 'checkbox', checked: r.enabled }); f.nr = h('input', { type: 'checkbox', checked: r.notify_resolved });
-  const chatBoxes = tg.chats.map(c => ({ c, box: h('input', { type: 'checkbox', checked: (r.chats || []).includes(c.chat_id) }) }));
+  // a rule from before channels names Telegram chat ids: tick the channel of that chat
+  const destBoxes = dests.map(d => ({ d, box: h('input', { type: 'checkbox', checked: (r.destinations || []).includes(d.id) || (d.kind === 'telegram' && (r.chats || []).includes(d.chat_id)) }) }));
   const groups = {
     threshold: () => [inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
     count: () => [inp('count', 'Crash count', 'number'), inp('window_s', 'Window (seconds)', 'number')],
@@ -75,8 +86,8 @@ async function ruleForm(rule, done) {
       inp('server', 'Server (empty = all)'), inp('process', 'Process (empty = all)'), dyn,
       inp('repeat_s', 'Remind every (seconds, 0 = never)', 'number'),
       h('div', { class: 'full' }, h('label', { class: 'check' }, f.enabled, 'Enabled'), h('label', { class: 'check' }, f.nr, 'Send a message when resolved')),
-      h('div', { class: 'full' }, h('label', {}, 'Telegram chats (none ticked = every chat whose minimum level allows it)'),
-        chatBoxes.length ? chatBoxes.map(({ c, box }) => h('label', { class: 'check' }, box, `${c.name || c.chat_id} (min ${c.min_level})`)) : h('div', { class: 'sub' }, 'No chats configured under Settings yet.'))),
+      h('div', { class: 'full' }, h('label', {}, 'Send to (none ticked = every enabled channel whose minimum level allows it)'),
+        destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
       const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], custom: ['threshold', 'duration_s'], '': ['duration_s'] }[kind] || [];
@@ -84,7 +95,8 @@ async function ruleForm(rule, done) {
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
         metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '',
-        repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, chats: chatBoxes.filter(x => x.box.checked).map(x => x.c.chat_id) };
+        repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
+        chats: (r.chats || []).filter(id => !dests.some(d => d.kind === 'telegram' && d.chat_id === id)) }; // keep only chat ids no channel covers, so the rule's reach never widens
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }
       catch (e) { toast(e.message, true); } } } }, 'Save'), h('button', { on: { click: () => modal.remove() } }, 'Cancel'))));
   document.body.append(modal);

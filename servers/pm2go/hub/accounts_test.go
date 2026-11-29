@@ -119,9 +119,15 @@ var routeMatrix = []route{
 	{"GET", "/api/alerts/active", "", roleViewer, false},
 	{"GET", "/api/alerts/history", "", roleViewer, false},
 	{"GET", "/api/settings/info", "", roleViewer, false},
-	{"GET", "/api/settings/telegram", "", roleAdmin, false},
-	{"PUT", "/api/settings/telegram", `{"chats":[{"name":"x"}]}`, roleAdmin, false},
-	{"POST", "/api/settings/telegram/test", `{}`, roleAdmin, false},
+	{"GET", "/api/channels", "", roleAdmin, false},
+	{"POST", "/api/channels", `{}`, roleAdmin, false},
+	{"PUT", "/api/channels/9999", `{}`, roleAdmin, false},
+	{"DELETE", "/api/channels/9999", "", roleAdmin, false},
+	{"POST", "/api/channels/9999/test", "", roleAdmin, false},
+	{"GET", "/api/alerts/deliveries", "", roleViewer, false},
+	{"GET", "/api/silences", "", roleViewer, false},
+	{"POST", "/api/silences", `{}`, roleOperator, false},
+	{"DELETE", "/api/silences/9999", "", roleOperator, false},
 	{"GET", "/api/users", "", roleAdmin, false},
 	{"POST", "/api/users", `{}`, roleAdmin, true},
 	{"PUT", "/api/users/9999", `{}`, roleAdmin, true},
@@ -142,9 +148,13 @@ var publicRoutes = map[string]bool{"GET /": true, "GET /healthz": true, "GET /ag
 
 // Every route registered in api.go must appear in the matrix or the public list.
 func TestRouteMatrixCoversEveryRoute(t *testing.T) {
-	src, err := os.ReadFile("api.go")
-	if err != nil {
-		t.Fatal(err)
+	var src []byte
+	for _, f := range []string{"api.go", "api_channels.go"} { // files that register routes
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src = append(src, b...)
 	}
 	inMatrix := map[string]bool{}
 	for _, r := range routeMatrix {
@@ -222,12 +232,12 @@ func TestOperatorCannotDeleteProcessButCanRestart(t *testing.T) {
 
 func TestViewerNeverSeesSecrets(t *testing.T) {
 	srv, api, cfg := newAPI(t)
-	if err := api.notif.Update(TelegramSettings{Enabled: true, BotToken: "SECRET-BOT-TOKEN", Chats: []TelegramChat{{Name: "c", ChatID: "1", MinLevel: "info"}}}); err != nil {
+	if _, err := api.notif.Create(Destination{Kind: KindTelegram, Name: "c", Enabled: true, ChatID: "1", MinLevel: "info", BotToken: "SECRET-BOT-TOKEN"}); err != nil {
 		t.Fatal(err)
 	}
 	v := authz{cookie: mkSession(t, api, mkUser(t, api, "v", roleViewer))}
 	a := authz{cookie: mkSession(t, api, mkUser(t, api, "a", roleAdmin))}
-	for _, p := range []string{"/api/settings/info", "/api/settings/telegram", "/api/alerts/rules", "/api/users", "/api/tokens", "/api/me"} {
+	for _, p := range []string{"/api/settings/info", "/api/channels", "/api/silences", "/api/alerts/history", "/api/alerts/deliveries", "/api/alerts/rules", "/api/users", "/api/tokens", "/api/me"} {
 		b := bodyOf(do(t, srv, "GET", p, "", v))
 		if strings.Contains(b, cfg.AgentKey) || strings.Contains(b, "SECRET-BOT-TOKEN") || strings.Contains(b, "password_hash") || strings.Contains(b, "argon2") {
 			t.Errorf("viewer sees a secret at %s: %s", p, b)
@@ -650,7 +660,7 @@ func TestAuditTrailCoversLoginsCommandsRulesAndUsersWithoutSecrets(t *testing.T)
 	if r.StatusCode != 200 {
 		t.Fatalf("add rule = %d %s", r.StatusCode, bodyOf(r))
 	}
-	do(t, srv, "PUT", "/api/settings/telegram", `{"enabled":false,"bot_token":"123:SUPER-SECRET-BOT-TOKEN","chats":[]}`, z)
+	do(t, srv, "POST", "/api/channels", `{"kind":"telegram","name":"ops","enabled":false,"chat_id":"5","bot_token":"123:SUPER-SECRET-BOT-TOKEN"}`, z)
 	do(t, srv, "POST", "/api/users", `{"username":"newbie","password":"INITIAL-SECRET-PW","role":"viewer"}`, z)
 	tr := do(t, srv, "POST", "/api/tokens", `{"name":"ci"}`, z)
 	var made struct{ Token string }
@@ -674,7 +684,7 @@ func TestAuditTrailCoversLoginsCommandsRulesAndUsersWithoutSecrets(t *testing.T)
 	for _, w := range []struct {
 		a  string
 		ok bool
-	}{{"login", false}, {"command", false}, {"rule.create", true}, {"settings.telegram", true}, {"user.create", true}, {"token.create", true}, {"password.change", false}} {
+	}{{"login", false}, {"command", false}, {"rule.create", true}, {"channel.create", true}, {"user.create", true}, {"token.create", true}, {"password.change", false}} {
 		if !has(w.a, w.ok) {
 			t.Errorf("no audit row %s success=%v in %s", w.a, w.ok, raw)
 		}

@@ -20,6 +20,8 @@ type migration struct {
 var migrations = []migration{
 	{version: 1, name: "initial schema", sql: schemaV1},
 	{version: 2, name: "users, sessions, api tokens, audit log", sql: schemaV2},
+	// version 3 is reserved for deployment tracking (#96)
+	{version: 4, name: "alert channels, silences, delivery results", sql: schemaV4, fn: migrateTelegramToChannels},
 	{version: 6, name: "custom metrics and app error reports", sql: schemaV6},
 }
 
@@ -48,6 +50,23 @@ CREATE TABLE audit (
   action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
   success INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX audit_ts ON audit(ts);
+`
+
+const schemaV4 = `
+ALTER TABLE alert_history ADD COLUMN notify_error TEXT NOT NULL DEFAULT '';
+ALTER TABLE alert_history ADD COLUMN silenced INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE silences (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts_start INTEGER NOT NULL, ts_end INTEGER NOT NULL,
+  matcher_server TEXT NOT NULL DEFAULT '', matcher_process TEXT NOT NULL DEFAULT '',
+  matcher_rule TEXT NOT NULL DEFAULT '', matcher_level TEXT NOT NULL DEFAULT '',
+  comment TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX silences_end ON silences(ts_end);
+CREATE TABLE alert_deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, history_id INTEGER NOT NULL DEFAULT 0,
+  destination_id TEXT NOT NULL, destination TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '');
+CREATE INDEX alert_deliveries_hist ON alert_deliveries(history_id);
+CREATE INDEX alert_deliveries_dest ON alert_deliveries(destination_id, id);
 `
 
 // Custom metrics (#103): metric history, and stack and source for error

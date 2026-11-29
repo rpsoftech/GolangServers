@@ -61,7 +61,7 @@ func (f *fakeTelegram) count() int { f.mu.Lock(); defer f.mu.Unlock(); return le
 type env struct {
 	store *Store
 	reg   *Registry
-	notif *Notifier
+	notif *Dispatcher
 	eng   *Engine
 	tg    *fakeTelegram
 	clock time.Time
@@ -75,12 +75,17 @@ func setup(t *testing.T) *env {
 	}
 	t.Cleanup(func() { store.Close() })
 	reg := NewRegistry(store, NewIssues(store))
-	n := NewNotifier(store)
+	n := NewDispatcher(store)
 	tg := newFakeTelegram(t)
 	n.apiBase = tg.srv.URL
-	if err := n.Update(TelegramSettings{Enabled: true, BotToken: "TOKEN", Chats: []TelegramChat{
-		{Name: "all", ChatID: "1", MinLevel: "info"}, {Name: "oncall", ChatID: "2", MinLevel: "critical"}}}); err != nil {
-		t.Fatal(err)
+	n.interval = func(string) time.Duration { return 0 }
+	n.backoff = func(int) time.Duration { return 20 * time.Millisecond }
+	for _, d := range []Destination{
+		{Kind: KindTelegram, Name: "all", Enabled: true, ChatID: "1", MinLevel: "info", BotToken: "TOKEN"},
+		{Kind: KindTelegram, Name: "oncall", Enabled: true, ChatID: "2", MinLevel: "critical", BotToken: "TOKEN"}} {
+		if _, err := n.Create(d); err != nil {
+			t.Fatal(err)
+		}
 	}
 	eng, err := NewEngine(store, reg, n)
 	if err != nil {
@@ -103,6 +108,18 @@ func (e *env) setSnapshot(server string, cpu float64, procs ...common.ProcessInf
 
 func proc(name string, cpu float64, status string) common.ProcessInfo {
 	return common.ProcessInfo{Name: name, CPU: cpu, Status: status}
+}
+
+// idle waits until every queued notification was delivered or failed.
+func (e *env) idle(t *testing.T) {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	for e.notif.Pending() > 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("notifications still pending")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 func (e *env) advance(d time.Duration) { e.clock = e.clock.Add(d); e.eng.Evaluate() }
@@ -130,7 +147,7 @@ func TestSustainedCPUFiresAndResolves(t *testing.T) {
 		t.Fatalf("bad message: %v", msgs[0])
 	}
 	// warning must not reach the critical-only chat
-	time.Sleep(1300 * time.Millisecond)
+	e.idle(t)
 	if e.tg.count() != 1 {
 		t.Fatalf("warning reached %d chats, want 1", e.tg.count())
 	}
@@ -173,7 +190,7 @@ func TestHigherLevelCoversLower(t *testing.T) {
 			t.Fatalf("unexpected message %v", m["text"])
 		}
 	}
-	time.Sleep(1300 * time.Millisecond)
+	e.idle(t)
 	if e.tg.count() != 2 {
 		t.Fatalf("got %d messages, want 2", e.tg.count())
 	}
@@ -204,7 +221,7 @@ func TestRepeatReminders(t *testing.T) {
 	e.advance(time.Second)
 	e.tg.wait(t, 1)
 	e.advance(590 * time.Second)
-	time.Sleep(1300 * time.Millisecond)
+	e.idle(t)
 	if e.tg.count() != 1 {
 		t.Fatal("reminder sent too early")
 	}
@@ -307,20 +324,29 @@ func TestFingerprintGroupsSimilarErrors(t *testing.T) {
 	}
 }
 
-func TestTelegramUpdateKeepsTokenAndValidates(t *testing.T) {
+func TestDestinationUpdateKeepsSecretAndValidates(t *testing.T) {
 	e := setup(t)
-	if err := e.notif.Update(TelegramSettings{Enabled: true, Chats: []TelegramChat{{ChatID: "9"}}}); err != nil {
+	d := e.notif.List()[0]
+	d.BotToken = ""
+	d.Name = "renamed"
+	if _, err := e.notif.Update(d.ID, d, false); err != nil {
 		t.Fatal(err)
 	}
-	s := e.notif.Settings()
-	if s.BotToken != "TOKEN" || s.Chats[0].MinLevel != "warning" {
-		t.Fatalf("settings = %+v", s)
+	got, _ := e.notif.Get(d.ID)
+	if got.BotToken != "TOKEN" || got.Name != "renamed" {
+		t.Fatalf("destination = %+v", got)
 	}
-	if e.notif.Update(TelegramSettings{Chats: []TelegramChat{{ChatID: "9", MinLevel: "loud"}}}) == nil {
-		t.Fatal("bad level accepted")
+	bad := []Destination{
+		{Kind: KindTelegram, Name: "x", ChatID: "9", MinLevel: "loud", BotToken: "t"},
+		{Kind: KindTelegram, Name: "x", BotToken: "t"},
+		{Kind: KindTelegram, Name: "x", ChatID: "9"},
+		{Kind: "pigeon", Name: "x"},
+		{Kind: KindSlack, Name: "x", URL: "ftp://nope"},
 	}
-	if e.notif.Update(TelegramSettings{Chats: []TelegramChat{{Name: "x"}}}) == nil {
-		t.Fatal("empty chat id accepted")
+	for i, b := range bad {
+		if _, err := e.notif.Create(b); err == nil {
+			t.Errorf("destination %d should be invalid", i)
+		}
 	}
 }
 
@@ -442,11 +468,11 @@ func TestAPIAuthAndAgentFlow(t *testing.T) {
 	if r := post("/api/servers/ghost/command", `{"action":"restart","target":"x"}`); r.StatusCode != 502 {
 		t.Fatalf("offline server = %d", r.StatusCode)
 	}
-	// telegram settings never leak the token
-	r = mustGet(t, cl, srv.URL+"/api/settings/telegram")
+	// channel settings never leak the token
+	r = mustGet(t, cl, srv.URL+"/api/channels")
 	b, _ := io.ReadAll(r.Body)
-	if strings.Contains(string(b), "TOKEN") || !strings.Contains(string(b), `"token_set":true`) {
-		t.Fatalf("telegram view leaks token or hides state: %s", b)
+	if strings.Contains(string(b), "TOKEN") || !strings.Contains(string(b), `"bot_token_set":true`) {
+		t.Fatalf("channel view leaks token or hides state: %s", b)
 	}
 	// metrics endpoint answers with series arrays
 	r = mustGet(t, cl, srv.URL+"/api/servers/box1/metrics?range=1h")

@@ -33,7 +33,7 @@ Agents dial out to the hub (no inbound port on hosts). The hub never connects to
 | `hub/store.go`, `hub/migrations.go` | SQLite store; versioned schema migrations tracked in `schema_migrations` (metrics, events, issues, alert rules and history, settings) |
 | `hub/registry.go` | connected agents, latest snapshots, per-process log rings, crash tracking, live log fan-out |
 | `hub/alerts.go` | rule model, evaluation state machine, escalation, reminders |
-| `hub/telegram.go` | Telegram sender with per-chat minimum level, rate limit and retry |
+| `hub/channels.go`, `hub/telegram.go`, `hub/notify.go`, `hub/silences.go` | alert channels (Telegram, Slack, webhook, email), dispatcher with queue, rate limit and retry, silences; see `pm2go-alert-channels.md` |
 | `hub/issues.go` | error-line fingerprinting and grouping |
 | `hub/api.go`, `hub/auth.go` | HTTP API, session cookie auth, agent key check |
 | `hub/ui/` | static dashboard (vanilla JS, no build step), embedded in the binary |
@@ -90,14 +90,14 @@ Start it with `pm2go start ./app --name web --instances 3 --listen :8080 --wait-
 - **Issues**: any log line matching `error|fatal|panic|exception|traceback|uncaught|unhandled|segfault` is fingerprinted (timestamps, numbers, hex ids and quoted values removed) and grouped with a count, first and last seen, and a status (open, resolved, ignored). A resolved issue reopens when it recurs.
 - **Remote commands** allowed from the dashboard: restart, reload, stop, delete, flush, scale, start, save. Operators and admins may run them (delete: admin only) and each is audited with the user and IP.
 
-## Alerts and Telegram
+## Alerts, channels and silences
 
 - A **rule** has a level (`info`, `warning`, `critical`), a type, a scope (server and process, empty = all) and type-specific limits. Types: `system_cpu`, `system_memory`, `system_disk`, `system_load`, `proc_cpu`, `proc_memory`, `proc_status` (a process is `errored`), `restart_loop` (N crashes or `wait_ready` timeouts in a window), `log_errors` (N matching lines in a window, optional regex and stream), `server_offline`.
 - **Sustained resource alerts**: a metric rule only fires after the condition holds continuously for `duration_s`. A brief spike resets the timer. With `repeat_s` the alert reminds you every N seconds while still firing ("still firing after 1h 5m").
 - **Multiple levels**: create several rules of one type with rising thresholds, for example CPU > 80% for 5 min (warning) and CPU > 95% for 2 min (critical). While the higher level fires for the same target, the lower one stays quiet; if the higher clears first, the lower one then notifies.
 - **Resolve**: the condition must be false for 10 s before the alert resolves. With `notify_resolved` and only if a firing message was sent, a "RESOLVED" message follows.
 - **Defaults** are seeded on first run: process errored, restart loop (3 and 10 per 5 min), process CPU (80% / 95%), host memory (85% / 95%), host CPU, disk (85% / 95%), server offline (60 s), error burst (10 lines/min) and flood (100 lines/min). Edit or delete them in the dashboard.
-- **Telegram**: create a bot with @BotFather, paste its token under Settings, add one or more chat ids (a user, group or channel the bot can write to), give each chat a minimum level (for example the on-call chat gets `critical` only, a team chat gets `warning` and up), press "Send test". A rule can also pin itself to specific chats. The token is stored in the hub database, shown only as "saved", and redacted from errors. Messages are rate limited to about one per second per queue and retried on failure or HTTP 429.
+- **Channels, silences, quiet hours**: alerts go to channels (Telegram, Slack incoming webhook, signed generic webhook, SMTP email) created under Channels, each with a minimum level and optional quiet hours; a rule can name channels. Maintenance silences pause notifications while alerts are still tracked. Secrets are write-only. Details: `pm2go-alert-channels.md`.
 
 ## Testing
 

@@ -49,8 +49,10 @@ type Rule struct {
 	Comparison     string   `json:"comparison,omitempty"` // custom_metric: ">" or "<"
 	RepeatS        int      `json:"repeat_s"`             // remind while still firing; 0 = never
 	NotifyResolved bool     `json:"notify_resolved"`
-	Chats          []string `json:"chats"` // chat ids; empty = all eligible chats
-	re             *regexp.Regexp
+	Chats          []string `json:"chats"` // Telegram chat ids (rules from before destinations); see Destinations
+	// Destinations are alert channel ids. With Chats also empty the rule goes to every enabled channel whose minimum level allows it.
+	Destinations []string `json:"destinations"`
+	re           *regexp.Regexp
 }
 
 func (r *Rule) Validate() error {
@@ -112,6 +114,8 @@ type AlertState struct {
 	Suppress  bool    `json:"suppressed"` // a higher level alert covers this one
 	lastNote  time.Time
 	notified  bool
+	histID    int64 // alert_history row of the firing record, 0 = none yet
+	silRec    bool  // a silenced firing record was written
 	falseFrom time.Time
 	rule      *Rule
 }
@@ -122,7 +126,8 @@ const recoverAfter = 10 * time.Second
 type Engine struct {
 	store *Store
 	reg   *Registry
-	notif *Notifier
+	notif *Dispatcher
+	sil   *Silences
 	now   func() time.Time
 
 	mu     sync.Mutex
@@ -130,8 +135,8 @@ type Engine struct {
 	states map[string]*AlertState
 }
 
-func NewEngine(store *Store, reg *Registry, n *Notifier) (*Engine, error) {
-	e := &Engine{store: store, reg: reg, notif: n, now: time.Now, states: map[string]*AlertState{}}
+func NewEngine(store *Store, reg *Registry, n *Dispatcher) (*Engine, error) {
+	e := &Engine{store: store, reg: reg, notif: n, sil: NewSilences(store), now: time.Now, states: map[string]*AlertState{}}
 	if err := e.loadRules(); err != nil {
 		return nil, err
 	}
@@ -503,11 +508,13 @@ func (e *Engine) apply(r *Rule, key string, o observation, now time.Time) {
 	st := *s
 	e.mu.Unlock()
 	notify := rule != nil && rule.NotifyResolved && notified
-	if notify {
-		e.notif.Notify(st.Level, FormatAlert("resolved", st.Level, st.RuleName, st.Server, st.Process,
-			fmt.Sprintf("was firing for %s", now.Sub(time.UnixMilli(st.FiredAt)).Round(time.Second))), rule.Chats)
+	silenced := notify && silencedBy(e.sil.Current(now), now, st.RuleName, st.Server, st.Process, st.Level)
+	id := e.record(st, "resolved", silenced)
+	if notify && !silenced {
+		e.notif.Notify(Message{State: StateResolved, Level: st.Level, Rule: st.RuleName, Server: st.Server, Process: st.Process,
+			Detail: fmt.Sprintf("was firing for %s", now.Sub(time.UnixMilli(st.FiredAt)).Round(time.Second)), Time: now},
+			Route{Destinations: rule.Destinations, Chats: rule.Chats, HistoryID: id})
 	}
-	e.record(st, "resolved", notify)
 }
 
 // markSuppression flags lower-level firing alerts covered by a higher one for
@@ -515,11 +522,14 @@ func (e *Engine) apply(r *Rule, key string, o observation, now time.Time) {
 func (e *Engine) markSuppression() {
 	now := e.now()
 	type send struct {
-		s    AlertState
-		rule *Rule
-		rem  bool
+		p      *AlertState
+		s      AlertState
+		rule   *Rule
+		rem    bool
+		silent bool // only write the silenced history row
 	}
 	var sends []send
+	sils := e.sil.Current(now)
 	e.mu.Lock()
 	top := map[string]int{}
 	for _, s := range e.states {
@@ -541,37 +551,61 @@ func (e *Engine) markSuppression() {
 		if s.Suppress || s.rule == nil {
 			continue
 		}
+		silenced := silencedBy(sils, now, s.RuleName, s.Server, s.Process, s.Level)
 		if !s.notified {
+			if silenced { // keep it unsent so it goes out when the silence ends and the alert still fires
+				if !s.silRec {
+					s.silRec = true
+					sends = append(sends, send{p: s, s: *s, silent: true})
+				}
+				continue
+			}
 			s.notified, s.lastNote = true, now
-			sends = append(sends, send{s: *s, rule: s.rule})
-		} else if s.rule.RepeatS > 0 && now.Sub(s.lastNote) >= time.Duration(s.rule.RepeatS)*time.Second {
+			sends = append(sends, send{p: s, s: *s, rule: s.rule})
+		} else if s.rule.RepeatS > 0 && !silenced && now.Sub(s.lastNote) >= time.Duration(s.rule.RepeatS)*time.Second {
 			s.lastNote = now
-			sends = append(sends, send{s: *s, rule: s.rule, rem: true})
+			sends = append(sends, send{p: s, s: *s, rule: s.rule, rem: true})
 		}
 	}
 	e.mu.Unlock()
 	for _, x := range sends {
+		if x.silent {
+			id := e.record(x.s, "firing", true)
+			e.mu.Lock()
+			x.p.histID = id
+			e.mu.Unlock()
+			continue
+		}
 		detail := x.s.Detail
-		if x.rem {
+		hist := x.s.histID
+		switch {
+		case x.rem:
 			detail = fmt.Sprintf("still firing after %s: %s", now.Sub(time.UnixMilli(x.s.FiredAt)).Round(time.Second), detail)
+		case x.s.silRec:
+			detail = "silence ended, still firing: " + detail
 		}
-		n := e.notif.Notify(x.s.Level, FormatAlert("firing", x.s.Level, x.s.RuleName, x.s.Server, x.s.Process, detail), x.rule.Chats)
-		if !x.rem {
-			e.record(x.s, "firing", n > 0)
+		if hist == 0 && !x.rem {
+			hist = e.record(x.s, "firing", false)
+			e.mu.Lock()
+			x.p.histID = hist
+			e.mu.Unlock()
 		}
+		e.notif.Notify(Message{State: StateFiring, Level: x.s.Level, Rule: x.s.RuleName, Server: x.s.Server, Process: x.s.Process,
+			Detail: detail, Time: now}, Route{Destinations: x.rule.Destinations, Chats: x.rule.Chats, HistoryID: hist})
 	}
 }
 
-func (e *Engine) record(s AlertState, state string, notified bool) {
-	n := 0
-	if notified {
-		n = 1
-	}
-	_, err := e.store.db.Exec(`INSERT INTO alert_history(ts,rule_id,rule_name,level,server,proc,state,message,value,notified) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-		e.now().UnixMilli(), s.RuleID, s.RuleName, s.Level, s.Server, s.Process, state, s.Detail, s.Value, n)
+// record writes one alert_history row and returns its id (0 on failure).
+// silenced marks a transition that was not sent because a silence matched.
+func (e *Engine) record(s AlertState, state string, silenced bool) int64 {
+	res, err := e.store.db.Exec(`INSERT INTO alert_history(ts,rule_id,rule_name,level,server,proc,state,message,value,notified,silenced) VALUES(?,?,?,?,?,?,?,?,?,0,?)`,
+		e.now().UnixMilli(), s.RuleID, s.RuleName, s.Level, s.Server, s.Process, state, s.Detail, s.Value, b2i(silenced))
 	if err != nil {
 		log.Printf("record alert: %v", err)
+		return 0
 	}
+	id, _ := res.LastInsertId()
+	return id
 }
 
 func humanBytes(b int64) string {
@@ -586,21 +620,22 @@ func humanBytes(b int64) string {
 
 // History returns recent alert transitions, newest first.
 func (e *Engine) History(limit int) ([]map[string]any, error) {
-	rows, err := e.store.db.Query(`SELECT id,ts,rule_id,rule_name,level,server,proc,state,message,value,notified FROM alert_history ORDER BY id DESC LIMIT ?`, limit)
+	rows, err := e.store.db.Query(`SELECT id,ts,rule_id,rule_name,level,server,proc,state,message,value,COALESCE(notified,0),notify_error,silenced FROM alert_history ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []map[string]any{}
 	for rows.Next() {
-		var id, ts, ruleID, notified int64
-		var name, level, server, proc, state, msg string
+		var id, ts, ruleID, notified, silenced int64
+		var name, level, server, proc, state, msg, nerr string
 		var val float64
-		if err := rows.Scan(&id, &ts, &ruleID, &name, &level, &server, &proc, &state, &msg, &val, &notified); err != nil {
+		if err := rows.Scan(&id, &ts, &ruleID, &name, &level, &server, &proc, &state, &msg, &val, &notified, &nerr, &silenced); err != nil {
 			return nil, err
 		}
 		out = append(out, map[string]any{"id": id, "ts": ts, "rule_id": ruleID, "rule_name": name, "level": level,
-			"server": server, "process": proc, "state": state, "message": msg, "value": val, "notified": notified == 1})
+			"server": server, "process": proc, "state": state, "message": msg, "value": val, "notified": notified > 0, "notified_count": notified,
+			"notify_error": nerr, "silenced": silenced == 1})
 	}
 	return out, rows.Err()
 }

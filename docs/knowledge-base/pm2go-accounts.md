@@ -6,9 +6,9 @@ Phase 1 of issue #102: local accounts. SSO (OIDC) is phase 2 and not built. Code
 
 | Role | Can do |
 |------|--------|
-| viewer | read everything except secrets (agent key, Telegram settings, users, audit log) |
+| viewer | read everything except secrets (agent key, alert channels, users, audit log) |
 | operator | viewer plus process commands (restart, reload, stop, scale, flush, start, save) and issue status |
-| admin | everything: alert rules, Telegram settings, delete a process, users, audit log, the agent key |
+| admin | everything: alert rules, alert channels, delete a process, users, audit log, the agent key |
 
 A request's effective role is the user's role, lowered by the API token's `role_cap` for token requests. The check is `auth.requireRole(min, handler)`; the UI hides what a role cannot use but never decides anything.
 
@@ -26,7 +26,9 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `POST /api/servers/{name}/command` | operator; action `delete` needs admin |
 | `POST /api/issues/status` | operator |
 | `POST /api/alerts/rules`, `PUT`/`DELETE /api/alerts/rules/{id}` | admin |
-| `GET`/`PUT /api/settings/telegram`, `POST /api/settings/telegram/test` | admin |
+| `GET`/`POST /api/channels`, `PUT`/`DELETE /api/channels/{id}`, `POST /api/channels/{id}/test` | admin |
+| `GET /api/alerts/deliveries`, `GET /api/silences` | viewer |
+| `POST /api/silences`, `DELETE /api/silences/{id}` | operator |
 | `GET /api/users` | admin |
 | `POST /api/users`, `PUT`/`DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `POST /api/users/{id}/revoke-sessions` | admin, session only |
 | `GET`/`POST /api/tokens`, `DELETE /api/tokens/{id}`, `POST /api/sessions/revoke-all` | any user, session only (admins also list `?all=1` and revoke any token) |
@@ -56,10 +58,9 @@ The cookie `pm2go_session` holds 32 random bytes; the `sessions` table stores on
 
 ## Audit log
 
-Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `settings.telegram`, `settings.telegram.test`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`. Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
+Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `channel.create|update|delete|test`, `silence.create|delete`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`. Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
 
 ## Not done
 
-- Silences (issue #100) do not exist yet; when they land, `POST`/`DELETE` silence routes need operator (create) and the matrix entries.
 - Phase 2: OIDC login with `state` and PKCE, email-domain allow-list, auto-provision as viewer.
 - No per-user rate limit on API token use, no TOTP.

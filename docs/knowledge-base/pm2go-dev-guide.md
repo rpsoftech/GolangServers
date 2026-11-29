@@ -49,7 +49,7 @@ CLI ──unix socket JSON-RPC──> daemon (Manager, Procs) ──hooks──>
 | | `migrations.go` | `migrations` list (versioned SQL or Go-func steps), `migrate`, `schema_migrations` table |
 | | `registry.go` | connected agents, latest `ServerState`, log rings, crash tracking, live-log subscribers, `Command` (send command, wait result) |
 | | `alerts.go` | `Rule`, `Engine` (state machine, escalation, reminders), rule CRUD, history |
-| | `telegram.go` | `Notifier`, `TelegramSettings`, `FormatAlert` |
+| | `channels.go`, `telegram.go`, `notify.go`, `silences.go`, `api_channels.go` | `Channel`, `Destination`, Telegram/Slack/webhook/email senders, `Dispatcher` (queue, rate limit, retry, results), silences and their routes (see `pm2go-alert-channels.md`) |
 | | `issues.go` | error-line classification and fingerprinting |
 | | `api.go`, `auth.go` | routes (each with a minimum role, `API.Handler`), handlers, login backoff, `requireRole`, agent key, `trustProxy` |
 | | `users.go`, `sessions.go`, `audit.go`, `api_accounts.go` | users and argon2id hashing, server-side sessions and API tokens, audit log, account/user/token/audit handlers (see `pm2go-accounts.md`) |
@@ -76,7 +76,7 @@ CLI ──unix socket JSON-RPC──> daemon (Manager, Procs) ──hooks──>
 | New hub -> agent command | action string handled in `agent.exec`, add to `allowedActions` in `hub/api.go` |
 | New hub table or schema change | add a migration: append `{version: N+1, name: "...", sql: ...}` (and/or `fn: func(tx *sql.Tx) error` for data fixes) to `migrations` in `hub/migrations.go`. Never edit a released migration. Each runs in one transaction with its `schema_migrations` row; a failure aborts startup. A database newer than the binary is refused. Test it in `hub/store_test.go` |
 | New alert rule type | const + `Validate` + `observe` in `hub/alerts.go`, `RULE_TYPES` and `describeRule` in `ui/page-alerts.js`, a test in `hub/hub_test.go` using the fake clock |
-| New notification channel | implement it beside `Notifier` in `hub/telegram.go` or a new file, route `Engine` sends through a small channel interface (do this refactor once, in the channels issue) |
+| New notification channel | implement `Channel` (`ID`, `Kind`, `Send`) in a new file (see `hub/channels.go`, `hub/telegram.go`), add its kind to `Destination` (fields, `Validate`, `view`, `build`) and to `CHANNEL_KINDS` in `ui/page-channels.js`; the dispatcher in `hub/notify.go` already queues, rate limits, retries and records results. Details: `pm2go-alert-channels.md` |
 | New API route | register in `API.Handler` with `viewer(...)`, `operator(...)` or `admin(...)` (pick the lowest role that is safe), add it to `routeMatrix` in `hub/accounts_test.go` (a test fails when a route is missing), handler in `hub/api.go` (or a new file in package `hub`) |
 | New dashboard page create `ui/page-<name>.js` with an `async function page<Name>(args)` that calls `shell(href)`, then end the file with `registerPage('<name>/:arg', page<Name>)` (and `registerNav(href, label)` for a nav entry); add one `<script src="page-<name>.js">` line to `ui/index.html` before `app.js`. Scripts are classic (no modules, no build) and share one global scope, so keep helpers in `core.js`; `index.html` order sets nav order. `TestUIServesIndexAndEveryScript` fails if a script is unreferenced |
 
@@ -85,7 +85,7 @@ CLI ──unix socket JSON-RPC──> daemon (Manager, Procs) ──hooks──>
 - **No AI tooling mentions** anywhere (commits, PRs, issues, code comments, branch names). Commits are authored by the repository owner only, no co-author trailers. Branch names are plain: `feat/<topic>`, `fix/<topic>`.
 - Conventional commit titles: `feat(pm2go): ...`, `fix(pm2go): ...`, `docs(pm2go): ...`.
 - UI: build DOM with the `h()` helper and `textContent`. Never use `innerHTML` with data from logs, process names or API fields. The CSP forbids inline scripts.
-- Secrets never leave the hub through the API (the Telegram token is shown only as `token_set`). Keep it that way for any new secret.
+- Secrets never leave the hub through the API (channel tokens, URLs and passwords are shown only as `*_set` flags). Keep it that way for any new secret.
 - Every hub or daemon behaviour change gets a test. Alert logic is tested with the fake clock in `hub/hub_test.go` (`setup`, `setSnapshot`, `advance`).
 - Docs, without creating merge conflicts for other open PRs: put new behaviour documentation in a **new** file `docs/knowledge-base/pm2go-<topic>.md`; correct existing text in `pm2go.md` in place but never append rows or list items to shared files; record your status, decisions and notes only in your own file `docs/knowledge-base/pm2go-work/<NNN>-<slug>.md`; do not edit `pm2go-work-log.md` or `pm2go-status.md` (write the boxes to tick in your issue file, the coordinator ticks them). Details: `pm2go-work/README.md`.
 - Keep the Linux production build green.
