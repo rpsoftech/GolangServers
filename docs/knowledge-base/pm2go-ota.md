@@ -1,6 +1,6 @@
 # pm2go: over-the-air updates
 
-Status: design, implementation in progress (issue #122). This note is the design and the review artifact; it is updated with the code.
+Status: implemented (issue #122). This note is the design, the operating guide and the review artifact.
 
 pm2go uses the repository's existing signed OTA system (`utility/updater`) and release pipeline (`utility/deploy`, `.github/workflows/release.yml`, see `release-pipeline.md`). There is no second update mechanism. A host updates itself from the release source; the hub only coordinates (it tells a host "update to version V on channel C", it never sends a binary, a URL, a path or a command).
 
@@ -172,4 +172,60 @@ New: `cli/update.go`, `cli/version.go`, `daemon/update.go`, `daemon/update_unix.
 
 ## 8. Operating it
 
-(Filled in with the code: install locations, policy file, rollback, troubleshooting.)
+### Install locations and permissions
+
+| Install | Self-updating? | Notes |
+|---------|----------------|-------|
+| `~/.local/bin/pm2go`, owned by the daemon user, `pm2go startup daemon` run from there | yes | recommended |
+| `/usr/local/bin/pm2go` owned by root | no (clear error before any download) | `sudo chown <user> /usr/local/bin/pm2go /usr/local/bin`, or move the binary; or run `sudo pm2go update apply` from a timer |
+| binary from a GitHub release or `go build` | no (no release channel) | one-time move onto the path: `pm2go update apply --channel STAGING --force` (a person at the CLI only, never the hub) |
+
+The updater writes `pm2go.new`, `pm2go.prev` and probe files in the binary's directory, so the directory itself must be writable. `pm2go update status` shows `binary writable`.
+
+### Files in `~/.pm2go` (or `$PMGO_HOME`)
+
+| File | Content |
+|------|---------|
+| `update.json` | policy (`mode`, `channel`, `window`, `min_interval`) and, host-only, `kv_base_url` and `ca_file` for a private mirror; 0600 |
+| `update-pending.json` | an installed update that has not passed the health gate: `{from, to, channel, started_at, attempts}` |
+| `update-state.json` | last check, newest version seen, last failure or rollback, blocked version, history (10 entries) |
+
+### Typical commands
+
+```bash
+pm2go version
+pm2go update status
+pm2go update check
+pm2go update apply                       # installs the newest signed release, restarts the daemon, apps keep running
+pm2go update rollback                    # back to pm2go.prev
+pm2go update policy --mode auto --window 02:00-05:00 --min-interval 1h
+```
+
+From the dashboard: server page, Updates card (Check now, Update, Roll back, Policy); Updates page for the fleet and staged rollouts. Only one rollout runs at a time; the first failure aborts it.
+
+### Environment variables
+
+| Variable | Where | Meaning |
+|----------|-------|---------|
+| `PMGO_UPDATE_KV_URL` | hub | release source the hub asks for the newest version (default: the repository's KV server); `https://` only |
+| `PMGO_UPDATE_CA_FILE` | hub | extra CA for a private mirror |
+| `PMGO_SUPERVISED=1` | daemon | a supervisor other than systemd restarts the daemon when it exits; the update then exits instead of exec'ing itself (systemd is detected through `INVOCATION_ID`) |
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---------|---------------|
+| `cannot write to <dir>` | the directory is not writable for the daemon user, see install locations |
+| `this is a development build` | the binary has no channel; see install locations |
+| `... KillMode=control-group` | old unit: run `sudo pm2go startup daemon`, then retry |
+| `rejecting ...: release signature does not verify` | the source serves a release that was not signed with the project key (wrong channel, tampered file, or a mirror that re-signs); nothing was installed |
+| `hash mismatch` or `truncated download` | the file server returned other bytes than were published; retry later; nothing was installed |
+| `self-test of the new binary failed` | the new build cannot start on this host (wrong libc, architecture, broken config file); the old binary keeps running; the error names the failing check |
+| state `rolled_back` and `blocked_version` set | the new version started twice without becoming healthy and was undone; `auto` will not install it again; fix the cause, publish a newer version, or force it with `pm2go update apply --force` |
+| state `restarting` for long, host offline in the dashboard | no supervisor restarted the daemon; run `pm2go ping` (spawns it and runs the recovery check) or start `pm2go daemon`; run the daemon under systemd |
+| "previous update has not been confirmed yet" | the new daemon has not passed the health gate yet (up to 20 s without a hub, until the hub connection with one) |
+| host shows "no update status" | agent older than this feature: update it by hand once |
+
+### What was not verified
+
+The restart path was exercised on macOS (exec and supervisor-style restart with real children, same pids) and, through CI, on Linux. It has not been run under a real systemd unit or on a Linux arm64 machine; `pm2go-deploy.md` verification for issue #106 should include one update with a real unit.

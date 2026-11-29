@@ -193,7 +193,11 @@ func printUpdateStatus(st common.UpdateStatus, asJSON bool) {
 		fmt.Println("last check failed:", st.CheckError)
 	}
 	if st.Latest > 0 {
-		fmt.Printf("newest:   %d (checked %s)\n", st.Latest, time.UnixMilli(st.CheckedAt).Format(time.DateTime))
+		checked := ""
+		if st.CheckedAt > 0 {
+			checked = " (checked " + time.UnixMilli(st.CheckedAt).Format(time.DateTime) + ")"
+		}
+		fmt.Printf("newest:   %d%s\n", st.Latest, checked)
 	}
 	if st.Pending {
 		fmt.Printf("pending:  update from %s is not confirmed yet\n", st.From)

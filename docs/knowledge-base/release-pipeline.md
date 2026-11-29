@@ -14,7 +14,7 @@ A failed build publishes nothing. Before this change, a failure on a late target
 
 ## Limits
 
-Only `linux_amd64` and `windows_amd64` have several components. The other five targets belong to `soham-whatsapp-client` alone, so each recompiles its dependencies. A warm build cache across runs helps more than any ordering.
+Only `linux_amd64` and `windows_amd64` have several components, and `linux_arm64` is shared by `soham-whatsapp-client` and `pm2go`. The other four targets belong to `soham-whatsapp-client` alone, so each recompiles its dependencies. A warm build cache across runs helps more than any ordering.
 
 Measured on an 8-core Mac, cold cache, `-component all -dry-run`: `-parallel 1` 130 s, targets in parallel (`-parallel 3`) 109 s. Building targets one at a time with components in parallel inside a target was slower (152 s vs 133 s): the CPU was already saturated.
 
@@ -29,3 +29,7 @@ Why: an `actions/cache` entry is saved only when its exact key does not exist ye
 - `-ldflags` only affects linking, so different `-X main.version` values per component do not invalidate cached compiled packages.
 - Build output is captured per build and printed in one piece so parallel builds do not interleave.
 - GitHub runners have 4 vCPUs (public repo) or 2 (private). `go build` already uses all cores, so keep `-parallel` at 3 or lower.
+
+## pm2go
+
+`pm2go` (`./servers/pm2go`, linux amd64 and arm64) is a component like the others. The deploy tool injects `-X main.version=<N>`, which `servers/pm2go/main.go` copies into `cli.Version`, so the published number, `pm2go version` and the agent's hello are the same. Hosts update from these releases; see `pm2go-ota.md`. Any change under `servers/pm2go`, `utility/updater` or the packages they import releases `pm2go` to STAGING on the next push to `main`.

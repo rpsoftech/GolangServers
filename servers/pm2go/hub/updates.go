@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -279,6 +280,7 @@ func (r *Registry) Updates() []updateView {
 	for _, s := range states {
 		out = append(out, r.updateViewOf(s))
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
