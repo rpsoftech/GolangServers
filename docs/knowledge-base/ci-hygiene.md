@@ -4,13 +4,15 @@ How the workflows decide what to run, and what they check besides tests. Issue #
 
 ## Change detector
 
-`ops-kit/ci/changes.sh` prints `docs_only`, `pm2go`, `utility`, `servers_other`, `workflows` as `name=true|false` lines. It reads `git diff --name-only <base>...<head>` or, with `--stdin`, a list of paths (used by the tests). The local composite action `.github/actions/changes` wraps it: on pull requests it diffs against the base branch; on every other event (push to `main`, tag, manual run) all code flags are true, so nothing is skipped on `main`.
+`ops-kit/ci/changes.sh` prints `docs_only`, `pm2go`, `utility`, `servers_other`, `workflows`, `pm2go_runtime`, `repo_wide` as `name=true|false` lines. It reads `git diff --name-only <base>...<head>` or, with `--stdin`, a list of paths (used by the tests). The local composite action `.github/actions/changes` wraps it: on pull requests it diffs against the base branch; on every other event (push to `main`, tag, manual run) all code flags are true, so nothing is skipped on `main`.
 
 Rules (the tests in `ops-kit/ci/test_changes.sh` pin them):
 
 - `go.mod`, `go.sum`, `utility/deploy/` and anything under `.github/workflows/` or `.github/actions/` mean **everything**: all code flags true.
 - `docs_only` is true when every file is under `docs/`, a `*.md` file, `LICENSE` or a GitHub template.
 - `pm2go` is `servers/pm2go/**` or `docs/knowledge-base/pm2go*`. `utility` covers the shared packages, `servers_other` other servers and `apps/`.
+- `pm2go_runtime` is code that ships in the binary or image: `servers/pm2go/{agent,cli,common,daemon,deploy,e2e,hub}/` and `main.go`. `sdk/` and pm2go docs set `pm2go` only.
+- `repo_wide` is any non-docs change outside `servers/pm2go`, `ops-kit/` and `.github/` (including a top-level file nobody mapped). A pm2go-only change cannot break other packages, so it leaves `repo_wide` false.
 - An empty list counts as everything (when in doubt, run all).
 - `ops-kit/` scripts and other `.github` files set no flag: the lint jobs below always run.
 
@@ -20,10 +22,11 @@ The detector is a plain script on purpose: no third-party action to trust or upd
 
 | Job | Workflow | Runs |
 |-----|----------|------|
-| `repo (vet and test ./...)`, `govulncheck` | `ci.yml` | unless `docs_only` |
+| `repo (vet and test ./...)`, `govulncheck` | `ci.yml` | when `repo_wide` (skipped for pm2go-only, docs-only, ops-kit-only and `.github`-only changes; `pm2go.yml` covers pm2go, so a vulnerable dependency is caught by the next non-pm2go-only PR or a `go.mod` change, which counts as everything) |
 | `mysql-backup-exe` (matrix and windows) | `ci.yml` | when `utility` or `servers_other` |
 | `change detector tests`, `actionlint`, `shellcheck`, `compose validation` | `ci.yml` | always |
-| `format, vet, test, build`, `dashboard JS unit tests`, `tests on windows`, `hub image` | `pm2go.yml` | when `pm2go` or `utility` (pm2go imports shared packages) |
+| `format, vet, test, build`, `dashboard JS unit tests` | `pm2go.yml` | when `pm2go` or `utility` (pm2go imports shared packages) |
+| `tests on windows`, `hub image` | `pm2go.yml` | when `pm2go_runtime` or `utility` (not for `sdk/` or docs only) |
 
 Job names are unchanged, so existing required checks keep working. A skipped job reports as skipped, which branch protection accepts.
 
