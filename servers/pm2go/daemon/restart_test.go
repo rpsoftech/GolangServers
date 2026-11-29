@@ -588,8 +588,8 @@ func TestDaemonKilledAndRestartedKeepsProcesses(t *testing.T) {
 	after := d2.waitOnline(t, names...)
 	for _, n := range names {
 		if after[n].PID != before[n].PID || after[n].Restarts != 0 || after[n].ID != before[n].ID {
-			t.Fatalf("%s: before pid %d id %d, after pid %d id %d restarts %d", n,
-				before[n].PID, before[n].ID, after[n].PID, after[n].ID, after[n].Restarts)
+			t.Fatalf("%s: before pid %d id %d, after pid %d id %d restarts %d\n%s", n,
+				before[n].PID, before[n].ID, after[n].PID, after[n].ID, after[n].Restarts, d2.dump(t))
 		}
 	}
 
