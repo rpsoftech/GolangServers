@@ -1,8 +1,8 @@
 # #128: PM2 CLI parity commands (ecosystem, reset, sendSignal, env, report, serve, trigger)
 
-Status: in progress
+Status: done
 Branch: feat/cli-pm2-parity
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/149
 Issue: https://github.com/rpsoftech/GolangServers/issues/128
 Size: M | Lane: cli+daemon | Needs first: none
 Hot files: `cli/commands.go` (case lines), `daemon/server.go`
