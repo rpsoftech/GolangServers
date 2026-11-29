@@ -1,8 +1,8 @@
 # #142: Structured JSON logs with request ids, fail-fast config, secrets off command lines, heartbeat (dead man switch), alert polish
 
-Status: in progress
+Status: in review
 Branch: feat/hub-ops-logging
-PR: (to be opened against feat/pm2go-process-manager)
+PR: https://github.com/rpsoftech/GolangServers/pull/158
 Issue: https://github.com/rpsoftech/GolangServers/issues/142
 Size: L | Lane: hub | Needs first: #132 (merge order)
 Hot files: `hub/server.go`, `hub/api.go`, `hub/config.go`, `cli/commands.go` (link)
