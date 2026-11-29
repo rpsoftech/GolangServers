@@ -2,7 +2,7 @@
 
 Status: in review
 Branch: feat/go-sdk
-PR: (set when opened)
+PR: https://github.com/rpsoftech/GolangServers/pull/120
 Issue: https://github.com/rpsoftech/GolangServers/issues/103
 Size: L | Lane: sdk+hub | Needs first: #89, #90
 Hot files: `common/proto.go`, `agent/agent.go`, `hub/*`, new `sdk/`
