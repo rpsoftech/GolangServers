@@ -137,6 +137,7 @@ func (s *sdkServer) registerBuiltins() {
 	s.handle("error", 20, 5, (*sdkConn).onError)
 	s.handle("action_register", 5, 0.5, (*sdkConn).onActionRegister)
 	s.handle("action_result", 100, 100, (*sdkConn).onActionResult)
+	s.registerTrace() // sdktrace.go
 }
 
 func (s *sdkServer) accept() {

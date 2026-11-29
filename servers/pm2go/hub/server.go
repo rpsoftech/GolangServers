@@ -102,6 +102,7 @@ func Run(args []string) error {
 	}
 	stop := make(chan struct{})
 	go issues.RunFlusher(stop)
+	go reg.Trace.Run(stop)
 	go engine.Run(2*time.Second, stop)
 	go func() {
 		t := time.NewTicker(time.Hour)

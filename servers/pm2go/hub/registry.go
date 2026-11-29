@@ -126,6 +126,7 @@ type Registry struct {
 	logs    *LogStore // persistent copy of every line, nil = ring only
 
 	Issues *Issues
+	Trace  *Tracing // route statistics and request traces (tracing.go)
 	seq    uint64
 	deploy deployTracker
 }
@@ -135,6 +136,7 @@ func NewRegistry(store *Store, issues *Issues) *Registry {
 		agents: map[string]*agentConn{}, servers: map[string]*ServerState{},
 		rings: map[string]*ring{}, crashes: map[string][]time.Time{},
 		lastMet: map[string]time.Time{}, subs: map[*LogSub]struct{}{}}
+	r.Trace = NewTracing(store)
 	r.loadKnown()
 	return r
 }

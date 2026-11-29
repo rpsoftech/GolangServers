@@ -1,8 +1,8 @@
 # pm2go SDK protocol
 
-Status: implemented for issue #103 (version 1). This is the contract between an application and the pm2go daemon on the same machine. The Go SDK (`servers/pm2go/sdk`) is the reference client; Node and Python SDKs should follow this document and need nothing else. The daemon side is `servers/pm2go/daemon/sdkserver.go`. Usage and design notes are in `pm2go-sdk.md`.
+Status: implemented for issue #103 (version 1); tracing messages added by #104 without a version bump. This is the contract between an application and the pm2go daemon on the same machine. The Go SDK (`servers/pm2go/sdk`) is the reference client; Node and Python SDKs should follow this document and need nothing else. The daemon side is `servers/pm2go/daemon/sdkserver.go`. Usage and design notes are in `pm2go-sdk.md`.
 
-Tracing (#104) and profiling (#105) reuse this transport: they add message types to the registry described in "Extending the protocol" and must document them here.
+Tracing (#104, messages `trace` and `route_stats`, documented below) and profiling (#105) reuse this transport: they add message types to the registry described in "Extending the protocol" and must document them here.
 
 ## Transport
 
@@ -84,6 +84,38 @@ Replaces the list of actions the dashboard may call. Send it after `hello`, and 
 
 The answer to an `action_call`, with the same `id`. `result` is any JSON value (the whole line must stay below 1 MB). On failure `ok` is false and `error` is a short text for the operator: it is shown in the dashboard and written to the audit log. A client must answer every call, including unknown actions (`unknown action "x"`) and panics. A call the client never answers ends with a timeout after 30 s on the daemon.
 
+### `trace`
+
+One finished request that the tracing SDK (`servers/pm2go/sdk/trace`, see `pm2go-tracing.md`) decided to keep: sampled, failed (status 500 or more, panic) or slow. Added in #104; additive, old daemons answer `unknown_type`.
+
+```json
+{"type":"trace","trace_id":"9f2c...32 hex chars","ts":1764400000123,"duration_us":84210,
+ "method":"GET","route":"/users/{id}","status":200,"error":"","dropped_spans":0,
+ "spans":[
+  {"id":1,"parent":0,"name":"GET /users/{id}","kind":"server","start_us":0,"dur_us":84210,"attrs":{"http.status":"200"}},
+  {"id":2,"parent":1,"name":"db SELECT","kind":"db","start_us":310,"dur_us":2400,"attrs":{"db.operation":"SELECT"}},
+  {"id":3,"parent":1,"name":"HTTP GET api.example.com","kind":"http","start_us":3100,"dur_us":80000,"attrs":{"http.status":"503"},"error":"HTTP 503"}]}
+```
+
+- `ts` is the start of the request (Unix ms); every span time is in microseconds from that start. Span `id` starts at 1 (the root, `parent` 0); a span's parent has a smaller id. `kind` is `server`, `db`, `http` or `internal`. `error` is optional text.
+- `route` is a bounded label, never the raw path: the `http.ServeMux` pattern path, a label the app set, or the path with id-like segments replaced by `:id`. `method` is one of the standard methods or `OTHER`.
+- Database spans carry the statement kind (`db.operation`), never the arguments. Attribute values are cut at 256 bytes, 10 attributes per span, names at 64 bytes.
+- At most **100 spans** per trace (the daemon cuts the rest and adds to `dropped_spans`), strings are cut at the sizes above, the whole line stays under 1 MB. The SDK sends at most 50 traces per second (burst 100) and batches them every 2 s; the daemon accepts 100 per second, burst 200. An invalid trace is answered with `bad_message`.
+
+### `route_stats`
+
+The route statistics of the app, computed for **every** request (not only the kept ones), so rates and percentiles stay exact when traces are sampled. Entries are **deltas**: the hub adds entries with the same route, method and `ts`. Added in #104.
+
+```json
+{"type":"route_stats","ts":1764400010000,"window_ms":60000,"routes":[
+  {"route":"/users/{id}","method":"GET","ts":1764400000000,"count":412,"errors":3,"sum_us":9120000,"max_us":950000,
+   "first":1764400002113,"last":1764400009987,"buckets":{"310":12,"311":40,"340":3}}]}
+```
+
+- `ts` of an entry is the start of the minute (Unix ms) the requests ended in; `first` and `last` are the start of the first and the end of the last request counted. `errors` counts responses with status 500 or more and panics (4xx are not errors).
+- `buckets` is a sparse latency histogram. Bucket `i` holds requests with `1.05^(i-1) < duration_us <= 1.05^i` (bucket 0: 1 us or less; at most index 511). A percentile is read as the bucket's value `2 * 1.05^i / 2.05` microseconds, which is within 2.4 percent of the true value. **These constants are part of the protocol.**
+- The SDK sends every 10 s and keeps unsent entries (at most 3000) while the daemon is away. Limits: 100 entries per message and at most 10 messages per send (the daemon accepts 200 per message, rate 2/s, burst 20). A route label count above 200 per process is folded into the route `(other)` by the SDK.
+
 ## Messages from the daemon to the app
 
 ### `hello_ack`
@@ -129,6 +161,8 @@ Tells the client about a problem. With `"fatal": true` the daemon closes the con
 | metrics per process | 200, names up to 160 bytes |
 | `metrics` messages | send at most every 5 s; daemon allows 1/s, burst 10 |
 | `error` messages | 5/s, burst 20; message 8 KB, stack 32 KB |
+| `trace` messages | 100/s, burst 200; 100 spans each |
+| `route_stats` messages | 2/s, burst 20; 200 route entries each |
 | actions | 100 per process; `action_register` 1 per 2 s, burst 5 |
 | action call timeout | 30 s on the daemon (35 s on the hub) |
 | hello wait | 10 s |
@@ -139,6 +173,7 @@ Tells the client about a problem. With `"fatal": true` the daemon closes the con
 ```
 app --sdk.sock--> daemon (Proc: custom metrics, actions) --snapshot every 2 s--> agent --WebSocket--> hub --> browser
 app --error-----> daemon --MsgAppError--> agent --> hub --> Issues
+app --trace, route_stats--> daemon --MsgTrace, MsgRouteStats--> agent --> hub (tables traces, route_stats_1m) --> Requests section
 browser --POST /api/servers/{name}/action--> hub --command call_action--> agent --> daemon --action_call--> app
 ```
 
@@ -152,7 +187,7 @@ The daemon dispatches on `type` through a registry (`sdkServer.handle(type, burs
 
 1. Register a handler for the new type (`s.registerBuiltins` or from your own file's init path): it gets the connection (`*sdkConn`, which knows its `Proc`) and the raw line. Pick a rate limit; the registry enforces it per connection and sends `rate_limited` notices.
 2. Return an error for an invalid message (it becomes a `bad_message` notice); never panic and never block.
-3. Reply with `c.send(...)` or push work to the hub through a hook on the `Manager`, the way `SetAppErrorHook` does.
+3. Reply with `c.send(...)` or push work to the hub through a hook on the `Manager`, the way `SetAppErrorHook` and `SetTraceHooks` do. An add-on package of the SDK sends its own lines with `sdk.Publish(line)`, which never blocks and returns false while the app is not connected.
 4. Document the message here, with its limits.
 
 Older daemons answer an unknown type with `unknown_type`, so a new client works with an old daemon (the feature is just missing). Bump `v` only for a change that old clients cannot ignore.
