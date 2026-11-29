@@ -16,9 +16,15 @@ import (
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
 )
 
+// restartDelay is how long an update waits between swapping the binary and
+// restarting, so the reply to the caller and the status to the hub are sent.
+var restartDelay = 700 * time.Millisecond
+
 // Options tune daemon startup.
 type Options struct {
 	Resurrect bool
+	// Version is the running version string (cli.Version); the updater needs it.
+	Version string
 	// OnReady runs after the manager exists, before serving. The agent uses it
 	// to install hooks. The returned func is called on link changes.
 	OnReady func(*Manager) (onLink func(), onStop func())
@@ -34,6 +40,27 @@ func Run(opts Options) error {
 		c.Close()
 		return errors.New("daemon already running")
 	}
+	restartReq := make(chan struct{}, 1)
+	upd := NewUpdater(UpdaterDeps{Version: opts.Version, Restart: func() {
+		// Let the RPC reply and the last status message leave first.
+		time.AfterFunc(restartDelay, func() {
+			select {
+			case restartReq <- struct{}{}:
+			default:
+			}
+		})
+	}})
+	// An update that was installed but never became healthy is counted, and
+	// rolled back after maxPendingAttempts starts, before anything is opened.
+	if restart, err := upd.Recover(); err != nil {
+		fmt.Fprintln(os.Stderr, "pm2go: update recovery:", err)
+	} else if restart {
+		fmt.Fprintln(os.Stderr, "pm2go: the new version did not start healthy; restarting the previous one")
+		if err := execSelf(upd.d.ExePath); err != nil {
+			return err
+		}
+		return nil
+	}
 	_ = os.Remove(sock)
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
@@ -44,6 +71,7 @@ func Run(opts Options) error {
 
 	m := NewManager()
 	quit := make(chan struct{})
+	m.upd.Store(upd)
 	s := &server{m: m, quit: quit}
 	var onStop func()
 	if opts.OnReady != nil {
@@ -67,18 +95,23 @@ func Run(opts Options) error {
 			fmt.Fprintln(os.Stderr, "pm2go: resurrect:", err)
 		}
 	}
+	upd.MarkLoaded()
+	go upd.RunGate(monCtx, time.Second)
+	go upd.RunAuto(monCtx, time.Minute)
 
 	// SIGINT and SIGTERM mean the daemon goes away (upgrade, restart): the
 	// applications keep running and the next daemon adopts them. Only the
 	// kill method stops them.
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
-	var killed atomic.Bool
+	var killed, restarting atomic.Bool
 	go func() {
 		select {
 		case <-sigs:
 		case <-quit:
 			killed.Store(true)
+		case <-restartReq:
+			restarting.Store(true)
 		}
 		ln.Close()
 	}()
@@ -103,6 +136,19 @@ func Run(opts Options) error {
 	}
 	_ = os.Remove(sock)
 	_ = os.Remove(common.PidFile())
+	if restarting.Load() {
+		// An update replaced the binary: start it in this process's place.
+		// The applications keep running and the new daemon adopts them.
+		if err := execSelf(upd.d.ExePath); err != nil {
+			// The new binary cannot be started: put the old one back.
+			if rerr := upd.restorePrev(); rerr == nil {
+				upd.recordRollback(&pendingUpdate{From: opts.Version}, fmt.Errorf("could not start the new binary: %w", err), true)
+				os.Remove(common.UpdatePendingFile())
+				return execSelf(upd.d.ExePath)
+			}
+			return err
+		}
+	}
 	return nil
 }
 
@@ -229,6 +275,9 @@ func (s *server) handle(req common.Request) common.Response {
 	case common.MethodKill:
 		go func() { close(s.quit) }()
 		return ok(nil)
+	}
+	if r, handled := s.handleUpdate(req); handled {
+		return r
 	}
 	return common.Response{Error: "unknown method " + req.Method}
 }

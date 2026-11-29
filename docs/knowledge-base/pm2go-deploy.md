@@ -23,6 +23,8 @@ docker run -d --name pm2go-hub -p 127.0.0.1:8080:8080 -v pm2go-hub-data:/data gh
 
 The image tag equals the git tag. If the package is private, run `docker login ghcr.io` with a token that has `read:packages` first.
 
+These tag releases are for manual installs. A binary from a GitHub release (and any binary you build yourself) has no release channel, so it never updates itself. Hosts that should update over the air run a binary built by the release pipeline (`utility/deploy`, component `pm2go`); see `pm2go-ota.md`.
+
 Download a binary for a monitored host and verify it:
 
 ```bash
@@ -157,6 +159,8 @@ pm2go link --hub https://pm2.example.com --key <agent key> --name <machine-name>
 
 Machine names must be unique per hub. A second host with the same name replaces the first connection.
 
+**Keeping the host up to date**: after this first install, pm2go updates itself from the signed release source and the dashboard (Updates page) shows every host's version, can update one host or a whole fleet in stages, and can roll a host back; applications keep running during an update. For that the daemon must be able to replace its own binary: install it where the daemon user can write, preferably `~/.local/bin/pm2go` (then run `pm2go startup daemon` from that path), not a root-owned `/usr/local/bin`. If the first install came from `go build` or a GitHub release, put the host on the update path once with `pm2go update apply --channel STAGING --force` (or PRODUCTION). Details, policy and troubleshooting: `pm2go-ota.md`. The daemon replaces itself in place (exec, same pid), so the unit does not see a restart; still regenerate units written before issue #99 (`KillMode=control-group`) with `sudo pm2go startup daemon`, because a daemon crash on such a unit restarts every application.
+
 ## 5. Verify
 
 - `curl -s https://<domain>/healthz` prints `ok`.
@@ -169,11 +173,15 @@ Machine names must be unique per hub. A second host with the same name replaces 
 
 | Task | Command |
 |------|---------|
-| Update the hub | `git pull && docker compose up -d --build` (data volume is kept) |
+| Update the hub | `git pull && docker compose up -d --build` (data volume is kept); or pull the published image and recreate the container. The hub does not update itself over the air (see "Updating the hub" below) |
 | Logs | `docker compose logs -f hub` |
 | Back up | `docker run --rm -v pm2go_hub-data:/data -v "$PWD":/backup alpine tar czf /backup/pm2go-hub.tgz -C /data .` (volume name is `<compose project>_hub-data`) |
 | Restore | stop the hub, extract the archive back into the volume, start the hub |
 | Change retention | edit `retention_days` in `config.json`, restart (default 7 days) |
+
+### Updating the hub
+
+Hosts update over the air (`pm2go-ota.md`); the hub does not. A container deployment is updated by replacing the image: `docker compose pull && docker compose up -d` for a published tag, or `git pull && docker compose up -d --build`. The data volume keeps the database, and schema migrations run when the new version starts (a hub binary never opens a database that is newer than it knows). The dashboard shows the hub version on the Updates page. Update the hub before the hosts when a release changes the agent protocol; the protocol only gains optional fields, so older agents keep working against a newer hub.
 
 ## Security notes
 

@@ -26,6 +26,8 @@ const (
 	logBatchMax   = 200
 	writeWait     = 10 * time.Second
 	pingEvery     = 20 * time.Second
+	// updateStatusEvery: the update status is also sent every this many snapshots (60 s).
+	updateStatusEvery = 30
 )
 
 type Agent struct {
@@ -47,6 +49,9 @@ func New(m *daemon.Manager, version string) *Agent {
 	m.SetAppErrorHook(func(e common.AppError) { a.send(common.MsgAppError, e) }) // dropped while offline
 	// traces and route statistics are dropped too while the hub is unreachable
 	m.SetTraceHooks(func(t common.TraceReport) { a.send(common.MsgTrace, t) }, func(s common.RouteStatsReport) { a.send(common.MsgRouteStats, s) })
+	if u := m.Update(); u != nil {
+		u.OnChange(func(st common.UpdateStatus) { a.send(common.MsgUpdateStatus, st) })
+	}
 	return a
 }
 
@@ -211,8 +216,13 @@ func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
 	// The hello must be the first message, then the backlog of events from the
 	// offline period, then live traffic. Fill the queue before publishing it.
 	if b, err := json.Marshal(common.Hello{Machine: machine, Hostname: host, OS: runtime.GOOS,
-		Version: a.version, CPUCount: runtime.NumCPU()}); err == nil {
+		Version: a.version, CPUCount: runtime.NumCPU(), Arch: runtime.GOARCH}); err == nil {
 		out <- common.Envelope{Type: common.MsgHello, Data: b}
+	}
+	if u := a.m.Update(); u != nil {
+		if b, err := json.Marshal(u.Status()); err == nil {
+			out <- common.Envelope{Type: common.MsgUpdateStatus, Data: b}
+		}
 	}
 	a.mu.Lock()
 	for _, e := range a.pending {
@@ -226,6 +236,9 @@ func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
 	a.pending = nil
 	a.out, a.logs = out, logs
 	a.mu.Unlock()
+	if u := a.m.Update(); u != nil {
+		u.NoteHubConnected()
+	}
 	defer func() {
 		a.mu.Lock()
 		a.out, a.logs = nil, nil
@@ -273,12 +286,16 @@ func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
 			}
 		}
 		a.sendSnapshot()
+		ticks := 0
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-snap.C:
 				a.sendSnapshot()
+				if ticks++; ticks%updateStatusEvery == 0 {
+					a.sendUpdateStatus()
+				}
 			case l := <-logs:
 				batch = append(batch, l)
 				if len(batch) >= logBatchMax {
@@ -352,6 +369,8 @@ func (a *Agent) exec(c common.Command) common.CommandResult {
 		}
 	case "save":
 		_, err = a.m.Save()
+	case common.ActionUpdateCheck, common.ActionUpdateApply, common.ActionUpdateRollback, common.ActionUpdatePolicy:
+		res.Result, err = a.execUpdate(c)
 	case "call_action":
 		res.Result, err = a.m.CallAction(c.Target, c.Instance, c.Name, c.Args)
 	case "profile":

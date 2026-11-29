@@ -34,6 +34,11 @@ var (
 		{"linux", "amd64"},
 		{"windows", "amd64"},
 	}
+	// pm2go's daemon restart and child adoption are Linux features.
+	linuxTargets = []Target{
+		{"linux", "amd64"},
+		{"linux", "arm64"},
+	}
 	desktopTargets = []Target{
 		{"windows", "amd64"},
 		{"windows", "arm64"},
@@ -63,6 +68,12 @@ var components = []Component{
 		Package: "./servers/whatsapp-server",
 		Binary:  "whatsapp-server",
 		Targets: serverTargets,
+	},
+	{
+		Name:    updater.PM2GoProjectName,
+		Package: "./servers/pm2go",
+		Binary:  "pm2go",
+		Targets: linuxTargets,
 	},
 	{
 		Name:    updater.SohamWhatsappClientProjectName,
