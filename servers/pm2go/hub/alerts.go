@@ -61,7 +61,14 @@ type Rule struct {
 	Chats          []string `json:"chats"` // Telegram chat ids (rules from before destinations); see Destinations
 	// Destinations are alert channel ids. With Chats also empty the rule goes to every enabled channel whose minimum level allows it.
 	Destinations []string `json:"destinations"`
-	re           *regexp.Regexp
+	// Workflow fields (alert_ack.go, flap.go). All optional; zero values keep the old behaviour.
+	Description string `json:"description,omitempty"`   // what the rule watches, shown in the UI and in messages
+	RunbookURL  string `json:"runbook_url,omitempty"`   // http or https link to the runbook, appended to notifications
+	FlapCount   int    `json:"flap_count,omitempty"`    // more than this many fire/resolve cycles in the window = flapping; 0 = 4, -1 = detection off
+	FlapWindowS int    `json:"flap_window_s,omitempty"` // 0 = 1800
+	// FlapNotifyCritical: a critical rule sends one reminder an hour while it flaps. nil = on.
+	FlapNotifyCritical *bool `json:"flap_notify_critical,omitempty"`
+	re                 *regexp.Regexp
 }
 
 func (r *Rule) Validate() error {
@@ -118,7 +125,7 @@ func (r *Rule) Validate() error {
 	if r.DurationS < 0 || r.RepeatS < 0 {
 		return errors.New("duration_s and repeat_s must be >= 0")
 	}
-	return nil
+	return r.validateWorkflow()
 }
 
 func matches(pattern, s string) bool { return pattern == "" || pattern == "*" || pattern == s }
@@ -143,6 +150,7 @@ type AlertState struct {
 	silRec    bool  // a silenced firing record was written
 	falseFrom time.Time
 	rule      *Rule
+	AlertWorkflow
 }
 
 const recoverAfter = 10 * time.Second
@@ -158,6 +166,7 @@ type Engine struct {
 	mu     sync.Mutex
 	rules  []*Rule
 	states map[string]*AlertState
+	flaps  map[string]*flapState // flap.go, guarded by mu
 
 	tick atomic.Int64 // unix nanoseconds of the last Evaluate, for the heartbeat health check
 }
@@ -314,6 +323,7 @@ func (e *Engine) dropStates(id int64) {
 			delete(e.states, k)
 		}
 	}
+	e.dropFlaps(id)
 }
 
 // Active returns pending and firing alerts, most severe first.
@@ -531,12 +541,15 @@ func (e *Engine) apply(r *Rule, key string, o observation, now time.Time) {
 		if s == nil {
 			s = &AlertState{RuleID: r.ID, RuleName: r.Name, Level: r.Level, Type: r.Type,
 				Server: o.server, Process: o.proc, State: "pending", Since: now.UnixMilli(), rule: r}
+			s.Key = key
 			e.states[key] = s
 		}
 		s.falseFrom = time.Time{}
 		s.Value, s.Detail, s.rule, s.RuleName, s.Level = o.value, o.detail, r, r.Name, r.Level
+		s.RunbookURL, s.Description = safeRunbook(r.RunbookURL), r.Description
 		if s.State == "pending" && now.Sub(time.UnixMilli(s.Since)) >= time.Duration(r.DurationS)*time.Second {
 			s.State, s.FiredAt = "firing", now.UnixMilli()
+			e.flapFired(s, key, now)
 		}
 		e.mu.Unlock()
 		return
@@ -561,15 +574,18 @@ func (e *Engine) apply(r *Rule, key string, o observation, now time.Time) {
 	rule := s.rule
 	notified := s.notified
 	st := *s
+	flap := e.flapResolved(&st, key, now) // an acknowledgement ends with the alert (the state is gone)
 	e.mu.Unlock()
-	notify := rule != nil && rule.NotifyResolved && notified
+	notify := rule != nil && rule.NotifyResolved && notified && !flap.quiet
 	silenced := notify && silencedBy(e.sil.Current(now), now, st.RuleName, st.Server, st.Process, st.Level)
 	id := e.record(st, "resolved", silenced)
 	if notify && !silenced {
 		e.notif.Notify(Message{State: StateResolved, Level: st.Level, Rule: st.RuleName, Server: st.Server, Process: st.Process,
-			Detail: fmt.Sprintf("was firing for %s", now.Sub(time.UnixMilli(st.FiredAt)).Round(time.Second)), Time: now},
+			Detail: fmt.Sprintf("was firing for %s", now.Sub(time.UnixMilli(st.FiredAt)).Round(time.Second)), Time: now,
+			Runbook: safeRunbook(rule.RunbookURL), Description: rule.Description},
 			Route{Destinations: rule.Destinations, Chats: rule.Chats, HistoryID: id})
 	}
+	e.flapAnnounce(&st, flap, now)
 }
 
 // markSuppression flags lower-level firing alerts covered by a higher one for
@@ -577,15 +593,17 @@ func (e *Engine) apply(r *Rule, key string, o observation, now time.Time) {
 func (e *Engine) markSuppression() {
 	now := e.now()
 	type send struct {
-		p      *AlertState
-		s      AlertState
-		rule   *Rule
-		rem    bool
-		silent bool // only write the silenced history row
+		p       *AlertState
+		s       AlertState
+		rule    *Rule
+		rem     bool
+		silent  bool   // only write the silenced history row
+		flapRem string // set: a flapping reminder with this detail (flap.go)
 	}
 	var sends []send
 	sils := e.sil.Current(now)
 	e.mu.Lock()
+	e.flapExits(now)
 	top := map[string]int{}
 	for _, s := range e.states {
 		if s.State != "firing" {
@@ -607,6 +625,13 @@ func (e *Engine) markSuppression() {
 			continue
 		}
 		silenced := silencedBy(sils, now, s.RuleName, s.Server, s.Process, s.Level)
+		s.expireAck(now)
+		if s.Flapping { // flap.go: no firing messages while flapping, only the critical hourly reminder
+			if x, ok := e.flapReminder(s, now, silenced); ok {
+				sends = append(sends, send{p: s, s: *s, rule: s.rule, rem: true, flapRem: x})
+			}
+			continue
+		}
 		if !s.notified {
 			if silenced { // keep it unsent so it goes out when the silence ends and the alert still fires
 				if !s.silRec {
@@ -617,7 +642,8 @@ func (e *Engine) markSuppression() {
 			}
 			s.notified, s.lastNote = true, now
 			sends = append(sends, send{p: s, s: *s, rule: s.rule})
-		} else if s.rule.RepeatS > 0 && !silenced && now.Sub(s.lastNote) >= time.Duration(s.rule.RepeatS)*time.Second {
+			s.flapExit = false // the copy in the send keeps it for the message text
+		} else if s.rule.RepeatS > 0 && !silenced && !s.Acked && now.Sub(s.lastNote) >= time.Duration(s.rule.RepeatS)*time.Second {
 			s.lastNote = now
 			sends = append(sends, send{p: s, s: *s, rule: s.rule, rem: true})
 		}
@@ -634,19 +660,24 @@ func (e *Engine) markSuppression() {
 		detail := x.s.Detail
 		hist := x.s.histID
 		switch {
+		case x.flapRem != "":
+			detail = x.flapRem + ": " + detail
+		case x.s.flapExit:
+			detail = "no longer flapping, still firing: " + detail
 		case x.rem:
 			detail = fmt.Sprintf("still firing after %s: %s", now.Sub(time.UnixMilli(x.s.FiredAt)).Round(time.Second), detail)
 		case x.s.silRec:
 			detail = "silence ended, still firing: " + detail
 		}
-		if hist == 0 && !x.rem {
+		if hist == 0 && !x.rem && x.flapRem == "" {
 			hist = e.record(x.s, "firing", false)
 			e.mu.Lock()
 			x.p.histID = hist
 			e.mu.Unlock()
 		}
 		e.notif.Notify(Message{State: StateFiring, Level: x.s.Level, Rule: x.s.RuleName, Server: x.s.Server, Process: x.s.Process,
-			Detail: detail, Time: now}, Route{Destinations: x.rule.Destinations, Chats: x.rule.Chats, HistoryID: hist})
+			Detail: detail, Time: now, Runbook: safeRunbook(x.rule.RunbookURL), Description: x.rule.Description},
+			Route{Destinations: x.rule.Destinations, Chats: x.rule.Chats, HistoryID: hist})
 	}
 }
 

@@ -32,6 +32,8 @@ const (
 	StateFiring   = "firing"
 	StateResolved = "resolved"
 	StateTest     = "test"
+	StateAcked    = "acknowledged" // an operator acknowledged a firing alert (alert_ack.go)
+	StateFlapping = "flapping"     // the alert fires and resolves too often (flap.go)
 )
 
 // Message is one notification, independent of how a channel formats it.
@@ -44,6 +46,9 @@ type Message struct {
 	Detail  string    `json:"detail"`
 	Time    time.Time `json:"time"`
 	Hub     string    `json:"hub,omitempty"` // hub_name setting, prefixed to every notification
+	// Runbook (http or https only) and Description come from the rule and are appended to the message.
+	Runbook     string `json:"runbook_url,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 // Channel delivers a Message to one destination. Each implementation formats
@@ -363,6 +368,10 @@ func headline(m Message) string {
 		return hubPrefix(m) + "RESOLVED " + m.Rule
 	case StateTest:
 		return hubPrefix(m) + "TEST " + m.Rule
+	case StateAcked:
+		return hubPrefix(m) + "ACKNOWLEDGED " + m.Rule
+	case StateFlapping:
+		return hubPrefix(m) + "FLAPPING " + m.Rule
 	}
 	return hubPrefix(m) + levelLabel(m.Level) + " " + m.Rule
 }
@@ -428,9 +437,13 @@ func slackPayload(m Message) []byte {
 		head = ":white_check_mark: *RESOLVED* " + slackEsc.Replace(m.Rule)
 	case StateTest:
 		head = ":test_tube: *TEST* " + slackEsc.Replace(m.Rule)
+	case StateAcked:
+		head = ":raised_hand: *ACKNOWLEDGED* " + slackEsc.Replace(m.Rule)
+	case StateFlapping:
+		head = ":repeat: *FLAPPING* " + slackEsc.Replace(m.Rule)
 	}
 	head = slackEsc.Replace(hubPrefix(m)) + head
-	text := fmt.Sprintf("%s\n*%s*\n%s", head, slackEsc.Replace(targetOf(m)), slackEsc.Replace(m.Detail))
+	text := fmt.Sprintf("%s\n*%s*\n%s", head, slackEsc.Replace(targetOf(m)), slackEsc.Replace(m.Detail)) + slackExtras(m)
 	b, _ := json.Marshal(map[string]any{
 		"text":   strings.ReplaceAll(headline(m)+" - "+targetOf(m), "\n", " "), // notification fallback
 		"blocks": []any{map[string]any{"type": "section", "text": map[string]string{"type": "mrkdwn", "text": text}}},
@@ -462,6 +475,17 @@ func Sign(secret string, body []byte) string {
 func webhookPayload(m Message) []byte {
 	b, _ := json.Marshal(map[string]any{"state": m.State, "level": m.Level, "rule": m.Rule, "server": m.Server,
 		"process": m.Process, "detail": m.Detail, "time": m.Time.UTC().Format(time.RFC3339), "time_ms": m.Time.UnixMilli(), "hub": m.Hub})
+	if m.Runbook != "" || m.Description != "" { // only when set, so existing consumers see the same payload as before
+		var x map[string]any
+		_ = json.Unmarshal(b, &x)
+		if u := safeRunbook(m.Runbook); u != "" {
+			x["runbook_url"] = u
+		}
+		if m.Description != "" {
+			x["description"] = m.Description
+		}
+		b, _ = json.Marshal(x)
+	}
 	return b
 }
 
@@ -500,6 +524,10 @@ func emailSubject(m Message) string {
 		tag = "RESOLVED"
 	case StateTest:
 		tag = "TEST"
+	case StateAcked:
+		tag = "ACKNOWLEDGED"
+	case StateFlapping:
+		tag = "FLAPPING"
 	}
 	return oneLine(fmt.Sprintf("%s[%s] %s - %s", hubPrefix(m), tag, m.Rule, targetOf(m)))
 }
@@ -516,9 +544,11 @@ func emailBody(d Destination, m Message, boundary string) []byte {
 	_ = mw.SetBoundary(boundary)
 	plain := fmt.Sprintf("%s\r\n%s\r\n%s\r\n\r\nLevel: %s\r\nState: %s\r\nTime: %s\r\n",
 		oneLine(headline(m)), oneLine(targetOf(m)), m.Detail, m.Level, m.State, m.Time.UTC().Format(time.RFC3339))
+	plain = strings.Replace(plain, "\r\n\r\nLevel:", plainExtras(m)+"\r\n\r\nLevel:", 1)
 	htmlBody := fmt.Sprintf("<h3>%s</h3><p><b>%s</b></p><p>%s</p><p><small>level %s, state %s, %s</small></p>",
 		html.EscapeString(headline(m)), html.EscapeString(targetOf(m)), html.EscapeString(m.Detail),
 		html.EscapeString(m.Level), html.EscapeString(m.State), m.Time.UTC().Format(time.RFC3339))
+	htmlBody = strings.Replace(htmlBody, "<p><small>", htmlExtras(m)+"<p><small>", 1)
 	for _, part := range []struct{ typ, text string }{{"text/plain", plain}, {"text/html", htmlBody}} {
 		h := textproto.MIMEHeader{}
 		h.Set("Content-Type", part.typ+"; charset=utf-8")
