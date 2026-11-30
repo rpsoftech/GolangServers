@@ -18,7 +18,8 @@ async function pageServer(name) {
         lineChart({ marks, title: 'Memory', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'mem', color: C.purple, points: pointsOf(m.system, p => p.mem_pct) }] }),
         lineChart({ marks, title: 'Load (1m)', series: [{ label: 'load', color: C.amber, points: pointsOf(m.system, p => p.load1) }], fmt: v => v.toFixed(2) }),
         lineChart({ marks, title: 'Disk', unit: '%', max: 100, fmt: v => v.toFixed(0), series: [{ label: 'disk', color: C.green, points: pointsOf(m.system, p => p.disk_pct) }] }),
-        lineChart({ marks, title: 'Network', unit: '/s', fmt: fmtBytes, series: [{ label: 'in', color: C.green, points: pointsOf(m.system, p => p.rx) }, { label: 'out', color: C.blue, points: pointsOf(m.system, p => p.tx) }] }));
+        lineChart({ marks, title: 'Network', unit: '/s', fmt: fmtBytes, series: [{ label: 'in', color: C.green, points: pointsOf(m.system, p => p.rx) }, { label: 'out', color: C.blue, points: pointsOf(m.system, p => p.tx) }] }),
+        ...await hostMetricCharts(name, range, marks).catch(() => []));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   async function loadEvents() {

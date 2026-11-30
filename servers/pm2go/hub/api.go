@@ -103,6 +103,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
 	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
+	a.hostMetricRoutes(mux, viewer, admin)                                               // mounts, interfaces, fds history and the storing interval (hostmetrics.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
 	a.metricsRoutes(mux)                                                                 // GET /metrics, API token only (api_metrics.go)
 	mux.HandleFunc("GET /api/csrf", a.auth.guard(roleViewer, true, true, a.csrfHandler)) // csrf.go
