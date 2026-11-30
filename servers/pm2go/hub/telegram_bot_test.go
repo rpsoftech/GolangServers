@@ -316,11 +316,15 @@ func TestBotRoleCheckPerAction(t *testing.T) {
 func TestBotFailedRestartCanBeRetried(t *testing.T) {
 	b := newBotEnv(t, 0)
 	b.fire(t)
-	b.cmu.Lock(); b.cmdE = errors.New("agent offline"); b.cmu.Unlock()
+	b.cmu.Lock()
+	b.cmdE = errors.New("agent offline")
+	b.cmu.Unlock()
 	if got := b.pressPoll(t, 1, tgCarol, botChat, b.data[actRestart]); got != "Failed: agent offline" {
 		t.Fatalf("answer: %q", got)
 	}
-	b.cmu.Lock(); b.cmdE = nil; b.cmu.Unlock()
+	b.cmu.Lock()
+	b.cmdE = nil
+	b.cmu.Unlock()
 	if got := b.pressPoll(t, 2, tgCarol, botChat, b.data[actRestart]); got != "Restart sent." {
 		t.Fatalf("retry answer: %q", got)
 	}
@@ -476,9 +480,11 @@ func TestBotSettingsValidation(t *testing.T) {
 		"unknown channel":  func(s *BotSettings) { s.DestinationID = "nope" },
 		"unknown account":  func(s *BotSettings) { s.Users = append(s.Users, TelegramUser{TelegramID: 5, Username: "ghost"}) },
 		"zero telegram id": func(s *BotSettings) { s.Users = []TelegramUser{{Username: "alice"}} },
-		"duplicate id":     func(s *BotSettings) { s.Users = []TelegramUser{{TelegramID: 5, Username: "alice"}, {TelegramID: 5, Username: "bob"}} },
-		"ttl too small":    func(s *BotSettings) { s.TTLSeconds = 5 },
-		"ttl too large":    func(s *BotSettings) { s.TTLSeconds = 30 * 24 * 3600 },
+		"duplicate id": func(s *BotSettings) {
+			s.Users = []TelegramUser{{TelegramID: 5, Username: "alice"}, {TelegramID: 5, Username: "bob"}}
+		},
+		"ttl too small": func(s *BotSettings) { s.TTLSeconds = 5 },
+		"ttl too large": func(s *BotSettings) { s.TTLSeconds = 30 * 24 * 3600 },
 	}
 	for name, mod := range cases {
 		s := good
