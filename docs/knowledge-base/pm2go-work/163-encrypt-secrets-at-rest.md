@@ -2,7 +2,7 @@
 
 Status: in review
 Branch: feat/hub-secrets-at-rest
-PR: (set when opened)
+PR: https://github.com/rpsoftech/GolangServers/pull/181
 Issue: https://github.com/rpsoftech/GolangServers/issues/163
 Size: M | Lane: hub | Needs first: none (next free migration)
 Hot files: `hub/migrations.go`, settings read and write
