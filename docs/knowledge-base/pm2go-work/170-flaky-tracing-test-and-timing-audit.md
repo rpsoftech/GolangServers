@@ -1,8 +1,8 @@
 # #170: Flaky TestTracingEndToEnd and timing audit of tests
 
-Status: in-progress
+Status: done
 Branch: fix/flaky-tracing-test
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/179
 Issue: https://github.com/rpsoftech/GolangServers/issues/170
 Size: S | Lane: tests | Needs first: none
 Hot files: `hub/tracing_test.go`
