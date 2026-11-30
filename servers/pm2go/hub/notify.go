@@ -67,6 +67,8 @@ type Dispatcher struct {
 	client  *http.Client
 	apiBase string      // Telegram API base, overridable for tests
 	smtpTLS *tls.Config // nil = verify normally; tests trust their own certificate
+	// hubName returns the hub_name prefix for notifications (ops_settings.go); nil = none.
+	hubName func() string
 	// interval is the minimum gap between two sends to one destination.
 	interval func(kind string) time.Duration
 	// backoff is the wait before retry number attempt (1 = first retry).
@@ -262,6 +264,7 @@ func (d *Dispatcher) Notify(m Message, r Route) int {
 	if m.Time.IsZero() {
 		m.Time = time.Now()
 	}
+	m.Hub = d.hub()
 	var start []string
 	queued := 0
 	d.mu.Lock()
@@ -384,16 +387,7 @@ func (d *Dispatcher) Test(ctx context.Context, id string) error {
 	if !ok {
 		return errNoDestination
 	}
-	ch := x.build(d.opts())
-	err := ch.Send(ctx, Message{State: StateTest, Level: "info", Rule: "Test message from pm2go", Server: "hub",
-		Detail: "If you can read this, alerts to this destination work.", Time: time.Now()})
-	if err != nil {
-		err = errors.New(redactAll(err.Error(), x.secrets()...))
-		d.record(0, x, DeliveryFailed, 1, err.Error())
-		return err
-	}
-	d.record(0, x, DeliveryOK, 1, "")
-	return nil
+	return d.testDest(ctx, x, "info")
 }
 
 // LastDeliveries maps destination id to its newest recorded delivery.

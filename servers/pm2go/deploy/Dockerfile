@@ -8,6 +8,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY servers/pm2go ./servers/pm2go
 COPY utility/updater ./utility/updater
+COPY utility/ops ./utility/ops
 ARG VERSION=dev
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath \
     -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${VERSION}" \
@@ -19,7 +20,8 @@ RUN apk add --no-cache ca-certificates tzdata wget \
  && mkdir -p /data && chown pm2go:pm2go /data
 COPY --from=build /out/pm2go /usr/local/bin/pm2go
 USER pm2go
-ENV PMGO_HUB_HOME=/data PMGO_TRUST_PROXY=1
+# PMGO_TRUST_PROXY_ACK: the image listens on all interfaces inside the container network; the compose files publish the port on 127.0.0.1 only and Caddy is the only client.
+ENV PMGO_HUB_HOME=/data PMGO_TRUST_PROXY=1 PMGO_TRUST_PROXY_ACK=1
 VOLUME /data
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \

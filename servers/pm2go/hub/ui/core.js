@@ -21,7 +21,13 @@ async function api(path, opts = {}) {
     headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
     body: opts.body ? JSON.stringify(opts.body) : undefined });
   if (res.status === 401 && path !== '/api/login') { showLogin(); throw new Error('unauthorized'); }
-  if (!res.ok) throw new Error((await res.text()).trim() || res.statusText);
+  if (!res.ok) {
+    // API errors are {"error": "...", "request_id": "..."}; older or proxy errors are plain text.
+    const raw = (await res.text()).trim();
+    let msg = raw, rid = res.headers.get('X-Request-Id');
+    try { const j = JSON.parse(raw); if (j && j.error) { msg = j.error; rid = j.request_id || rid; } } catch (e) { /* plain text */ }
+    throw new Error((msg || res.statusText) + (rid ? ` (request ${rid})` : ''));
+  }
   return res.status === 204 ? null : res.json();
 }
 function toast(msg, bad) {

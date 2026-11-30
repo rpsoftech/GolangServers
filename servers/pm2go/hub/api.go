@@ -3,6 +3,7 @@ package hub
 import (
 	"embed"
 	"encoding/json"
+	"github.com/rpsoftech/golang-servers/utility/ops/requestid"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -28,6 +29,7 @@ type API struct {
 	logdb     *LogStore      // persistent log search, nil in tests that do not need it
 	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
+	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -93,8 +95,9 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
 	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
+	a.opsRoutes(mux, admin)       // hub name and heartbeat settings (api_ops.go)
 	a.backupRoutes(mux, admin)    // backups (api_backup.go)
-	return secureHeaders(mux)
+	return a.observe(secureHeaders(mux))
 }
 
 func secureHeaders(next http.Handler) http.Handler {
@@ -112,7 +115,14 @@ func writeJSON(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func httpErr(w http.ResponseWriter, code int, msg string) { http.Error(w, msg, code) }
+// httpErr answers with {"error": msg, "request_id": id}. The id is the one the
+// request id middleware put on the response, so it matches the access log line.
+func httpErr(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg, "request_id": requestid.FromResponse(w)})
+}
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)

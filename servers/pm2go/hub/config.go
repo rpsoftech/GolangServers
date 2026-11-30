@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -31,6 +32,8 @@ type Config struct {
 	TLSKey     string `json:"tls_key,omitempty"`
 	ACMEDomain string `json:"acme_domain,omitempty"`
 	ACMEHTTP   string `json:"acme_http,omitempty"`
+	// PublicURL is the address users reach the dashboard at (https://hub.example.com), optional.
+	PublicURL string `json:"public_url,omitempty"`
 	// TrustProxy is set from --trust-proxy / PMGO_TRUST_PROXY at start, never read from the file.
 	TrustProxy bool `json:"-"`
 }
@@ -61,6 +64,9 @@ func LoadConfig(home string) (cfg Config, created bool, err error) {
 	path := filepath.Join(home, "config.json")
 	b, err := os.ReadFile(path)
 	if err == nil {
+		if bad, uerr := unknownKeys(b); uerr == nil && len(bad) > 0 {
+			return cfg, false, fmt.Errorf("%s: %s (run pm2go hub --check-config for every problem)", path, unknownKeyMessage(bad[0]))
+		}
 		if err = json.Unmarshal(b, &cfg); err != nil {
 			return cfg, false, err
 		}

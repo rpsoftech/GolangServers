@@ -295,7 +295,7 @@ func (a *auth) agentAuth(w http.ResponseWriter, r *http.Request) (agentIdent, bo
 		return id, true
 	}
 	if !a.agentFailed(ip) {
-		http.Error(w, "too many failed attempts, wait a moment", http.StatusTooManyRequests)
+		httpErr(w, http.StatusTooManyRequests, "too many failed attempts, wait a moment")
 		return id, false
 	}
 	target := name
@@ -303,7 +303,7 @@ func (a *auth) agentAuth(w http.ResponseWriter, r *http.Request) (agentIdent, bo
 		target = "unknown"
 	}
 	a.store.Audit(AuditEntry{User: "agent", IP: ip, Action: "agentkey.auth", Target: target, Detail: reason, Success: false})
-	http.Error(w, agentKeyRefusal[reason], http.StatusUnauthorized)
+	httpErr(w, http.StatusUnauthorized, agentKeyRefusal[reason])
 	return id, false
 }
 

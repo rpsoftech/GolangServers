@@ -31,9 +31,9 @@ Usage: pm2go <command> [args]
   ecosystem|init [--yaml] [--force]   write a sample ecosystem.json or ecosystem.yaml
   serve <dir> [port] [--spa] [--name N] [--host ADDR]   serve a static directory as an app
   report [--lines N]      diagnostics for bug reports (no secrets)
-  link --hub URL --key KEY [--name MACHINE] [--hub-ca FILE]   connect this host to a hub
+  link --hub URL (--key-file FILE | --key-stdin) [--name MACHINE] [--hub-ca FILE]   connect this host to a hub (--key KEY works but shows in ps)
   unlink                  disconnect from the hub
-  hub [--listen :8080]    run the web dashboard server
+  hub [--listen :8080]    run the web dashboard server (--check-config, --log-level, --log-format; hub test-alert)
   startup [daemon|hub] [--user [--enable-linger]]   install a systemd unit (root, or --user without root)
   startup status [--user]  show unit state and recent journal lines
   unstartup [daemon|hub] [--user]   remove the systemd unit
@@ -491,14 +491,21 @@ func cmdDaemon(args []string) error {
 func cmdLink(args []string) error {
 	fs := flag.NewFlagSet("link", flag.ContinueOnError)
 	hub := fs.String("hub", "", "hub URL, e.g. http://10.0.0.5:8080")
-	key := fs.String("key", "", "agent key printed by the hub")
+	key := fs.String("key", "", "agent key printed by the hub (visible in ps; prefer --key-file or --key-stdin)")
+	keyFile := fs.String("key-file", "", "read the agent key from this file (keep it mode 0600)")
+	keyStdin := fs.Bool("key-stdin", false, "read the agent key from standard input")
 	name := fs.String("name", "", "machine name (default: hostname)")
 	hubCA := fs.String("hub-ca", "", "PEM file of a private CA that signed the hub certificate")
 	if _, _, err := parseInterspersed(fs, args); err != nil {
 		return err
 	}
+	secret, err := resolveSecret("key", *key, *keyFile, *keyStdin, os.Stdin, os.Stderr)
+	if err != nil {
+		return err
+	}
+	*key = secret
 	if *hub == "" || *key == "" {
-		return errors.New("link needs --hub and --key")
+		return errors.New("link needs --hub and one of --key-file, --key-stdin or --key")
 	}
 	if *hubCA != "" {
 		abs, err := filepath.Abs(*hubCA)

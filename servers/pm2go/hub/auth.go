@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"crypto/subtle"
+	"github.com/rpsoftech/golang-servers/utility/ops/jsonlog"
 	"net"
 	"net/http"
 	"strings"
@@ -92,21 +93,22 @@ func (a *auth) guard(min string, allowMustChange, sessionOnly bool, next http.Ha
 	return func(w http.ResponseWriter, r *http.Request) {
 		p := a.authenticate(r)
 		if p == nil {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			httpErr(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
 		if p.User.MustChange && !allowMustChange {
-			http.Error(w, "password change required", http.StatusForbidden)
+			httpErr(w, http.StatusForbidden, "password change required")
 			return
 		}
 		if sessionOnly && p.Via != "session" {
-			http.Error(w, "forbidden: sign in with a session, not an API token", http.StatusForbidden)
+			httpErr(w, http.StatusForbidden, "forbidden: sign in with a session, not an API token")
 			return
 		}
 		if roleRank[p.Role] < roleRank[min] {
-			http.Error(w, "forbidden: requires role "+min, http.StatusForbidden)
+			httpErr(w, http.StatusForbidden, "forbidden: requires role "+min)
 			return
 		}
+		jsonlog.SetUser(r.Context(), p.User.Username)
 		next(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, p)))
 	}
 }
@@ -211,7 +213,7 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request, username, password 
 	a.mu.Lock()
 	if a.wait(userKey) > 0 || a.wait(ip) > 0 {
 		a.mu.Unlock()
-		http.Error(w, "too many attempts, wait a moment", http.StatusTooManyRequests)
+		httpErr(w, http.StatusTooManyRequests, "too many attempts, wait a moment")
 		return User{}, false
 	}
 	a.mu.Unlock()
@@ -235,7 +237,7 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request, username, password 
 			}
 		}
 		a.store.Audit(AuditEntry{User: target, IP: ip, Action: "login", Target: target, Detail: detail, Success: false})
-		http.Error(w, "wrong username or password", http.StatusUnauthorized)
+		httpErr(w, http.StatusUnauthorized, "wrong username or password")
 		return User{}, false
 	}
 	a.mu.Lock()
@@ -243,7 +245,7 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request, username, password 
 	a.mu.Unlock()
 	raw, exp, err := a.store.CreateSession(u.ID, ip, r.UserAgent())
 	if err != nil {
-		http.Error(w, "could not start session", http.StatusInternalServerError)
+		httpErr(w, http.StatusInternalServerError, "could not start session")
 		return User{}, false
 	}
 	a.store.TouchLogin(u.ID)

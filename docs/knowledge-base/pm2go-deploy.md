@@ -117,7 +117,7 @@ When TLS is on: the session cookie is `Secure`, every response carries `Strict-T
 Private CA: on each host, point the agent at the CA that signed the hub certificate. The path is stored in `link.json` (`ca_file`) and added to the system roots:
 
 ```bash
-pm2go link --hub https://pm2.example.com --key <agent key> --hub-ca /etc/pm2go/ca.pem
+pm2go link --hub https://pm2.example.com --key-file /etc/pm2go/agent-key --hub-ca /etc/pm2go/ca.pem
 ```
 
 > Verified: certificate files, reload on renewal, redirect, HSTS, Secure cookie and `wss://` with a self-signed CA (unit tests and a local run). **Not verified**: the ACME path against Let's Encrypt (staging or production); only the setup and the redirect handler are unit tested. Do a staging check before relying on it (issue #106).
@@ -147,7 +147,7 @@ On the host:
 pm2go start ./myapp --name myapp --max-restarts 10      # or: pm2go start ecosystem.json
 pm2go save                                              # remember the process list
 sudo pm2go startup daemon                               # systemd unit, runs "pm2go daemon --resurrect"
-pm2go link --hub https://pm2.example.com --key <agent key> --name <machine-name>
+pm2go link --hub https://pm2.example.com --key-file ~/.pm2go-agent-key --name <machine-name>   # file mode 0600; --key-stdin also works
 ```
 
 `startup` needs root to write `/etc/systemd/system/pm2go-daemon.service`; without root it prints the unit and the commands to install it. Remove it with `sudo pm2go unstartup daemon`. The unit runs as the user who ran `startup` and sets `PMGO_HOME` to that user's state directory. Without sudo use `pm2go startup daemon --user` (a user unit, needs lingering to start at boot; see `pm2go-user-units.md`).
@@ -212,3 +212,7 @@ The overlay `docker-compose.hardened.yml` runs the hub with a read-only root fil
 - An agent key lets its holder push data and receive commands for the one machine name it is bound to. Treat it like a password and revoke it when a host is retired. The legacy shared key can act as any machine: disable it once every host has its own key.
 - Remote commands can restart, stop, delete and start processes on any linked host. Starting a process runs an arbitrary command as the daemon's user.
 - The Telegram bot token is stored unencrypted in the hub database; the API never returns it.
+
+## Logs, config check, heartbeat
+
+The hub writes JSON logs with a request id per request; `pm2go hub --check-config` validates before a start; a push monitor on another server (Uptime Kuma) can watch the hub with `heartbeat_url`. The compose files pass `PMGO_HUB_NAME`, `PMGO_HEARTBEAT_URL`, `PMGO_LOG_LEVEL` and `PMGO_LOG_FORMAT` from `.env` (see `.env.example`). The image sets `PMGO_TRUST_PROXY_ACK=1`: with trust proxy on and a non-loopback listener the hub refuses to start without it. Details: `pm2go-ops-logging.md`.

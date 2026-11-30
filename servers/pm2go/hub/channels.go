@@ -43,6 +43,7 @@ type Message struct {
 	Process string    `json:"process"`
 	Detail  string    `json:"detail"`
 	Time    time.Time `json:"time"`
+	Hub     string    `json:"hub,omitempty"` // hub_name setting, prefixed to every notification
 }
 
 // Channel delivers a Message to one destination. Each implementation formats
@@ -359,11 +360,11 @@ func targetOf(m Message) string {
 func headline(m Message) string {
 	switch m.State {
 	case StateResolved:
-		return "RESOLVED " + m.Rule
+		return hubPrefix(m) + "RESOLVED " + m.Rule
 	case StateTest:
-		return "TEST " + m.Rule
+		return hubPrefix(m) + "TEST " + m.Rule
 	}
-	return levelLabel(m.Level) + " " + m.Rule
+	return hubPrefix(m) + levelLabel(m.Level) + " " + m.Rule
 }
 
 // ---- HTTP helpers ----
@@ -428,6 +429,7 @@ func slackPayload(m Message) []byte {
 	case StateTest:
 		head = ":test_tube: *TEST* " + slackEsc.Replace(m.Rule)
 	}
+	head = slackEsc.Replace(hubPrefix(m)) + head
 	text := fmt.Sprintf("%s\n*%s*\n%s", head, slackEsc.Replace(targetOf(m)), slackEsc.Replace(m.Detail))
 	b, _ := json.Marshal(map[string]any{
 		"text":   strings.ReplaceAll(headline(m)+" - "+targetOf(m), "\n", " "), // notification fallback
@@ -459,7 +461,7 @@ func Sign(secret string, body []byte) string {
 
 func webhookPayload(m Message) []byte {
 	b, _ := json.Marshal(map[string]any{"state": m.State, "level": m.Level, "rule": m.Rule, "server": m.Server,
-		"process": m.Process, "detail": m.Detail, "time": m.Time.UTC().Format(time.RFC3339), "time_ms": m.Time.UnixMilli()})
+		"process": m.Process, "detail": m.Detail, "time": m.Time.UTC().Format(time.RFC3339), "time_ms": m.Time.UnixMilli(), "hub": m.Hub})
 	return b
 }
 
@@ -499,7 +501,7 @@ func emailSubject(m Message) string {
 	case StateTest:
 		tag = "TEST"
 	}
-	return oneLine(fmt.Sprintf("[%s] %s - %s", tag, m.Rule, targetOf(m)))
+	return oneLine(fmt.Sprintf("%s[%s] %s - %s", hubPrefix(m), tag, m.Rule, targetOf(m)))
 }
 
 func emailBody(d Destination, m Message, boundary string) []byte {

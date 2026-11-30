@@ -41,8 +41,8 @@ Reusable code lives in two places in this repository, so another program can cop
 | Practice | Status | Notes |
 |----------|--------|-------|
 | Secrets only in `.env`, ignored by git; `.env.example` lists every setting | Partly done | `*.env*` is ignored; the example file is kept complete as part of #141 and #142 |
-| Required settings fail fast with a clear message; typos and half-set pairs are errors | Planned (#142) | `pm2go hub --check-config` |
-| No secrets in logs, errors, logged URLs or command lines | Partly done, planned (#142) | the API never returns secrets; `pm2go link --key` is visible in `ps`, so `--key-file` and stdin are planned |
+| Required settings fail fast with a clear message; typos and half-set pairs are errors | Done (#142) | `pm2go hub --check-config`, see `pm2go-ops-logging.md` |
+| No secrets in logs, errors, logged URLs or command lines | Done (#142) | the API never returns secrets; `pm2go link --key-file` and `--key-stdin`; `--key` warns |
 | Rotate a token at once if it was exposed | Planned (#132) | per-host agent keys can be revoked and rotated |
 
 ## Monitoring and alerts
@@ -50,22 +50,22 @@ Reusable code lives in two places in this repository, so another program can cop
 | Practice | Status | Notes |
 |----------|--------|-------|
 | Alerts first, dashboards second | Done | the alert engine and channels are the core of the hub |
-| Dead man's switch: ping an outside monitor only while healthy; backup heartbeat only after a good backup | Planned (#142, #133) | an external Uptime Kuma push monitor on another server |
+| Dead man's switch: ping an outside monitor only while healthy; backup heartbeat only after a good backup | Done (#142, #133) | an external Uptime Kuma push monitor on another server; `heartbeat_url`, `heartbeat_backup_url` |
 | Outside monitor on a different server or provider | Reference | document in the deploy guide; not code |
 | Inside watchdog for disk, memory, unhealthy containers, local health | Planned (#141) | the pm2go agent already reports host disk and memory; the watchdog covers the container host itself |
 | Alert levels with a minimum level per destination | Done | info, warning, critical; per-chat minimum level |
 | No spam: report once, remind after N hours, report worse at once, one message when over, silent when fine | Done | rule state machine with `repeat_s`, escalation and resolve |
 | Report bursts, not single errors | Done | `log_errors` and `restart_loop` count events in a window |
 | Telegram and/or generic JSON webhook | Done | also Slack and SMTP |
-| Test command for every alert path; test the real failure once | Partly done, planned (#142) | dashboard "Send test" exists; `pm2go hub test-alert` is planned |
+| Test command for every alert path; test the real failure once | Done (#142) | dashboard "Send test" and `pm2go hub test-alert` share one code path |
 | Server name in every message | Done, planned (#142) | `hub_name` prefix planned so staging and production can share a chat |
 
 ## Logging
 
 | Practice | Status | Notes |
 |----------|--------|-------|
-| Structured JSON logs, one line per request, request id in a header and in error responses | Planned (#142) | `utility/ops/requestid` and `utility/ops/jsonlog` |
-| Never log request bodies or query strings; health probes at debug level | Planned (#142) | |
+| Structured JSON logs, one line per request, request id in a header and in error responses | Done (#142) | `utility/ops/requestid` and `utility/ops/jsonlog` |
+| Never log request bodies or query strings; health probes at debug level | Done (#142) | sentinel tests |
 
 ## Backups
 
