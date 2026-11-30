@@ -16,8 +16,10 @@ Format: `- <date>: <decision>. Why: <reason>.`
 
 ## Log
 
+- 2026-11-30: daemon sampler, hub storage (migration 16), alerts, API, dashboard and doc `pm2go-host-metrics.md` done. Windows laptop: two daemon and cli tests (unix socket, default dial) fail there on the base branch too, CI is the judge.
+
 ## Handoff
 
 ## Status-doc ticks to apply (the coordinator ticks `pm2go-status.md` later)
 
-- (none yet)
+- Host metrics: disk per mount, network per interface, fds, threads and IO (#165) done, see `pm2go-host-metrics.md`.
