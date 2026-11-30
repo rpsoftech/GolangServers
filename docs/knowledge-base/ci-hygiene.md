@@ -66,3 +66,4 @@ Findings in existing code are fixed. An allow-list entry needs a narrow scope (o
 ## Dependabot and PR template
 
 `.github/dependabot.yml`: `gomod` grouped (minor and patch in one monthly PR, majors separate), `github-actions` grouped, `docker` and `docker-compose` for `servers/pm2go/deploy`. The config is checked by GitHub itself when it is pushed (the Dependabot tab reports a schema error). `.github/pull_request_template.md` has a required "Not tested locally" section.
+
