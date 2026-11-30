@@ -53,6 +53,9 @@ type Proc struct {
 
 	sdk procSDK     // connection of the app's SDK, see sdkserver.go
 	hs  healthState // result of the health check, see health.go
+
+	cg  *cgroup    // cgroup of the running child(ren), nil without limits, see cgroup_proc.go
+	lim limitState // limit hits and memory, reported in ProcessInfo.Limits
 }
 
 func newProc(m *Manager, id, instance int, cfg common.AppConfig, env []string) *Proc {
@@ -552,6 +555,7 @@ func (p *Proc) info() common.ProcessInfo {
 	}
 	p.sdk.fill(&info)
 	p.hs.fill(&info)
+	info.Limits = p.limitInfo()
 	return info
 }
 

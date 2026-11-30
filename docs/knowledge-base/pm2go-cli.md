@@ -52,3 +52,18 @@ Rules of the server (`staticHandler`):
 | `trigger` | `TriggerParams{target, instance, action, args}` | the action result as JSON |
 
 Dispatch is in `daemon/extra_rpc.go` (`handleExtra`, called at the end of `server.handle`).
+
+## start: validate first, all or nothing
+
+Code: `common/validate.go` (rules), `cli/start_batch.go` (`--dry-run`, `--strict`, batch call), `daemon/batch.go` (`start_batch` RPC, rollback, resurrect report). Tests: `common/validate_test.go`, `cli/start_batch_test.go`, `daemon/batch_test.go`.
+
+`pm2go start FILE` loads every app of the ecosystem file and validates all of them before it asks the daemon for anything. Every problem is printed with file, app name and key (`eco.json: app "two": cron_restart: ...`) and the command exits 1; no app is started. `--only` filters after validation, so an invalid app outside the filter still blocks. A single command (`pm2go start app.js`) goes through the same rules.
+
+- `--dry-run`: validate, print what would start (`name`, `script`, `instances`, `listen`) and exit 0, or print the problems and exit 1. Needs no daemon and starts nothing.
+- `--strict`: warnings count as errors. Warnings are unknown keys and `depends_on` names that are not in the file (they may already run in the daemon).
+- Rules: script present and resolvable (a file relative to `cwd`, or a command in `PATH`; a shell command line is left to the shell), name present and unique, `instances` 0 to 1024 (0 means 1, negative is an error), no negative timing or count values, `cron_restart` parses, `listen` is `host:port` or `unix:path` with a port from 0 to 65535, no two apps of the file share a port or a unix socket (a wildcard host conflicts with any host), `health_check` and `depends_on` are valid and acyclic, `cwd` exists, `interpreter` and `env_file` exist, every `deploy` block passes its checks, an `env_<profile>` block exists for `--env-profile`.
+- Validators are two slices in `common/validate.go`: `Validators` (look at configs only, also run by the daemon) and `HostValidators` (look at files and `PATH`, CLI only because the CLI knows the user's directory and `PATH`). New features append with `RegisterValidator` or `RegisterHostValidator` from their own file.
+
+The CLI sends an ecosystem file as one `start_batch` request. The daemon validates the whole batch again (same `Validators`, user to run as, dependency graph together with the apps it already runs), starts the apps in dependency order, and waits until the first process of each app has either spawned or failed to spawn. If an app fails to spawn, the apps this batch created are stopped and removed, apps that existed before get their previous config back (they are restarted with it), and the error says what was undone. Apps with `depends_on` are not awaited, because they spawn only after their dependencies. Apps that are not in the batch are not touched.
+
+`pm2go resurrect` reads the dump entry by entry. A corrupt or invalid entry is reported as a warning with its position and name (`dump entry 2 (api): ...`) and skipped; the valid entries start. The daemon at boot (`--resurrect`) logs the same lines to its log.

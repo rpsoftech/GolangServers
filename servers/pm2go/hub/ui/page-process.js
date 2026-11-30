@@ -36,7 +36,8 @@ async function pageProc(server, name) {
           ...[['Script', list[0].config.script], ['Args', (list[0].config.args || []).join(' ')], ['Working dir', list[0].config.cwd], ['Autorestart', list[0].config.autorestart === false ? 'off' : 'on'],
             ['Max restarts', list[0].config.max_restarts || 16], ['Max memory restart', list[0].config.max_memory_restart ? list[0].config.max_memory_restart + ' MB' : 'off'],
             ['Cron restart', list[0].config.cron_restart || 'off'],
-            ...(list[0].user ? [['Run as', list[0].user]] : []), ...(list[0].error ? [['Last start error', list[0].error]] : []),
+            ...(list[0].user ? [['Run as', list[0].user]] : []),
+            ...(list[0].limits ? [['Limits', [list[0].config.memory_limit && 'memory ' + list[0].config.memory_limit, list[0].config.cpu_limit && 'cpu ' + list[0].config.cpu_limit + ' cores', list[0].config.pids_limit && 'pids ' + list[0].config.pids_limit].filter(Boolean).join(', ')], ['Limit hits', 'OOM kills ' + list[0].limits.oom_kills + ', CPU throttled ' + list[0].limits.throttled + 'x (' + list[0].limits.throttled_ms + ' ms)'], ['Cgroup memory', list[0].limits.memory_current ? (list[0].limits.memory_current / 1048576).toFixed(1) + ' MB' : '-']] : []), ...(list[0].error ? [['Last start error', list[0].error]] : []),
             ...(list[0].git ? [['Revision', list[0].git.revision + (list[0].git.dirty ? ' (uncommitted changes)' : '')], ['Branch', list[0].git.branch || ''], ['Commit', list[0].git.subject || ''], ['Author', list[0].git.author || ''], ['Remote', list[0].git.remote || '']] : []), ['Watch', list[0].config.watch ? 'on' : 'off'], ['Out log', list[0].out_log], ['Error log', list[0].err_log]
           ].flatMap(([k, v]) => [h('span', {}, k), h('span', { class: 'mono' }, v)]))) : null);
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }

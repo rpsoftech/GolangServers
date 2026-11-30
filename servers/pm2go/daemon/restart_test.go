@@ -5,6 +5,7 @@ package daemon
 import (
 	"bufio"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -34,8 +35,12 @@ func (s *lineSink) all() []string {
 	return append([]string{}, s.lines...)
 }
 
+// eventually polls f until it is true. A fast machine never waits for the
+// deadline, so it is generous: callers' shorter values are raised to a minute,
+// because a loaded CI runner can be many times slower than a laptop.
 func eventually(t *testing.T, d time.Duration, what string, f func() bool) {
 	t.Helper()
+	d = max(d, 60*time.Second)
 	end := time.Now().Add(d)
 	for time.Now().Before(end) {
 		if f() {
@@ -178,7 +183,17 @@ func TestChildKeepsWritingWithoutDaemonPipe(t *testing.T) {
 
 func TestStateFileAtomicAndPrivate(t *testing.T) {
 	m := testManager(t)
-	m.EnableState(t.Context())
+	ctx, cancel := context.WithCancel(context.Background())
+	m.EnableState(ctx)
+	t.Cleanup(func() {
+		// The writer can be in the middle of a write, or about to start one,
+		// when the test ends, and it would recreate a temp file while the test
+		// directory is removed. Stop it and switch the persistence off first.
+		cancel()
+		m.persistMu.Lock()
+		m.stateOn.Store(false)
+		m.persistMu.Unlock()
+	})
 	if _, err := m.Start(common.StartParams{Config: shell(t, "st", "sleep 30")}); err != nil {
 		t.Fatal(err)
 	}
@@ -198,10 +213,13 @@ func TestStateFileAtomicAndPrivate(t *testing.T) {
 	if st, _ := os.Stat(common.StateFile()); st.Mode().Perm() != 0o600 {
 		t.Fatalf("state mode %v", st.Mode())
 	}
-	left, _ := filepath.Glob(common.StateFile() + ".tmp*")
-	if len(left) != 0 {
-		t.Fatalf("temp files left: %v", left)
-	}
+	// The daemon rewrites the file on every change, so a temp file can exist for
+	// a moment while a write is in flight. A leaked one stays: wait for none.
+	var left []string
+	eventually(t, 60*time.Second, "no temp files left next to the state file", func() bool {
+		left, _ = filepath.Glob(common.StateFile() + ".tmp*")
+		return len(left) == 0
+	})
 }
 
 func TestCorruptStateStartsFresh(t *testing.T) {
@@ -529,7 +547,7 @@ func (d *testDaemon) sigkill(t *testing.T) {
 	_ = d.cmd.Process.Signal(syscall.SIGKILL)
 	select {
 	case <-d.exited:
-	case <-time.After(5 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("daemon did not die")
 	}
 }

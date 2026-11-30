@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"os"
@@ -227,6 +228,52 @@ func TestRenderUnit(t *testing.T) {
 	}
 }
 
+func TestRenderUnitDelegate(t *testing.T) {
+	plain := renderUnit("daemon", "/usr/bin/pm2go", "alice", "/h", nil)
+	if strings.Contains(plain, "Delegate") {
+		t.Error("no Delegate line unless limits need it")
+	}
+	d := renderUnitDelegate("daemon", "/usr/bin/pm2go", "alice", "/h", nil, false, true)
+	contains(t, d, "Delegate=yes\n", "KillMode=process", "[Install]")
+	if strings.Replace(d, "Delegate=yes\n", "", 1) != plain {
+		t.Error("Delegate=yes must be the only difference")
+	}
+	u := renderUnitDelegate("daemon", "/usr/bin/pm2go", "alice", "/home/alice", nil, true, true)
+	contains(t, u, "Delegate=yes\n", "WantedBy=default.target")
+	if strings.Contains(renderUnitMode("daemon", "/x", "a", "/h", nil, true), "Delegate") {
+		t.Error("user unit without delegate")
+	}
+}
+
+func TestNeedDelegate(t *testing.T) {
+	t.Setenv("PMGO_HOME", t.TempDir())
+	if needDelegate("daemon", false) {
+		t.Fatal("empty home needs no delegation")
+	}
+	if !needDelegate("daemon", true) {
+		t.Fatal("--delegate forces it")
+	}
+	if needDelegate("hub", true) {
+		t.Fatal("the hub runs no apps")
+	}
+	if err := os.WriteFile(common.DumpFile(), []byte(`[{"name":"a","script":"x"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if needDelegate("daemon", false) {
+		t.Fatal("apps without limits need no delegation")
+	}
+	if err := os.WriteFile(common.DumpFile(), []byte(`[{"name":"a","script":"x"},{"name":"b","script":"y","memory_limit":"256M"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !needDelegate("daemon", false) {
+		t.Fatal("saved app with a limit needs delegation")
+	}
+	args, forced := stripDelegateFlag([]string{"daemon", "--delegate"})
+	if !forced || len(args) != 1 || args[0] != "daemon" {
+		t.Fatalf("%v %v", args, forced)
+	}
+}
+
 func TestCmdStartup(t *testing.T) {
 	if err := cmdStartup([]string{"bogus"}, true); err == nil || !strings.Contains(err.Error(), "unknown target") {
 		t.Fatalf("err = %v", err)
@@ -357,20 +404,62 @@ func TestFollowFile(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	var mu sync.Mutex
 	done := make(chan struct{})
-	out, _ := capture(t, func() {
-		go func() { followFile(ctx, src, &mu); close(done) }()
-		time.Sleep(50 * time.Millisecond)
-		f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
-		f.WriteString("second\npart")
-		time.Sleep(500 * time.Millisecond)
-		f.WriteString("ial\n")
-		f.Close()
-		time.Sleep(500 * time.Millisecond)
-		os.WriteFile(p, []byte("after-truncate\n"), 0o644) // shorter than offset
-		time.Sleep(500 * time.Millisecond)
-		cancel()
-		<-done
-	})
+	// Read what followFile prints while it runs, so each step can wait for its
+	// output instead of sleeping for a guessed number of poll intervals.
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bmu sync.Mutex
+	var got strings.Builder
+	readDone := make(chan struct{})
+	go func() {
+		defer close(readDone)
+		buf := make([]byte, 4096)
+		for {
+			n, err := r.Read(buf)
+			bmu.Lock()
+			got.Write(buf[:n])
+			bmu.Unlock()
+			if err != nil {
+				return
+			}
+		}
+	}()
+	waitOut := func(want string) {
+		t.Helper()
+		deadline := time.Now().Add(60 * time.Second)
+		for {
+			bmu.Lock()
+			ok := strings.Contains(got.String(), want)
+			bmu.Unlock()
+			if ok {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %q", want)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	oldOut := os.Stdout
+	os.Stdout = w
+	defer func() { os.Stdout = oldOut }()
+	go func() { followFile(ctx, src, &mu); close(done) }()
+	f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
+	f.WriteString("second\npart")
+	waitOut("w | out: second") // the partial line stays unread
+	f.WriteString("ial\n")
+	f.Close()
+	waitOut("w | out: partial")
+	os.WriteFile(p, []byte("after-truncate\n"), 0o644) // shorter than offset
+	waitOut("w | out: after-truncate")
+	cancel()
+	<-done
+	os.Stdout = oldOut
+	w.Close()
+	<-readDone
+	out := got.String()
 	contains(t, out, "w | out: second", "w | out: partial", "w | out: after-truncate")
 	if strings.Contains(out, "first") {
 		t.Errorf("replayed old line: %s", out)
@@ -564,13 +653,17 @@ func TestStartEcosystemSendsEachApp(t *testing.T) {
 		t.Fatal(code)
 	}
 	n := 0
-	for _, m := range f.methods() {
-		if m == common.MethodStart {
+	for _, r := range f.reqs {
+		if r.Method == common.MethodStartBatch {
 			n++
+			var bp common.StartBatchParams
+			if err := json.Unmarshal(r.Params, &bp); err != nil || len(bp.Configs) != 1 || bp.Configs[0].Name != "b" {
+				t.Errorf("batch = %+v, err %v, want only b", bp, err)
+			}
 		}
 	}
 	if n != 1 {
-		t.Errorf("start requests = %d, want 1", n)
+		t.Errorf("start_batch requests = %d, want 1", n)
 	}
 	if code := mainCode(t, "start", eco, "--only", "none"); code != 1 {
 		t.Errorf("no match exit = %d", code)

@@ -51,3 +51,12 @@ Go side (`hub/ui_test.go`, `hub/ui_scripts_test.go`): every script in `index.htm
 ## Windows
 
 Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-2025` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.
+
+## Timing rules and the load check (#170)
+
+- Wait for a condition with a generous deadline (`eventually`, `waitFor`, `sdkEventually`: 60 s), never sleep for a guessed time. Absence checks ("nothing happened") may sleep; they only get less sensitive on a slow machine.
+- Never compare a value measured inside the system with a value the test measured around it with a tolerance: compare it with another measurement of the same thing, and use the test's own numbers only as a bound that cannot be crossed (a client sees at least the server time).
+- Do not use `time.Now()` minutes in fixtures where the query is clipped to now; use a minute in the past or a fake clock.
+- Load check before opening a PR for a timing fix: build the test binary (`go test -race -c`), start 8 `yes >/dev/null` burners and run 8 copies of the binary with `-test.run <regex> -test.count=7` in parallel (56 runs), then kill the burners. Run it before and after the fix.
+- Audit result (#170): remaining `time.Sleep` calls in tests are polling loops with a 60 s deadline, absence checks, or waits for a distinct wall-clock second (`cli/deploy_test.go`, `hub/hub_test.go` lockout window). Known leftover: `hub/hub_test.go` sleeps 100 ms after opening a log WebSocket before sending a line (needs a subscribe hook in the product code to wait on).
+

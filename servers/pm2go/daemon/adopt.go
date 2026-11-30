@@ -85,6 +85,7 @@ func (m *Manager) adoptRecord(r procRecord) bool {
 			p.adopted = newAdoptedChild(r)
 			p.pid, p.pidStart, p.pidCmd, p.status = r.PID, r.StartTime, r.Cmdline, common.StatusOnline
 			p.mu.Unlock()
+			p.adoptCgroup(p.adopted)
 			m.lns.adopt(r.Config, r.PID)
 			p.Start()
 			return true
@@ -125,6 +126,6 @@ func newAdoptedChild(r procRecord) *child {
 		c.started = time.UnixMilli(r.StartedAt)
 	}
 	exited := watchExit(r.PID, r.StartTime)
-	go func() { <-exited; reapAdopted(r.PID); c.waitCh <- nil }()
+	go func() { <-exited; reapAdopted(r.PID); c.exit.run(); c.waitCh <- nil }()
 	return c
 }

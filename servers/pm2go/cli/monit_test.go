@@ -325,7 +325,7 @@ func TestRunMonitLoop(t *testing.T) {
 	keys <- []byte("q")
 	select {
 	case <-finished:
-	case <-time.After(2 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("loop did not stop on q")
 	}
 	// quit signal path
@@ -337,7 +337,7 @@ func TestRunMonitLoop(t *testing.T) {
 	quit <- os.Interrupt
 	select {
 	case <-finished:
-	case <-time.After(2 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("loop did not stop on signal")
 	}
 }

@@ -429,7 +429,7 @@ func TestAPIAuthAndAgentFlow(t *testing.T) {
 	if r := post("/api/password", `{"current":"pw","new":"a-new-password"}`); r.StatusCode != 200 {
 		t.Fatalf("password change = %d", r.StatusCode)
 	}
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	var list []serverSummary
 	for time.Now().Before(deadline) {
 		r := mustGet(t, cl, srv.URL+"/api/servers")
@@ -493,7 +493,7 @@ func TestLogsWebsocketStreamsLive(t *testing.T) {
 	defer ws.Close()
 	time.Sleep(100 * time.Millisecond)
 	api.reg.OnLogs("s1", []common.LogLine{{TS: 1, Name: "api", Stream: "out", Line: "hello live"}})
-	ws.SetReadDeadline(time.Now().Add(3 * time.Second))
+	ws.SetReadDeadline(time.Now().Add(60 * time.Second))
 	var m LogMsg
 	if err := ws.ReadJSON(&m); err != nil || m.Line != "hello live" {
 		t.Fatalf("got %+v, %v", m, err)

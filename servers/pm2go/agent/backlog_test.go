@@ -54,7 +54,7 @@ func TestOfflineEventsAreBoundedAndReplayedAfterHello(t *testing.T) {
 		select {
 		case e := <-got:
 			return e
-		case <-time.After(5 * time.Second):
+		case <-time.After(60 * time.Second):
 			t.Fatal("timed out waiting for agent message")
 			return common.Envelope{}
 		}
