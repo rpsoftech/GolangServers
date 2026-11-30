@@ -1,8 +1,8 @@
 # #137: Server tags and groups, search, mobile layout, light theme, CSV export
 
-Status: in progress
+Status: done
 Branch: feat/dashboard-ux
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/191
 Issue: https://github.com/rpsoftech/GolangServers/issues/137
 Size: L | Lane: hub UI | Needs first: #136 (merge order, migration 13)
 Hot files: `hub/ui/*` (CSS and most pages)

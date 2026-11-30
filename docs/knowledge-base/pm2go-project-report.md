@@ -28,6 +28,7 @@ One binary with several roles: CLI, daemon (supervisor, unix socket JSON-RPC), a
 | Observability SDKs | Go SDK, transaction tracing, remote profiling, Node.js and Python SDKs | #103 #104 #105 #140 | [pm2go-sdk.md](pm2go-sdk.md), [pm2go-tracing.md](pm2go-tracing.md), [pm2go-profiling.md](pm2go-profiling.md), [pm2go-sdk-protocol.md](pm2go-sdk-protocol.md) |
 | Updates | over-the-air updates with staged rollout and rollback, signed releases | #122 #126 | [pm2go-ota.md](pm2go-ota.md) |
 | Delivery | CI, release binaries, hub image with STAGING and PRODUCTION channels, ops kit (hardened compose, update script, staging timer, host watchdog), CI hygiene (change detector, `ci-ok`, govulncheck, actionlint, shellcheck, PR template, Dependabot, lessons), scoped CI jobs | #91 #141 #144 #160 | [pm2go-deploy.md](pm2go-deploy.md), [pm2go-ops-kit.md](pm2go-ops-kit.md), [ci-hygiene.md](ci-hygiene.md), [release-pipeline.md](release-pipeline.md) |
+| Wave C | SSO with OIDC, dashboard tags, groups, search, mobile layout, light theme and CSV export, disk per mount, network, fds, threads and IO metrics, Telegram inline buttons, deb and rpm packages with a checksum-verifying install script | #135 #137 #165 #169 #167 | [pm2go-sso.md](pm2go-sso.md), [pm2go-dashboard-ux.md](pm2go-dashboard-ux.md), [pm2go-host-metrics.md](pm2go-host-metrics.md), [pm2go-telegram-bot.md](pm2go-telegram-bot.md), [pm2go-packaging.md](pm2go-packaging.md) |
 | Tests | fake `/proc`, end-to-end hub+agent+daemon test, JS unit tests, Windows CI job (non-blocking) | #139 | [pm2go-testing.md](pm2go-testing.md) |
 | Working practice | orchestration playbook, work files per issue, engineering practices checklist, lessons page | n/a | [orchestration-playbook.md](orchestration-playbook.md), [engineering-practices.md](engineering-practices.md), [lessons.md](lessons.md) |
 
@@ -42,19 +43,14 @@ Docker image and compose stack run by hand on the platform, Caddy block and HTTP
 | #106 | verify on real infrastructure | M | manual, owner |
 | #131 | cgroup v2 limits per app | M | Linux only, daemon |
 | #134 | Prometheus metrics for hub and daemon | M | |
-| #135 | SSO with OIDC | L | reserves hub migration 11 |
 | #136 | alert acknowledge, runbook links, flapping detection | M | reserves migration 12 |
-| #137 | dashboard UX: tags, groups, search, mobile, light theme, CSV | L | reserves migration 13 |
 | #143 | OpenAPI spec as source, Postman collection, CI route check | M | start after route changes settle |
 | #145 | validate-first, all-or-nothing start (`--dry-run`) | M | CLI |
 | #162 | rate limits, CSRF, security headers | M | new |
 | #163 | encrypt stored secrets at rest | M | new, reserves migration 15 |
 | #164 | protocol version in Hello, skew warning | S | new |
-| #165 | disk per mount, network, fds, threads, IO metrics | M-L | new, reserves migration 16 |
 | #166 | soak, chaos and fuzz tests | L | new |
-| #167 | deb and rpm packages, install script, release notes | M | new |
 | #168 | troubleshooting runbook and operator guide | S-M | new |
-| #169 | Telegram inline buttons | M | new, needs #136 |
 | #170 | flaky `TestTracingEndToEnd`, timing audit | S | new bug |
 | #171 | pin runner images, Windows job blocking, SDK aggregate check | S | new |
 | later | second backup bucket and age encryption (needs a dependency decision), browser end-to-end tests (with #137), session idle timeout and absolute cap (check first), signed hub-to-agent commands, hub high availability, packages for Windows and macOS production | n/a | see [pm2go-assessment.md](pm2go-assessment.md) |

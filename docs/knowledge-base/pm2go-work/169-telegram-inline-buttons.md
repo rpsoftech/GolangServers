@@ -1,8 +1,8 @@
 # #169: Telegram inline buttons (acknowledge, silence, restart)
 
-Status: in review
+Status: done
 Branch: feat/telegram-buttons
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/189
 Issue: https://github.com/rpsoftech/GolangServers/issues/169
 Size: M | Lane: hub | Needs first: #136
 Hot files: `hub/alerts.go`, new `hub/telegram_bot.go`
