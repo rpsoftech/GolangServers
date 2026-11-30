@@ -357,20 +357,62 @@ func TestFollowFile(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	var mu sync.Mutex
 	done := make(chan struct{})
-	out, _ := capture(t, func() {
-		go func() { followFile(ctx, src, &mu); close(done) }()
-		time.Sleep(50 * time.Millisecond)
-		f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
-		f.WriteString("second\npart")
-		time.Sleep(500 * time.Millisecond)
-		f.WriteString("ial\n")
-		f.Close()
-		time.Sleep(500 * time.Millisecond)
-		os.WriteFile(p, []byte("after-truncate\n"), 0o644) // shorter than offset
-		time.Sleep(500 * time.Millisecond)
-		cancel()
-		<-done
-	})
+	// Read what followFile prints while it runs, so each step can wait for its
+	// output instead of sleeping for a guessed number of poll intervals.
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bmu sync.Mutex
+	var got strings.Builder
+	readDone := make(chan struct{})
+	go func() {
+		defer close(readDone)
+		buf := make([]byte, 4096)
+		for {
+			n, err := r.Read(buf)
+			bmu.Lock()
+			got.Write(buf[:n])
+			bmu.Unlock()
+			if err != nil {
+				return
+			}
+		}
+	}()
+	waitOut := func(want string) {
+		t.Helper()
+		deadline := time.Now().Add(60 * time.Second)
+		for {
+			bmu.Lock()
+			ok := strings.Contains(got.String(), want)
+			bmu.Unlock()
+			if ok {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %q", want)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	oldOut := os.Stdout
+	os.Stdout = w
+	defer func() { os.Stdout = oldOut }()
+	go func() { followFile(ctx, src, &mu); close(done) }()
+	f, _ := os.OpenFile(p, os.O_APPEND|os.O_WRONLY, 0o644)
+	f.WriteString("second\npart")
+	waitOut("w | out: second") // the partial line stays unread
+	f.WriteString("ial\n")
+	f.Close()
+	waitOut("w | out: partial")
+	os.WriteFile(p, []byte("after-truncate\n"), 0o644) // shorter than offset
+	waitOut("w | out: after-truncate")
+	cancel()
+	<-done
+	os.Stdout = oldOut
+	w.Close()
+	<-readDone
+	out := got.String()
 	contains(t, out, "w | out: second", "w | out: partial", "w | out: after-truncate")
 	if strings.Contains(out, "first") {
 		t.Errorf("replayed old line: %s", out)

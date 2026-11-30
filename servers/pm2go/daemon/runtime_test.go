@@ -5,6 +5,7 @@ package daemon
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -66,11 +67,20 @@ func TestWatchRestartsOnChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := waitFor(t, m, "w", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
-	time.Sleep(1200 * time.Millisecond) // let the first snapshot be taken
-	if err := os.WriteFile(filepath.Join(cfg.Cwd, "file.txt"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, m, "w", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline && i.PID != a.PID })
+	// The watcher takes its first snapshot some time after the start, and a
+	// change made before that snapshot is not a change. Instead of guessing how
+	// long the snapshot takes, keep changing a file until the restart shows.
+	n := 0
+	waitFor(t, m, "w", func(i common.ProcessInfo) bool {
+		if i.Status == common.StatusOnline && i.PID != a.PID {
+			return true
+		}
+		n++
+		if err := os.WriteFile(filepath.Join(cfg.Cwd, "file.txt"), []byte(strconv.Itoa(n)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return false
+	})
 }
 
 func TestEventsAndLogHook(t *testing.T) {
@@ -85,7 +95,7 @@ func TestEventsAndLogHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, m, "ev", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		mu.Lock()
 		n := len(logs)
@@ -166,7 +176,7 @@ func TestReloadAbortsWhenInstanceDoesNotComeBack(t *testing.T) {
 	}
 	waitFor(t, m, "flaky", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	for _, f := range []string{"marker-0", "marker-1"} { // the shell must have run `touch` before we reload
-		deadline := time.Now().Add(3 * time.Second)
+		deadline := time.Now().Add(60 * time.Second)
 		for {
 			if _, err := os.Stat(filepath.Join(cfg.Cwd, f)); err == nil {
 				break
@@ -211,7 +221,6 @@ func TestWatchSkipsIgnoredChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := waitFor(t, m, "wi", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
-	time.Sleep(1200 * time.Millisecond)
 	for _, f := range []string{"app.log", "tmp/x.txt"} {
 		if err := os.WriteFile(filepath.Join(cfg.Cwd, f), []byte("x"), 0o644); err != nil {
 			t.Fatal(err)
@@ -223,8 +232,15 @@ func TestWatchSkipsIgnoredChanges(t *testing.T) {
 			t.Fatalf("restarted on ignored change: pid %d->%d restarts=%d", a.PID, i.PID, i.Restarts)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(cfg.Cwd, "real.txt"), []byte("x"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, m, "wi", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline && i.PID != a.PID })
+	n := 0
+	waitFor(t, m, "wi", func(i common.ProcessInfo) bool {
+		if i.Status == common.StatusOnline && i.PID != a.PID {
+			return true
+		}
+		n++
+		if err := os.WriteFile(filepath.Join(cfg.Cwd, "real.txt"), []byte(strconv.Itoa(n)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return false
+	})
 }

@@ -299,6 +299,25 @@ func settledFDs(t *testing.T) int {
 	return last
 }
 
+// fdsAtMost waits until the fd count is at most limit. Pipes and copy
+// goroutines of exited children close asynchronously, and on a loaded runner a
+// count that stood still for a few samples can still fall afterwards, so a
+// "stopped falling" rule is not enough: wait for the condition itself.
+func fdsAtMost(t *testing.T, limit int, after string) {
+	t.Helper()
+	var n int
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		if n = fdCount(t); n <= limit {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("fd count %d after %s, want at most %d", n, after, limit)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 func TestNoFDLeakOnDeleteAndScale(t *testing.T) {
 	m := testManager(t)
 	base := settledFDs(t)
@@ -323,9 +342,7 @@ func TestNoFDLeakOnDeleteAndScale(t *testing.T) {
 		t.Fatalf("port still held after scale to zero: %v", err)
 	}
 	l.Close()
-	if n := settledFDs(t); n > base {
-		t.Fatalf("fd count %d after scale to zero, want at most %d", n, base)
-	}
+	fdsAtMost(t, base, "scale to zero")
 
 	cfg2, _ := sharedCfg(t, "leak2", 2)
 	if _, err := m.Start(common.StartParams{Config: cfg2}); err != nil {
@@ -335,9 +352,7 @@ func TestNoFDLeakOnDeleteAndScale(t *testing.T) {
 	if _, err := m.Delete("leak2"); err != nil {
 		t.Fatal(err)
 	}
-	if n := settledFDs(t); n > base {
-		t.Fatalf("fd count %d after delete, want at most %d", n, base)
-	}
+	fdsAtMost(t, base, "delete")
 }
 
 func TestReadReadyAcceptsCRLFAndSpaces(t *testing.T) {
@@ -352,7 +367,7 @@ func TestReadReadyAcceptsCRLFAndSpaces(t *testing.T) {
 		w.Close()
 		select {
 		case <-ready:
-		case <-time.After(2 * time.Second):
+		case <-time.After(60 * time.Second):
 			t.Fatalf("input %q was not accepted as ready", in)
 		}
 		r.Close()

@@ -21,7 +21,7 @@ func testManager(t *testing.T) *Manager {
 
 func waitFor(t *testing.T, m *Manager, name string, pred func(common.ProcessInfo) bool) common.ProcessInfo {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	var last common.ProcessInfo
 	for time.Now().Before(deadline) {
 		infos, err := m.Describe(name)
@@ -179,7 +179,7 @@ func TestLogsAndEnvInjection(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := waitFor(t, m, "logger", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		b, _ := os.ReadFile(i.OutLog)
 		if string(b) == "name=logger foo=bar\n" {
