@@ -2,7 +2,7 @@
 
 Status: in progress
 Branch: feat/host-process-metrics
-PR: (opened later)
+PR: https://github.com/rpsoftech/GolangServers/pull/188
 Issue: https://github.com/rpsoftech/GolangServers/issues/165
 Size: M-L | Lane: daemon+hub | Needs first: none
 Hot files: `common/types.go`, `hub/alerts.go`, UI charts
