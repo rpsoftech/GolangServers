@@ -426,59 +426,32 @@
   {
    "id": "code:pkg:cli",
    "kind": "code",
-   "name": "pkg:cli",
-   "extra": {
-    "file": "",
-    "line": "0"
-   }
+   "name": "pkg:cli"
   },
   {
    "id": "code:pkg:daemon",
    "kind": "code",
-   "name": "pkg:daemon",
-   "extra": {
-    "file": "",
-    "line": "0"
-   }
+   "name": "pkg:daemon"
   },
   {
    "id": "code:type:daemon.Proc",
    "kind": "code",
-   "name": "type:daemon.Proc",
-   "summary": "Proc is one supervised process.",
-   "extra": {
-    "file": "servers/pm2go/daemon/proc.go",
-    "line": "19"
-   }
+   "name": "type:daemon.Proc"
   },
   {
    "id": "code:type:daemon.Manager",
    "kind": "code",
-   "name": "type:daemon.Manager",
-   "summary": "Manager owns the process table.",
-   "extra": {
-    "file": "servers/pm2go/daemon/manager.go",
-    "line": "21"
-   }
+   "name": "type:daemon.Manager"
   },
   {
    "id": "code:type:daemon.logTail",
    "kind": "code",
-   "name": "type:daemon.logTail",
-   "summary": "logTail follows a log file that a child writes to directly (O_APPEND), so the file stays valid when the daemon restarts.",
-   "extra": {
-    "file": "servers/pm2go/daemon/logfile.go",
-    "line": "24"
-   }
+   "name": "type:daemon.logTail"
   },
   {
    "id": "code:type:daemon.Sampler",
    "kind": "code",
-   "name": "type:daemon.Sampler",
-   "extra": {
-    "file": "servers/pm2go/daemon/sampler_windows.go",
-    "line": "18"
-   }
+   "name": "type:daemon.Sampler"
   },
   {
    "id": "code:file:servers/pm2go/common/rpc.go",
@@ -492,32 +465,17 @@
   {
    "id": "code:type:common.AppConfig",
    "kind": "code",
-   "name": "type:common.AppConfig",
-   "summary": "AppConfig is one managed application.",
-   "extra": {
-    "file": "servers/pm2go/common/types.go",
-    "line": "31"
-   }
+   "name": "type:common.AppConfig"
   },
   {
    "id": "code:func:common.LoadEcosystem",
    "kind": "code",
-   "name": "func:common.LoadEcosystem",
-   "summary": "LoadEcosystem reads an ecosystem file (JSON, or YAML for .yaml/.yml).",
-   "extra": {
-    "file": "servers/pm2go/common/ecosystem.go",
-    "line": "21"
-   }
+   "name": "func:common.LoadEcosystem"
   },
   {
    "id": "code:pkg:agent",
    "kind": "code",
-   "name": "pkg:agent",
-   "summary": "Package agent connects the daemon to a hub: it streams snapshots, events and log lines out, and runs commands the hub sends back.",
-   "extra": {
-    "file": "",
-    "line": "0"
-   }
+   "name": "pkg:agent"
   },
   {
    "id": "code:file:servers/pm2go/common/proto.go",
@@ -531,70 +489,37 @@
   {
    "id": "code:pkg:hub",
    "kind": "code",
-   "name": "pkg:hub",
-   "summary": "Package hub is the web dashboard server: it accepts agent connections, stores metrics and events, evaluates alert rules and notifies Telegram.",
-   "extra": {
-    "file": "",
-    "line": "0"
-   }
+   "name": "pkg:hub"
   },
   {
    "id": "code:type:hub.Registry",
    "kind": "code",
-   "name": "type:hub.Registry",
-   "extra": {
-    "file": "servers/pm2go/hub/registry.go",
-    "line": "122"
-   }
+   "name": "type:hub.Registry"
   },
   {
    "id": "code:type:hub.Engine",
    "kind": "code",
-   "name": "type:hub.Engine",
-   "summary": "Engine evaluates rules against registry state on a timer.",
-   "extra": {
-    "file": "servers/pm2go/hub/alerts.go",
-    "line": "150"
-   }
+   "name": "type:hub.Engine"
   },
   {
    "id": "code:type:hub.Rule",
    "kind": "code",
-   "name": "type:hub.Rule",
-   "summary": "Rule is one alert definition.",
-   "extra": {
-    "file": "servers/pm2go/hub/alerts.go",
-    "line": "41"
-   }
+   "name": "type:hub.Rule"
   },
   {
    "id": "code:type:hub.Notifier",
    "kind": "code",
-   "name": "type:hub.Notifier",
-   "summary": "Notifier is the former name of Dispatcher.",
-   "extra": {
-    "file": "servers/pm2go/hub/notify.go",
-    "line": "85"
-   }
+   "name": "type:hub.Notifier"
   },
   {
    "id": "code:type:hub.Issues",
    "kind": "code",
-   "name": "type:hub.Issues",
-   "extra": {
-    "file": "servers/pm2go/hub/issues.go",
-    "line": "55"
-   }
+   "name": "type:hub.Issues"
   },
   {
    "id": "code:type:hub.Store",
    "kind": "code",
-   "name": "type:hub.Store",
-   "summary": "Store wraps the SQLite database.",
-   "extra": {
-    "file": "servers/pm2go/hub/store.go",
-    "line": "15"
-   }
+   "name": "type:hub.Store"
   },
   {
    "id": "code:file:servers/pm2go/hub/migrations.go",
@@ -608,11 +533,7 @@
   {
    "id": "code:type:hub.API",
    "kind": "code",
-   "name": "type:hub.API",
-   "extra": {
-    "file": "servers/pm2go/hub/api.go",
-    "line": "21"
-   }
+   "name": "type:hub.API"
   },
   {
    "id": "code:dir:servers/pm2go/hub/ui",
@@ -622,12 +543,7 @@
   {
    "id": "code:pkg:sdk/runtime",
    "kind": "code",
-   "name": "pkg:sdk/runtime",
-   "summary": "Package runtime lets an application started by pm2go use the shared listening socket and the readiness protocol.",
-   "extra": {
-    "file": "",
-    "line": "0"
-   }
+   "name": "pkg:sdk/runtime"
   },
   {
    "id": "code:dir:servers/pm2go/deploy",
@@ -640,249 +556,361 @@
    "name": "dir:.github/workflows"
   },
   {
-   "id": "doc:pm2go-accounts.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-accounts.md",
    "kind": "doc",
-   "name": "pm2go hub accounts, roles, API tokens and audit log",
+   "name": "pm2go hub accounts, roles, API tokens and audit log\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-accounts.md"
+    "path": "docs\\knowledge-base\\pm2go-accounts.md"
    }
   },
   {
-   "id": "doc:pm2go-agent-keys.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-agent-keys.md",
    "kind": "doc",
-   "name": "pm2go per-host agent keys",
+   "name": "pm2go per-host agent keys\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-agent-keys.md"
+    "path": "docs\\knowledge-base\\pm2go-agent-keys.md"
    }
   },
   {
-   "id": "doc:pm2go-alert-channels.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-alert-ack.md",
    "kind": "doc",
-   "name": "pm2go alert channels, silences and quiet hours",
+   "name": "pm2go alert acknowledge, runbook links and flapping detection\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-alert-channels.md"
+    "path": "docs\\knowledge-base\\pm2go-alert-ack.md"
    }
   },
   {
-   "id": "doc:pm2go-assessment.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-alert-channels.md",
    "kind": "doc",
-   "name": "pm2go assessment: done, pending, improvements",
+   "name": "pm2go alert channels, silences and quiet hours\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-assessment.md"
+    "path": "docs\\knowledge-base\\pm2go-alert-channels.md"
    }
   },
   {
-   "id": "doc:pm2go-backup.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-assessment.md",
    "kind": "doc",
-   "name": "pm2go hub backup and restore",
+   "name": "pm2go assessment: done, pending, improvements\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-backup.md"
+    "path": "docs\\knowledge-base\\pm2go-assessment.md"
    }
   },
   {
-   "id": "doc:pm2go-cli.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-backup.md",
    "kind": "doc",
-   "name": "pm2go PM2 parity CLI commands",
+   "name": "pm2go hub backup and restore\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-cli.md"
+    "path": "docs\\knowledge-base\\pm2go-backup.md"
    }
   },
   {
-   "id": "doc:pm2go-daemon-restart.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-cgroups.md",
    "kind": "doc",
-   "name": "pm2go: daemon restart keeps managed processes running",
+   "name": "pm2go: cgroup v2 limits per app (Linux)\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-daemon-restart.md"
+    "path": "docs\\knowledge-base\\pm2go-cgroups.md"
    }
   },
   {
-   "id": "doc:pm2go-deploy-command.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-cli.md",
    "kind": "doc",
-   "name": "pm2go deploy command",
+   "name": "pm2go PM2 parity CLI commands\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-deploy-command.md"
+    "path": "docs\\knowledge-base\\pm2go-cli.md"
    }
   },
   {
-   "id": "doc:pm2go-deploy.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-daemon-restart.md",
    "kind": "doc",
-   "name": "pm2go deployment",
+   "name": "pm2go: daemon restart keeps managed processes running\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-deploy.md"
+    "path": "docs\\knowledge-base\\pm2go-daemon-restart.md"
    }
   },
   {
-   "id": "doc:pm2go-deployments.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-dashboard-ux.md",
    "kind": "doc",
-   "name": "pm2go deployment tracking",
+   "name": "pm2go dashboard: tags and groups, search, mobile layout, light theme, CSV export\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-deployments.md"
+    "path": "docs\\knowledge-base\\pm2go-dashboard-ux.md"
    }
   },
   {
-   "id": "doc:pm2go-dev-guide.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-deploy-command.md",
    "kind": "doc",
-   "name": "pm2go developer guide",
+   "name": "pm2go deploy command\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-dev-guide.md"
+    "path": "docs\\knowledge-base\\pm2go-deploy-command.md"
    }
   },
   {
-   "id": "doc:pm2go-health.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-deploy.md",
    "kind": "doc",
-   "name": "pm2go: health checks and start order between apps",
+   "name": "pm2go deployment\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-health.md"
+    "path": "docs\\knowledge-base\\pm2go-deploy.md"
    }
   },
   {
-   "id": "doc:pm2go-log-search.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-deployments.md",
    "kind": "doc",
-   "name": "pm2go hub: persistent log storage and search",
+   "name": "pm2go deployment tracking\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-log-search.md"
+    "path": "docs\\knowledge-base\\pm2go-deployments.md"
    }
   },
   {
-   "id": "doc:pm2go-monit.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-dev-guide.md",
    "kind": "doc",
-   "name": "pm2go monit",
+   "name": "pm2go developer guide\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-monit.md"
+    "path": "docs\\knowledge-base\\pm2go-dev-guide.md"
    }
   },
   {
-   "id": "doc:pm2go-next-wave.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-health.md",
    "kind": "doc",
-   "name": "Next working session (starts 07:00)",
+   "name": "pm2go: health checks and start order between apps\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-next-wave.md"
+    "path": "docs\\knowledge-base\\pm2go-health.md"
    }
   },
   {
-   "id": "doc:pm2go-ops-kit.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-host-metrics.md",
    "kind": "doc",
-   "name": "pm2go ops kit",
+   "name": "pm2go host and process metrics: mounts, interfaces, fds, threads, IO\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-ops-kit.md"
+    "path": "docs\\knowledge-base\\pm2go-host-metrics.md"
    }
   },
   {
-   "id": "doc:pm2go-ops-logging.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-log-search.md",
    "kind": "doc",
-   "name": "pm2go hub: logs, request ids, config check, secrets and heartbeat",
+   "name": "pm2go hub: persistent log storage and search\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-ops-logging.md"
+    "path": "docs\\knowledge-base\\pm2go-log-search.md"
    }
   },
   {
-   "id": "doc:pm2go-ota.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-metrics-endpoint.md",
    "kind": "doc",
-   "name": "pm2go: over-the-air updates",
+   "name": "pm2go Prometheus metrics (hub and daemon)\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-ota.md"
+    "path": "docs\\knowledge-base\\pm2go-metrics-endpoint.md"
    }
   },
   {
-   "id": "doc:pm2go-process-options.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-monit.md",
    "kind": "doc",
-   "name": "pm2go: process options (run as another user, env files, merged logs, log timestamps)",
+   "name": "pm2go monit\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-process-options.md"
+    "path": "docs\\knowledge-base\\pm2go-monit.md"
    }
   },
   {
-   "id": "doc:pm2go-profiling.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-next-wave.md",
    "kind": "doc",
-   "name": "pm2go remote profiling",
+   "name": "Next working session plan (waves A, B and C done, wave D next)\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-profiling.md"
+    "path": "docs\\knowledge-base\\pm2go-next-wave.md"
    }
   },
   {
-   "id": "doc:pm2go-project-report.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-operator-guide.md",
    "kind": "doc",
-   "name": "pm2go project report",
+   "name": "pm2go operator guide\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-project-report.md"
+    "path": "docs\\knowledge-base\\pm2go-operator-guide.md"
    }
   },
   {
-   "id": "doc:pm2go-sdk-protocol.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-ops-kit.md",
    "kind": "doc",
-   "name": "pm2go SDK protocol",
+   "name": "pm2go ops kit\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-sdk-protocol.md"
+    "path": "docs\\knowledge-base\\pm2go-ops-kit.md"
    }
   },
   {
-   "id": "doc:pm2go-sdk.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-ops-logging.md",
    "kind": "doc",
-   "name": "pm2go Go SDK: custom metrics, actions and error reports",
+   "name": "pm2go hub: logs, request ids, config check, secrets and heartbeat\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-sdk.md"
+    "path": "docs\\knowledge-base\\pm2go-ops-logging.md"
    }
   },
   {
-   "id": "doc:pm2go-sdks.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-ota.md",
    "kind": "doc",
-   "name": "pm2go Node.js and Python SDKs",
+   "name": "pm2go: over-the-air updates\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-sdks.md"
+    "path": "docs\\knowledge-base\\pm2go-ota.md"
    }
   },
   {
-   "id": "doc:pm2go-status.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-packaging.md",
    "kind": "doc",
-   "name": "pm2go status checklist",
+   "name": "pm2go packaging\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-status.md"
+    "path": "docs\\knowledge-base\\pm2go-packaging.md"
    }
   },
   {
-   "id": "doc:pm2go-testing.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-process-options.md",
    "kind": "doc",
-   "name": "pm2go testing layers",
+   "name": "pm2go: process options (run as another user, env files, merged logs, log timestamps)\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-testing.md"
+    "path": "docs\\knowledge-base\\pm2go-process-options.md"
    }
   },
   {
-   "id": "doc:pm2go-tracing.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-profiling.md",
    "kind": "doc",
-   "name": "pm2go transaction tracing",
+   "name": "pm2go remote profiling\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-tracing.md"
+    "path": "docs\\knowledge-base\\pm2go-profiling.md"
    }
   },
   {
-   "id": "doc:pm2go-user-units.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-project-report.md",
    "kind": "doc",
-   "name": "pm2go user-level systemd units (`pm2go startup --user`)",
+   "name": "pm2go project report\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-user-units.md"
+    "path": "docs\\knowledge-base\\pm2go-project-report.md"
    }
   },
   {
-   "id": "doc:pm2go-work-log.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-protocol.md",
    "kind": "doc",
-   "name": "pm2go work log",
+   "name": "pm2go: protocol version and version skew\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work-log.md"
+    "path": "docs\\knowledge-base\\pm2go-protocol.md"
    }
   },
   {
-   "id": "doc:pm2go.md",
+   "id": "doc:docs\\knowledge-base\\pm2go-runbook.md",
    "kind": "doc",
-   "name": "pm2go knowledge base",
+   "name": "pm2go troubleshooting runbook\r",
    "extra": {
-    "path": "docs/knowledge-base/pm2go.md"
+    "path": "docs\\knowledge-base\\pm2go-runbook.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-sdk-protocol.md",
+   "kind": "doc",
+   "name": "pm2go SDK protocol\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-sdk-protocol.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-sdk.md",
+   "kind": "doc",
+   "name": "pm2go Go SDK: custom metrics, actions and error reports\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-sdk.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-sdks.md",
+   "kind": "doc",
+   "name": "pm2go Node.js and Python SDKs\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-sdks.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-secrets.md",
+   "kind": "doc",
+   "name": "pm2go hub: stored secrets are encrypted at rest\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-secrets.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-security.md",
+   "kind": "doc",
+   "name": "pm2go hub: rate limits, CSRF token, security headers\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-security.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-sso.md",
+   "kind": "doc",
+   "name": "pm2go hub single sign-on (OpenID Connect)\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-sso.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-status.md",
+   "kind": "doc",
+   "name": "pm2go status checklist\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-status.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-telegram-bot.md",
+   "kind": "doc",
+   "name": "pm2go Telegram inline buttons (acknowledge, silence, restart)\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-telegram-bot.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-testing.md",
+   "kind": "doc",
+   "name": "pm2go testing layers\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-testing.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-tracing.md",
+   "kind": "doc",
+   "name": "pm2go transaction tracing\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-tracing.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-user-units.md",
+   "kind": "doc",
+   "name": "pm2go user-level systemd units (`pm2go startup --user`)\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-user-units.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-wave-c.md",
+   "kind": "doc",
+   "name": "Wave C: session prompts\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-wave-c.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go-work-log.md",
+   "kind": "doc",
+   "name": "pm2go work log\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go-work-log.md"
+   }
+  },
+  {
+   "id": "doc:docs\\knowledge-base\\pm2go.md",
+   "kind": "doc",
+   "name": "pm2go knowledge base\r",
+   "extra": {
+    "path": "docs\\knowledge-base\\pm2go.md"
    }
   },
   {
    "id": "doc:pm2-go-feature-analysis.md",
    "kind": "doc",
-   "name": "PM2 and PM2 Plus: feature analysis for a Go rewrite",
+   "name": "PM2 and PM2 Plus: feature analysis for a Go rewrite\r",
    "extra": {
     "path": "docs/knowledge-base/pm2-go-feature-analysis.md"
    }
@@ -890,7 +918,7 @@
   {
    "id": "doc:graph/GRAPH.md",
    "kind": "doc",
-   "name": "pm2go graphs",
+   "name": "pm2go graphs\r",
    "extra": {
     "path": "docs/knowledge-base/graph/GRAPH.md"
    }
@@ -898,612 +926,612 @@
   {
    "id": "issue:89",
    "kind": "issue",
-   "name": "#89 Hub schema versioning and migrations",
+   "name": "#89 Hub schema versioning and migrations\r",
    "status": "done",
    "extra": {
     "branch": "feat/hub-schema-migrations",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/89",
     "pr": "#108",
     "size_lane_needs": "S | Lane: hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/089-hub-schema-versioning-and-migrations.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\089-hub-schema-versioning-and-migrations.md"
    }
   },
   {
    "id": "issue:90",
    "kind": "issue",
-   "name": "#90 Hub UI: split `app.js` into modules",
+   "name": "#90 Hub UI: split `app.js` into modules\r",
    "status": "done",
    "extra": {
     "branch": "feat/hub-ui-modules",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/90",
     "pr": "#109",
     "size_lane_needs": "S-M | Lane: hub UI | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/090-hub-ui-split-app-js-into-modules.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\090-hub-ui-split-app-js-into-modules.md"
    }
   },
   {
    "id": "issue:91",
    "kind": "issue",
-   "name": "#91 GitHub Actions: tests, binaries, Docker image",
+   "name": "#91 GitHub Actions: tests, binaries, Docker image\r",
    "status": "done",
    "extra": {
     "branch": "feat/pm2go-ci-release",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/91",
     "pr": "#107",
     "size_lane_needs": "S-M | Lane: tooling | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/091-github-actions-tests-binaries-docker-ima.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\091-github-actions-tests-binaries-docker-ima.md"
    }
   },
   {
    "id": "issue:92",
    "kind": "issue",
-   "name": "#92 YAML ecosystem files, `ignore_watch` globs",
+   "name": "#92 YAML ecosystem files, `ignore_watch` globs\r",
    "status": "review",
    "extra": {
     "branch": "feat/ecosystem-yaml",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/92",
     "pr": "(see issue #92)",
     "size_lane_needs": "S | Lane: cli/common | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/092-yaml-ecosystem-files-ignore-watch-globs.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\092-yaml-ecosystem-files-ignore-watch-globs.md"
    }
   },
   {
    "id": "issue:93",
    "kind": "issue",
-   "name": "#93 CLI unit tests and testable command layer",
+   "name": "#93 CLI unit tests and testable command layer\r",
    "status": "done",
    "extra": {
     "branch": "test/pm2go-cli",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/93",
     "pr": "#111",
     "size_lane_needs": "S-M | Lane: cli | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/093-cli-unit-tests-and-testable-command-laye.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\093-cli-unit-tests-and-testable-command-laye.md"
    }
   },
   {
    "id": "issue:94",
    "kind": "issue",
-   "name": "#94 `monit` terminal dashboard",
+   "name": "#94 `monit` terminal dashboard\r",
    "status": "done",
    "extra": {
     "branch": "feat/cli-monit",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/94",
     "pr": "(see pull request that closes #94)",
     "size_lane_needs": "M | Lane: cli | Needs first: #93 (soft)",
-    "work_file": "docs/knowledge-base/pm2go-work/094-monit-terminal-dashboard.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\094-monit-terminal-dashboard.md"
    }
   },
   {
    "id": "issue:95",
    "kind": "issue",
-   "name": "#95 Hub built-in TLS and secure defaults",
+   "name": "#95 Hub built-in TLS and secure defaults\r",
    "status": "done",
    "extra": {
     "branch": "feat/hub-tls",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/95",
     "pr": "#110",
     "size_lane_needs": "S-M | Lane: hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/095-hub-built-in-tls-and-secure-defaults.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\095-hub-built-in-tls-and-secure-defaults.md"
    }
   },
   {
    "id": "issue:96",
    "kind": "issue",
-   "name": "#96 Deployment tracking (git revision, deploy markers)",
+   "name": "#96 Deployment tracking (git revision, deploy markers)\r",
    "status": "done",
    "extra": {
     "branch": "feat/deployment-tracking",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/96",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/118",
     "size_lane_needs": "M | Lane: daemon+hub | Needs first: #89, #90",
-    "work_file": "docs/knowledge-base/pm2go-work/096-deployment-tracking-git-revision-deploy.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\096-deployment-tracking-git-revision-deploy.md"
    }
   },
   {
    "id": "issue:97",
    "kind": "issue",
-   "name": "#97 `deploy` command (git + ssh)",
+   "name": "#97 `deploy` command (git + ssh)\r",
    "status": "in review",
    "extra": {
     "branch": "feat/cli-deploy",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/97",
     "pr": "(see below)",
     "size_lane_needs": "M-L | Lane: cli | Needs first: none (YAML #92 soft)",
-    "work_file": "docs/knowledge-base/pm2go-work/097-deploy-command-git-ssh.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\097-deploy-command-git-ssh.md"
    }
   },
   {
    "id": "issue:98",
    "kind": "issue",
-   "name": "#98 Shared listening socket and `wait_ready`",
+   "name": "#98 Shared listening socket and `wait_ready`\r",
    "status": "done",
    "extra": {
     "branch": "feat/daemon-shared-socket",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/98",
     "pr": "#112",
     "size_lane_needs": "L | Lane: daemon | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/098-shared-listening-socket-and-wait-ready.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\098-shared-listening-socket-and-wait-ready.md"
    }
   },
   {
    "id": "issue:99",
    "kind": "issue",
-   "name": "#99 Restart daemon without stopping children",
+   "name": "#99 Restart daemon without stopping children\r",
    "status": "done",
    "extra": {
     "branch": "feat/daemon-survive-restart",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/99",
     "pr": "#117",
     "size_lane_needs": "L | Lane: daemon | Needs first: #98 (order)",
-    "work_file": "docs/knowledge-base/pm2go-work/099-restart-daemon-without-stopping-children.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\099-restart-daemon-without-stopping-children.md"
    }
   },
   {
    "id": "issue:100",
    "kind": "issue",
-   "name": "#100 More alert channels, silences, quiet hours",
+   "name": "#100 More alert channels, silences, quiet hours\r",
    "status": "in review",
    "extra": {
     "branch": "feat/alert-channels",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/100",
     "pr": "(see GitHub, base feat/pm2go-process-manager)",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
-    "work_file": "docs/knowledge-base/pm2go-work/100-more-alert-channels-silences-quiet-hours.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\100-more-alert-channels-silences-quiet-hours.md"
    }
   },
   {
    "id": "issue:101",
    "kind": "issue",
-   "name": "#101 Persistent log storage and search",
+   "name": "#101 Persistent log storage and search\r",
    "status": "in review",
    "extra": {
     "branch": "feat/hub-log-search",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/101",
     "pr": "(set when opened)",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
-    "work_file": "docs/knowledge-base/pm2go-work/101-persistent-log-storage-and-search.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\101-persistent-log-storage-and-search.md"
    }
   },
   {
    "id": "issue:102",
    "kind": "issue",
-   "name": "#102 User accounts, roles, API tokens, audit log",
+   "name": "#102 User accounts, roles, API tokens, audit log\r",
    "status": "done",
    "extra": {
     "branch": "feat/hub-accounts",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/102",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/116",
     "size_lane_needs": "L | Lane: hub | Needs first: #89, #90",
-    "work_file": "docs/knowledge-base/pm2go-work/102-user-accounts-roles-api-tokens-audit-log.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\102-user-accounts-roles-api-tokens-audit-log.md"
    }
   },
   {
    "id": "issue:103",
    "kind": "issue",
-   "name": "#103 Go SDK: custom metrics, actions, error reports",
+   "name": "#103 Go SDK: custom metrics, actions, error reports\r",
    "status": "in review",
    "extra": {
     "branch": "feat/go-sdk",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/103",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/120",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #89, #90",
-    "work_file": "docs/knowledge-base/pm2go-work/103-go-sdk-custom-metrics-actions-error-repo.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\103-go-sdk-custom-metrics-actions-error-repo.md"
    }
   },
   {
    "id": "issue:104",
    "kind": "issue",
-   "name": "#104 Transaction tracing",
+   "name": "#104 Transaction tracing\r",
    "status": "in progress",
    "extra": {
     "branch": "feat/transaction-tracing",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/104",
     "pr": "",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #103",
-    "work_file": "docs/knowledge-base/pm2go-work/104-transaction-tracing.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\104-transaction-tracing.md"
    }
   },
   {
    "id": "issue:105",
    "kind": "issue",
-   "name": "#105 Remote CPU and heap profiling",
+   "name": "#105 Remote CPU and heap profiling\r",
    "status": "in progress",
    "extra": {
     "branch": "feat/remote-profiling",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/105",
     "pr": "",
     "size_lane_needs": "L | Lane: sdk+hub | Needs first: #103",
-    "work_file": "docs/knowledge-base/pm2go-work/105-remote-cpu-and-heap-profiling.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\105-remote-cpu-and-heap-profiling.md"
    }
   },
   {
    "id": "issue:106",
    "kind": "issue",
-   "name": "#106 Verify on real infrastructure (Docker, Caddy, Linux, Telegram)",
+   "name": "#106 Verify on real infrastructure (Docker, Caddy, Linux, Telegram)\r",
    "status": "open",
    "extra": {
     "branch": "",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/106",
     "pr": "",
     "size_lane_needs": "M | Lane: human | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/106-verify-on-real-infrastructure-docker-cad.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\106-verify-on-real-infrastructure-docker-cad.md"
    }
   },
   {
    "id": "issue:122",
    "kind": "issue",
-   "name": "#122 Over-the-air updates for all servers",
+   "name": "#122 Over-the-air updates for all servers\r",
    "status": "done",
    "extra": {
     "branch": "feat/over-the-air-updates",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/122",
     "pr": "#125",
     "size_lane_needs": "L | Lane: daemon+hub+release | Needs first: #104, #105 (merge order only, migration 9)",
-    "work_file": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\122-over-the-air-updates.md"
    }
   },
   {
    "id": "issue:128",
    "kind": "issue",
-   "name": "#128 PM2 CLI parity commands (ecosystem, reset, sendSignal, env, report, serve, trigger)",
+   "name": "#128 PM2 CLI parity commands (ecosystem, reset, sendSignal, env, report, serve, trigger)\r",
    "status": "done",
    "extra": {
     "branch": "feat/cli-pm2-parity",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/128",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/149",
     "size_lane_needs": "M | Lane: cli+daemon | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\128-pm2-cli-parity-commands-ecosystem-reset.md"
    }
   },
   {
    "id": "issue:129",
    "kind": "issue",
-   "name": "#129 Process options (run as another user, env files, merged logs, log timestamps)",
+   "name": "#129 Process options (run as another user, env files, merged logs, log timestamps)\r",
    "status": "in review",
    "extra": {
     "branch": "feat/process-options",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/129",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/148",
     "size_lane_needs": "M-L | Lane: daemon | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/129-process-options-run-as-another-user-env.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\129-process-options-run-as-another-user-env.md"
    }
   },
   {
    "id": "issue:130",
    "kind": "issue",
-   "name": "#130 Health checks and start order between apps",
+   "name": "#130 Health checks and start order between apps\r",
    "status": "done",
    "extra": {
     "branch": "feat/health-checks",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/130",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/157",
     "size_lane_needs": "L | Lane: daemon+hub | Needs first: #129 (merge order)",
-    "work_file": "docs/knowledge-base/pm2go-work/130-health-checks-and-start-order-between-ap.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\130-health-checks-and-start-order-between-ap.md"
    }
   },
   {
    "id": "issue:131",
    "kind": "issue",
-   "name": "#131 Cgroup v2 resource limits per app (Linux)",
-   "status": "open",
+   "name": "#131 Cgroup v2 resource limits per app (Linux)\r",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/cgroup-limits",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/131",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/177",
     "size_lane_needs": "M | Lane: daemon | Needs first: #129 (merge order)",
-    "work_file": "docs/knowledge-base/pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\131-cgroup-v2-resource-limits-per-app-linux.md"
    }
   },
   {
    "id": "issue:132",
    "kind": "issue",
-   "name": "#132 Per-host agent keys (named, revocable) instead of one shared key",
+   "name": "#132 Per-host agent keys (named, revocable) instead of one shared key\r",
    "status": "done",
    "extra": {
     "branch": "feat/hub-agent-keys",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/132",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/150",
     "size_lane_needs": "M-L | Lane: hub | Needs first: none (migration 10)",
-    "work_file": "docs/knowledge-base/pm2go-work/132-per-host-agent-keys-named-revocable-inst.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\132-per-host-agent-keys-named-revocable-inst.md"
    }
   },
   {
    "id": "issue:133",
    "kind": "issue",
-   "name": "#133 Backup and restore of hub data",
+   "name": "#133 Backup and restore of hub data\r",
    "status": "in review",
    "extra": {
     "branch": "feat/hub-backup",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/133",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/159",
     "size_lane_needs": "M | Lane: hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/133-backup-and-restore-of-hub-data.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\133-backup-and-restore-of-hub-data.md"
    }
   },
   {
    "id": "issue:134",
    "kind": "issue",
-   "name": "#134 Prometheus metrics for the hub and the daemon",
-   "status": "open",
+   "name": "#134 Prometheus metrics for the hub and the daemon\r",
+   "status": "in progress",
    "extra": {
-    "branch": "",
+    "branch": "feat/prometheus-metrics",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/134",
-    "pr": "",
+    "pr": "(see the PR for branch feat/prometheus-metrics)",
     "size_lane_needs": "M | Lane: hub+daemon | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\134-prometheus-metrics-for-the-hub-and-the-d.md"
    }
   },
   {
    "id": "issue:135",
    "kind": "issue",
-   "name": "#135 Single sign-on with OIDC (phase 2 of accounts)",
-   "status": "open",
+   "name": "#135 Single sign-on with OIDC (phase 2 of accounts)\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/hub-sso",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/135",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/190",
     "size_lane_needs": "L | Lane: hub | Needs first: #132 (merge order, migration 11)",
-    "work_file": "docs/knowledge-base/pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\135-single-sign-on-with-oidc-phase-2-of-acco.md"
    }
   },
   {
    "id": "issue:136",
    "kind": "issue",
-   "name": "#136 Alert acknowledge, runbook links, flapping detection",
-   "status": "open",
+   "name": "#136 Alert acknowledge, runbook links, flapping detection\r",
+   "status": "in progress",
    "extra": {
-    "branch": "",
+    "branch": "feat/alert-ack-flapping",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/136",
     "pr": "",
     "size_lane_needs": "M | Lane: hub | Needs first: none (migration 12 optional)",
-    "work_file": "docs/knowledge-base/pm2go-work/136-alert-acknowledge-runbook-links-flapping.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\136-alert-acknowledge-runbook-links-flapping.md"
    }
   },
   {
    "id": "issue:137",
    "kind": "issue",
-   "name": "#137 Server tags and groups, search, mobile layout, light theme, CSV export",
-   "status": "open",
+   "name": "#137 Server tags and groups, search, mobile layout, light theme, CSV export\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/dashboard-ux",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/137",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/191",
     "size_lane_needs": "L | Lane: hub UI | Needs first: #136 (merge order, migration 13)",
-    "work_file": "docs/knowledge-base/pm2go-work/137-server-tags-and-groups-search-mobile-lay.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\137-server-tags-and-groups-search-mobile-lay.md"
    }
   },
   {
    "id": "issue:138",
    "kind": "issue",
-   "name": "#138 User-level systemd units (pm2go startup --user)",
+   "name": "#138 User-level systemd units (pm2go startup --user)\r",
    "status": "in progress",
    "extra": {
     "branch": "feat/startup-user",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/138",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/155",
     "size_lane_needs": "S-M | Lane: cli | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\138-user-level-systemd-units-pm2go-startup-u.md"
    }
   },
   {
    "id": "issue:139",
    "kind": "issue",
-   "name": "#139 Missing test layers (fake /proc, end-to-end hub+agent+daemon, JS unit tests, Windows CI job)",
+   "name": "#139 Missing test layers (fake /proc, end-to-end hub+agent+daemon, JS unit tests, Windows CI job)\r",
    "status": "done",
    "extra": {
     "branch": "test/pm2go-test-layers",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/139",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/147",
     "size_lane_needs": "M-L | Lane: tests+ci | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\139-missing-test-layers-fake-proc-end-to-end.md"
    }
   },
   {
    "id": "issue:140",
    "kind": "issue",
-   "name": "#140 Node.js and Python SDKs for custom metrics, actions and error reports",
+   "name": "#140 Node.js and Python SDKs for custom metrics, actions and error reports\r",
    "status": "done",
    "extra": {
     "branch": "feat/node-python-sdks",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/140",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/156",
     "size_lane_needs": "L | Lane: sdk | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\140-node-js-and-python-sdks-for-custom-metri.md"
    }
   },
   {
    "id": "issue:141",
    "kind": "issue",
-   "name": "#141 Hardened compose, deploy script with lock and pre-upgrade backup, staging timer, host watchdog",
+   "name": "#141 Hardened compose, deploy script with lock and pre-upgrade backup, staging timer, host watchdog\r",
    "status": "done",
    "extra": {
     "branch": "feat/ops-kit",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/141",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/152",
     "size_lane_needs": "L | Lane: ops | Needs first: #133 (backup command, soft)",
-    "work_file": "docs/knowledge-base/pm2go-work/141-hardened-compose-deploy-script-with-lock.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\141-hardened-compose-deploy-script-with-lock.md"
    }
   },
   {
    "id": "issue:142",
    "kind": "issue",
-   "name": "#142 Structured JSON logs with request ids, fail-fast config, secrets off command lines, heartbeat (dead man switch), alert polish",
+   "name": "#142 Structured JSON logs with request ids, fail-fast config, secrets off command lines, heartbeat (dead man switch), alert polish\r",
    "status": "in review",
    "extra": {
     "branch": "feat/hub-ops-logging",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/142",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/158",
     "size_lane_needs": "L | Lane: hub | Needs first: #132 (merge order)",
-    "work_file": "docs/knowledge-base/pm2go-work/142-structured-json-logs-with-request-ids-fa.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\142-structured-json-logs-with-request-ids-fa.md"
    }
   },
   {
    "id": "issue:143",
    "kind": "issue",
-   "name": "#143 OpenAPI spec as the source, generated Postman collection, CI route check",
+   "name": "#143 OpenAPI spec as the source, generated Postman collection, CI route check\r",
    "status": "open",
    "extra": {
     "branch": "",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/143",
     "pr": "",
     "size_lane_needs": "M-L | Lane: hub | Needs first: other hub issues (route set)",
-    "work_file": "docs/knowledge-base/pm2go-work/143-openapi-spec-as-the-source-generated-pos.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\143-openapi-spec-as-the-source-generated-pos.md"
    }
   },
   {
    "id": "issue:144",
    "kind": "issue",
-   "name": "#144 CI hygiene: change detector, aggregate check, govulncheck, actionlint, PR template, grouped Dependabot, lessons page",
+   "name": "#144 CI hygiene: change detector, aggregate check, govulncheck, actionlint, PR template, grouped Dependabot, lessons page\r",
    "status": "done",
    "extra": {
     "branch": "ci/hygiene",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/144",
     "pr": "https://github.com/rpsoftech/GolangServers/pull/151",
     "size_lane_needs": "M-L | Lane: ci | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\144-ci-hygiene-change-detector-aggregate-che.md"
    }
   },
   {
    "id": "issue:145",
    "kind": "issue",
-   "name": "#145 Validate first, all-or-nothing start of ecosystem files (--dry-run)",
-   "status": "open",
+   "name": "#145 Validate first, all-or-nothing start of ecosystem files (--dry-run)\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/validate-first-start",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/145",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/176",
     "size_lane_needs": "M | Lane: cli+daemon | Needs first: #129 (merge order)",
-    "work_file": "docs/knowledge-base/pm2go-work/145-validate-first-all-or-nothing-start-of-e.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\145-validate-first-all-or-nothing-start-of-e.md"
    }
   },
   {
    "id": "issue:162",
    "kind": "issue",
-   "name": "#162 Rate limits for all API routes, CSRF token, security headers",
-   "status": "open",
+   "name": "#162 Rate limits for all API routes, CSRF token, security headers\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/hub-security-hardening",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/162",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/183",
     "size_lane_needs": "M | Lane: hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/162-security-rate-limits-csrf-headers.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\162-security-rate-limits-csrf-headers.md"
    }
   },
   {
    "id": "issue:163",
    "kind": "issue",
-   "name": "#163 Encrypt stored secrets at rest",
-   "status": "open",
+   "name": "#163 Encrypt stored secrets at rest\r",
+   "status": "in review",
    "extra": {
-    "branch": "",
+    "branch": "feat/hub-secrets-at-rest",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/163",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/181",
     "size_lane_needs": "M | Lane: hub | Needs first: none (next free migration)",
-    "work_file": "docs/knowledge-base/pm2go-work/163-encrypt-secrets-at-rest.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\163-encrypt-secrets-at-rest.md"
    }
   },
   {
    "id": "issue:164",
    "kind": "issue",
-   "name": "#164 Protocol version in Hello and version skew warning",
-   "status": "open",
+   "name": "#164 Protocol version in Hello and version skew warning\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/protocol-version",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/164",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/180",
     "size_lane_needs": "S | Lane: agent+hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/164-protocol-version-and-skew-warning.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\164-protocol-version-and-skew-warning.md"
    }
   },
   {
    "id": "issue:165",
    "kind": "issue",
-   "name": "#165 Disk per mount, network per interface, fds, threads and IO metrics",
-   "status": "open",
+   "name": "#165 Disk per mount, network per interface, fds, threads and IO metrics\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/host-process-metrics",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/165",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/188",
     "size_lane_needs": "M-L | Lane: daemon+hub | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/165-more-host-and-process-metrics.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\165-more-host-and-process-metrics.md"
    }
   },
   {
    "id": "issue:166",
    "kind": "issue",
-   "name": "#166 Soak and load tests, chaos tests, fuzz tests",
+   "name": "#166 Soak and load tests, chaos tests, fuzz tests\r",
    "status": "open",
    "extra": {
     "branch": "",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/166",
     "pr": "",
     "size_lane_needs": "L | Lane: tests | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/166-soak-chaos-fuzz-tests.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\166-soak-chaos-fuzz-tests.md"
    }
   },
   {
    "id": "issue:167",
    "kind": "issue",
-   "name": "#167 deb and rpm packages, install script, release notes",
-   "status": "open",
+   "name": "#167 deb and rpm packages, install script, release notes\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/packages-install-script",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/167",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/187",
     "size_lane_needs": "M | Lane: tooling | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/167-packages-install-script.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\167-packages-install-script.md"
    }
   },
   {
    "id": "issue:168",
    "kind": "issue",
-   "name": "#168 Troubleshooting runbook and operator guide",
-   "status": "open",
+   "name": "#168 Troubleshooting runbook and operator guide\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "docs/runbook-operator-guide",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/168",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/178",
     "size_lane_needs": "S-M | Lane: docs | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/168-runbook-and-operator-guide.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\168-runbook-and-operator-guide.md"
    }
   },
   {
    "id": "issue:169",
    "kind": "issue",
-   "name": "#169 Telegram inline buttons (acknowledge, silence, restart)",
-   "status": "open",
+   "name": "#169 Telegram inline buttons (acknowledge, silence, restart)\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "feat/telegram-buttons",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/169",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/189",
     "size_lane_needs": "M | Lane: hub | Needs first: #136",
-    "work_file": "docs/knowledge-base/pm2go-work/169-telegram-inline-buttons.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\169-telegram-inline-buttons.md"
    }
   },
   {
    "id": "issue:170",
    "kind": "issue",
-   "name": "#170 Flaky TestTracingEndToEnd and timing audit of tests",
-   "status": "open",
+   "name": "#170 Flaky TestTracingEndToEnd and timing audit of tests\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "fix/flaky-tracing-test",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/170",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/179",
     "size_lane_needs": "S | Lane: tests | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/170-flaky-tracing-test-and-timing-audit.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\170-flaky-tracing-test-and-timing-audit.md"
    }
   },
   {
    "id": "issue:171",
    "kind": "issue",
-   "name": "#171 Pin runner images, Windows job blocking, SDK aggregate check",
-   "status": "open",
+   "name": "#171 Pin runner images, Windows job blocking, SDK aggregate check\r",
+   "status": "done",
    "extra": {
-    "branch": "",
+    "branch": "ci/runner-pins",
     "issue": "https://github.com/rpsoftech/GolangServers/issues/171",
-    "pr": "",
+    "pr": "https://github.com/rpsoftech/GolangServers/pull/173",
     "size_lane_needs": "S | Lane: tooling | Needs first: none",
-    "work_file": "docs/knowledge-base/pm2go-work/171-ci-runner-pins-and-aggregate.md"
+    "work_file": "docs\\knowledge-base\\pm2go-work\\171-ci-runner-pins-and-aggregate.md"
    }
   },
   {
@@ -1511,7 +1539,7 @@
    "kind": "doc",
    "name": "000-project.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/000-project.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\000-project.md"
    }
   },
   {
@@ -1519,7 +1547,7 @@
    "kind": "doc",
    "name": "089-hub-schema-versioning-and-migrations.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/089-hub-schema-versioning-and-migrations.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\089-hub-schema-versioning-and-migrations.md"
    }
   },
   {
@@ -1527,7 +1555,7 @@
    "kind": "doc",
    "name": "090-hub-ui-split-app-js-into-modules.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/090-hub-ui-split-app-js-into-modules.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\090-hub-ui-split-app-js-into-modules.md"
    }
   },
   {
@@ -1535,7 +1563,7 @@
    "kind": "doc",
    "name": "091-github-actions-tests-binaries-docker-ima.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/091-github-actions-tests-binaries-docker-ima.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\091-github-actions-tests-binaries-docker-ima.md"
    }
   },
   {
@@ -1543,7 +1571,7 @@
    "kind": "doc",
    "name": "092-yaml-ecosystem-files-ignore-watch-globs.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/092-yaml-ecosystem-files-ignore-watch-globs.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\092-yaml-ecosystem-files-ignore-watch-globs.md"
    }
   },
   {
@@ -1551,7 +1579,7 @@
    "kind": "doc",
    "name": "093-cli-unit-tests-and-testable-command-laye.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/093-cli-unit-tests-and-testable-command-laye.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\093-cli-unit-tests-and-testable-command-laye.md"
    }
   },
   {
@@ -1559,7 +1587,7 @@
    "kind": "doc",
    "name": "094-monit-terminal-dashboard.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/094-monit-terminal-dashboard.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\094-monit-terminal-dashboard.md"
    }
   },
   {
@@ -1567,7 +1595,7 @@
    "kind": "doc",
    "name": "095-hub-built-in-tls-and-secure-defaults.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/095-hub-built-in-tls-and-secure-defaults.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\095-hub-built-in-tls-and-secure-defaults.md"
    }
   },
   {
@@ -1575,7 +1603,7 @@
    "kind": "doc",
    "name": "096-deployment-tracking-git-revision-deploy.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/096-deployment-tracking-git-revision-deploy.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\096-deployment-tracking-git-revision-deploy.md"
    }
   },
   {
@@ -1583,7 +1611,7 @@
    "kind": "doc",
    "name": "097-deploy-command-git-ssh.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/097-deploy-command-git-ssh.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\097-deploy-command-git-ssh.md"
    }
   },
   {
@@ -1591,7 +1619,7 @@
    "kind": "doc",
    "name": "098-shared-listening-socket-and-wait-ready.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/098-shared-listening-socket-and-wait-ready.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\098-shared-listening-socket-and-wait-ready.md"
    }
   },
   {
@@ -1599,7 +1627,7 @@
    "kind": "doc",
    "name": "099-restart-daemon-without-stopping-children.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/099-restart-daemon-without-stopping-children.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\099-restart-daemon-without-stopping-children.md"
    }
   },
   {
@@ -1607,7 +1635,7 @@
    "kind": "doc",
    "name": "100-more-alert-channels-silences-quiet-hours.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/100-more-alert-channels-silences-quiet-hours.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\100-more-alert-channels-silences-quiet-hours.md"
    }
   },
   {
@@ -1615,7 +1643,7 @@
    "kind": "doc",
    "name": "101-persistent-log-storage-and-search.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/101-persistent-log-storage-and-search.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\101-persistent-log-storage-and-search.md"
    }
   },
   {
@@ -1623,7 +1651,7 @@
    "kind": "doc",
    "name": "102-user-accounts-roles-api-tokens-audit-log.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/102-user-accounts-roles-api-tokens-audit-log.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\102-user-accounts-roles-api-tokens-audit-log.md"
    }
   },
   {
@@ -1631,7 +1659,7 @@
    "kind": "doc",
    "name": "103-go-sdk-custom-metrics-actions-error-repo.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/103-go-sdk-custom-metrics-actions-error-repo.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\103-go-sdk-custom-metrics-actions-error-repo.md"
    }
   },
   {
@@ -1639,7 +1667,7 @@
    "kind": "doc",
    "name": "104-transaction-tracing.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/104-transaction-tracing.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\104-transaction-tracing.md"
    }
   },
   {
@@ -1647,7 +1675,7 @@
    "kind": "doc",
    "name": "105-remote-cpu-and-heap-profiling.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/105-remote-cpu-and-heap-profiling.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\105-remote-cpu-and-heap-profiling.md"
    }
   },
   {
@@ -1655,7 +1683,7 @@
    "kind": "doc",
    "name": "106-verify-on-real-infrastructure-docker-cad.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/106-verify-on-real-infrastructure-docker-cad.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\106-verify-on-real-infrastructure-docker-cad.md"
    }
   },
   {
@@ -1663,7 +1691,7 @@
    "kind": "doc",
    "name": "122-over-the-air-updates.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/122-over-the-air-updates.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\122-over-the-air-updates.md"
    }
   },
   {
@@ -1671,7 +1699,7 @@
    "kind": "doc",
    "name": "128-pm2-cli-parity-commands-ecosystem-reset.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/128-pm2-cli-parity-commands-ecosystem-reset.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\128-pm2-cli-parity-commands-ecosystem-reset.md"
    }
   },
   {
@@ -1679,7 +1707,7 @@
    "kind": "doc",
    "name": "129-process-options-run-as-another-user-env.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/129-process-options-run-as-another-user-env.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\129-process-options-run-as-another-user-env.md"
    }
   },
   {
@@ -1687,7 +1715,7 @@
    "kind": "doc",
    "name": "130-health-checks-and-start-order-between-ap.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/130-health-checks-and-start-order-between-ap.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\130-health-checks-and-start-order-between-ap.md"
    }
   },
   {
@@ -1695,7 +1723,7 @@
    "kind": "doc",
    "name": "131-cgroup-v2-resource-limits-per-app-linux.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/131-cgroup-v2-resource-limits-per-app-linux.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\131-cgroup-v2-resource-limits-per-app-linux.md"
    }
   },
   {
@@ -1703,7 +1731,7 @@
    "kind": "doc",
    "name": "132-per-host-agent-keys-named-revocable-inst.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/132-per-host-agent-keys-named-revocable-inst.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\132-per-host-agent-keys-named-revocable-inst.md"
    }
   },
   {
@@ -1711,7 +1739,7 @@
    "kind": "doc",
    "name": "133-backup-and-restore-of-hub-data.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/133-backup-and-restore-of-hub-data.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\133-backup-and-restore-of-hub-data.md"
    }
   },
   {
@@ -1719,7 +1747,7 @@
    "kind": "doc",
    "name": "134-prometheus-metrics-for-the-hub-and-the-d.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/134-prometheus-metrics-for-the-hub-and-the-d.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\134-prometheus-metrics-for-the-hub-and-the-d.md"
    }
   },
   {
@@ -1727,7 +1755,7 @@
    "kind": "doc",
    "name": "135-single-sign-on-with-oidc-phase-2-of-acco.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/135-single-sign-on-with-oidc-phase-2-of-acco.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\135-single-sign-on-with-oidc-phase-2-of-acco.md"
    }
   },
   {
@@ -1735,7 +1763,7 @@
    "kind": "doc",
    "name": "136-alert-acknowledge-runbook-links-flapping.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/136-alert-acknowledge-runbook-links-flapping.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\136-alert-acknowledge-runbook-links-flapping.md"
    }
   },
   {
@@ -1743,7 +1771,7 @@
    "kind": "doc",
    "name": "137-server-tags-and-groups-search-mobile-lay.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/137-server-tags-and-groups-search-mobile-lay.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\137-server-tags-and-groups-search-mobile-lay.md"
    }
   },
   {
@@ -1751,7 +1779,7 @@
    "kind": "doc",
    "name": "138-user-level-systemd-units-pm2go-startup-u.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/138-user-level-systemd-units-pm2go-startup-u.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\138-user-level-systemd-units-pm2go-startup-u.md"
    }
   },
   {
@@ -1759,7 +1787,7 @@
    "kind": "doc",
    "name": "139-missing-test-layers-fake-proc-end-to-end.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/139-missing-test-layers-fake-proc-end-to-end.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\139-missing-test-layers-fake-proc-end-to-end.md"
    }
   },
   {
@@ -1767,7 +1795,7 @@
    "kind": "doc",
    "name": "140-node-js-and-python-sdks-for-custom-metri.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/140-node-js-and-python-sdks-for-custom-metri.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\140-node-js-and-python-sdks-for-custom-metri.md"
    }
   },
   {
@@ -1775,7 +1803,7 @@
    "kind": "doc",
    "name": "141-hardened-compose-deploy-script-with-lock.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/141-hardened-compose-deploy-script-with-lock.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\141-hardened-compose-deploy-script-with-lock.md"
    }
   },
   {
@@ -1783,7 +1811,7 @@
    "kind": "doc",
    "name": "142-structured-json-logs-with-request-ids-fa.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/142-structured-json-logs-with-request-ids-fa.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\142-structured-json-logs-with-request-ids-fa.md"
    }
   },
   {
@@ -1791,7 +1819,7 @@
    "kind": "doc",
    "name": "143-openapi-spec-as-the-source-generated-pos.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/143-openapi-spec-as-the-source-generated-pos.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\143-openapi-spec-as-the-source-generated-pos.md"
    }
   },
   {
@@ -1799,7 +1827,7 @@
    "kind": "doc",
    "name": "144-ci-hygiene-change-detector-aggregate-che.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/144-ci-hygiene-change-detector-aggregate-che.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\144-ci-hygiene-change-detector-aggregate-che.md"
    }
   },
   {
@@ -1807,7 +1835,7 @@
    "kind": "doc",
    "name": "145-validate-first-all-or-nothing-start-of-e.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/145-validate-first-all-or-nothing-start-of-e.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\145-validate-first-all-or-nothing-start-of-e.md"
    }
   },
   {
@@ -1815,7 +1843,7 @@
    "kind": "doc",
    "name": "162-security-rate-limits-csrf-headers.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/162-security-rate-limits-csrf-headers.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\162-security-rate-limits-csrf-headers.md"
    }
   },
   {
@@ -1823,7 +1851,7 @@
    "kind": "doc",
    "name": "163-encrypt-secrets-at-rest.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/163-encrypt-secrets-at-rest.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\163-encrypt-secrets-at-rest.md"
    }
   },
   {
@@ -1831,7 +1859,7 @@
    "kind": "doc",
    "name": "164-protocol-version-and-skew-warning.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/164-protocol-version-and-skew-warning.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\164-protocol-version-and-skew-warning.md"
    }
   },
   {
@@ -1839,7 +1867,7 @@
    "kind": "doc",
    "name": "165-more-host-and-process-metrics.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/165-more-host-and-process-metrics.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\165-more-host-and-process-metrics.md"
    }
   },
   {
@@ -1847,7 +1875,7 @@
    "kind": "doc",
    "name": "166-soak-chaos-fuzz-tests.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/166-soak-chaos-fuzz-tests.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\166-soak-chaos-fuzz-tests.md"
    }
   },
   {
@@ -1855,7 +1883,7 @@
    "kind": "doc",
    "name": "167-packages-install-script.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/167-packages-install-script.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\167-packages-install-script.md"
    }
   },
   {
@@ -1863,7 +1891,7 @@
    "kind": "doc",
    "name": "168-runbook-and-operator-guide.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/168-runbook-and-operator-guide.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\168-runbook-and-operator-guide.md"
    }
   },
   {
@@ -1871,7 +1899,7 @@
    "kind": "doc",
    "name": "169-telegram-inline-buttons.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/169-telegram-inline-buttons.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\169-telegram-inline-buttons.md"
    }
   },
   {
@@ -1879,7 +1907,7 @@
    "kind": "doc",
    "name": "170-flaky-tracing-test-and-timing-audit.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/170-flaky-tracing-test-and-timing-audit.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\170-flaky-tracing-test-and-timing-audit.md"
    }
   },
   {
@@ -1887,7 +1915,7 @@
    "kind": "doc",
    "name": "171-ci-runner-pins-and-aggregate.md",
    "extra": {
-    "path": "docs/knowledge-base/pm2go-work/171-ci-runner-pins-and-aggregate.md"
+    "path": "docs\\knowledge-base\\pm2go-work\\171-ci-runner-pins-and-aggregate.md"
    }
   }
  ],
@@ -2316,131 +2344,6 @@
    "from": "comp:ci",
    "to": "code:dir:.github/workflows",
    "kind": "implemented_in"
-  },
-  {
-   "from": "comp:cli",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:cli",
-   "to": "doc:pm2go-dev-guide.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:daemon",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:supervisor",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:logging",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:logging",
-   "to": "doc:pm2go-daemon-restart.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:sampler",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:rpc",
-   "to": "doc:pm2go-dev-guide.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:ecosystem",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:agent",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:protocol",
-   "to": "doc:pm2go-dev-guide.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:hub",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:hub",
-   "to": "doc:pm2go-deploy.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:registry",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:alert-engine",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:notifier-telegram",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:issues",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:store",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:migrations",
-   "to": "doc:pm2go-dev-guide.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:api",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:api",
-   "to": "doc:pm2go-deploy.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:dashboard-ui",
-   "to": "doc:pm2go-dev-guide.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:sdk-runtime",
-   "to": "doc:pm2go.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:deploy-files",
-   "to": "doc:pm2go-deploy.md",
-   "kind": "documented_in"
-  },
-  {
-   "from": "comp:ci",
-   "to": "doc:pm2go-deploy.md",
-   "kind": "documented_in"
   },
   {
    "from": "issue:89",

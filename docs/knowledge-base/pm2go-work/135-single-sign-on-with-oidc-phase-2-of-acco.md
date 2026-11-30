@@ -2,7 +2,7 @@
 
 Status: done
 Branch: feat/hub-sso
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/190
 Issue: https://github.com/rpsoftech/GolangServers/issues/135
 Size: L | Lane: hub | Needs first: #132 (merge order, migration 11)
 Hot files: `hub/auth.go`, `hub/api.go`, login UI
