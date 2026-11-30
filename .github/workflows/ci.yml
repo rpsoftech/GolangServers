@@ -211,7 +211,7 @@ jobs:
       - name: shellcheck
         run: |
           set -euo pipefail
-          mapfile -t files < <(git ls-files 'ops-kit/*.sh' 'servers/pm2go/deploy/*.sh')
+          mapfile -t files < <(git ls-files 'ops-kit/*.sh' 'servers/pm2go/deploy/*.sh' 'servers/pm2go/packaging/*.sh')
           if [ "${#files[@]}" -eq 0 ]; then
             echo "no shell scripts yet"
             exit 0

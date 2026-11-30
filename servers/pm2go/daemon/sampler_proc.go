@@ -24,6 +24,10 @@ const clkTck = 100.0 // USER_HZ is 100 on every Linux the project targets
 type procUsage struct {
 	cpu float64
 	rss int64
+	// Added by issue #165 (hostmetrics_proc.go), summed over the process group; 0 = not available.
+	fds, threads          int
+	ioRead, ioWrite       int64 // cumulative bytes
+	ioReadBps, ioWriteBps float64
 }
 
 type cpuTimes struct{ idle, total float64 }
@@ -41,16 +45,23 @@ type procSampler struct {
 	prevCPU   cpuTimes
 	prevNet   netCounters
 	prevNetAt time.Time
+
+	// host metrics (hostmetrics_proc.go)
+	mounts     MountFilter
+	statfs     func(path string) (total, used int64, ok bool) // nil = no mount numbers
+	prevIfaces map[string]ifaceCounters
+	prevIO     map[int][2]int64 // pgrp -> read, write bytes
 }
 
 func newProcSampler(root string) *procSampler {
-	return &procSampler{root: root, pageSize: int64(os.Getpagesize()), now: time.Now, prevTicks: map[int]float64{}}
+	return &procSampler{root: root, pageSize: int64(os.Getpagesize()), now: time.Now, prevTicks: map[int]float64{}, prevIO: map[int][2]int64{}}
 }
 
 type procStat struct {
-	pgrp  int
-	ticks float64
-	rss   int64
+	pgrp    int
+	ticks   float64
+	rss     int64
+	threads int
 }
 
 // readProcStat parses <root>/<pid>/stat and statm. The command name in stat is
@@ -81,7 +92,11 @@ func (s *procSampler) readProcStat(pid string) (procStat, bool) {
 			rss = pages * s.pageSize
 		}
 	}
-	return procStat{pgrp: pgrp, ticks: ut + st, rss: rss}, true
+	threads := 0
+	if len(f) > 17 { // field 20, num_threads
+		threads, _ = strconv.Atoi(f[17])
+	}
+	return procStat{pgrp: pgrp, ticks: ut + st, rss: rss, threads: threads}, true
 }
 
 // sampleProcs returns usage per tracked leader pid (sum over its process group).
@@ -89,6 +104,7 @@ func (s *procSampler) sampleProcs(pids []int) map[int]procUsage {
 	out := map[int]procUsage{}
 	if len(pids) == 0 {
 		s.prevTicks = map[int]float64{}
+		s.prevIO = map[int][2]int64{}
 		return out
 	}
 	want := map[int]bool{}
@@ -97,6 +113,7 @@ func (s *procSampler) sampleProcs(pids []int) map[int]procUsage {
 	}
 	ticks := map[int]float64{}
 	rss := map[int]int64{}
+	extra := map[int]*procUsage{} // fds, threads and IO per group (#165)
 	ents, _ := os.ReadDir(s.root)
 	for _, e := range ents {
 		if n := e.Name(); n == "" || n[0] < '0' || n[0] > '9' {
@@ -108,17 +125,39 @@ func (s *procSampler) sampleProcs(pids []int) map[int]procUsage {
 		}
 		ticks[ps.pgrp] += ps.ticks
 		rss[ps.pgrp] += ps.rss
+		x := extra[ps.pgrp]
+		if x == nil {
+			x = &procUsage{}
+			extra[ps.pgrp] = x
+		}
+		x.threads += ps.threads
+		x.fds += s.readFds(e.Name())
+		if r, w, ok := s.readIO(e.Name()); ok {
+			x.ioRead += r
+			x.ioWrite += w
+		}
 	}
 	now := s.now()
 	dt := now.Sub(s.prevAt).Seconds()
 	for _, p := range pids {
 		u := procUsage{rss: rss[p]}
+		if x := extra[p]; x != nil {
+			u.fds, u.threads, u.ioRead, u.ioWrite = x.fds, x.threads, x.ioRead, x.ioWrite
+			if prev, ok := s.prevIO[p]; ok && dt > 0 && u.ioRead >= prev[0] && u.ioWrite >= prev[1] {
+				u.ioReadBps = float64(u.ioRead-prev[0]) / dt
+				u.ioWriteBps = float64(u.ioWrite-prev[1]) / dt
+			}
+		}
 		if prev, ok := s.prevTicks[p]; ok && dt > 0 && ticks[p] >= prev {
 			u.cpu = (ticks[p] - prev) / clkTck / dt * 100
 		}
 		out[p] = u
 	}
 	s.prevTicks, s.prevAt = ticks, now
+	s.prevIO = map[int][2]int64{}
+	for p, x := range extra {
+		s.prevIO[p] = [2]int64{x.ioRead, x.ioWrite}
+	}
 	return out
 }
 
@@ -235,6 +274,14 @@ func (s *procSampler) sampleSystem() common.SystemSample {
 			out.NetTxBps = float64(n.tx-s.prevNet.tx) / dt
 		}
 	}
+	cur := s.readIfaces()
+	dt := 0.0
+	if !s.prevNetAt.IsZero() {
+		dt = now.Sub(s.prevNetAt).Seconds()
+	}
+	out.Nets = s.sampleIfaces(cur, dt)
+	s.prevIfaces = cur
+	out.Mounts = s.sampleMounts()
 	s.prevNet, s.prevNetAt = n, now
 	return out
 }

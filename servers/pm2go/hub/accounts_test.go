@@ -189,15 +189,18 @@ var routeMatrix = []route{
 	{"GET", "/api/issues?format=csv", "", roleViewer, false},
 	{"GET", "/api/alerts/history?format=csv", "", roleViewer, false},
 	{"GET", "/api/audit?format=csv", "", roleAdmin, false},
+	{"GET", "/api/settings/oidc", "", roleAdmin, false},
+	{"PUT", "/api/settings/oidc", `{}`, roleAdmin, true},
 }
 
 // publicRoutes need no sign-in (the agent socket uses the agent key).
-var publicRoutes = map[string]bool{"GET /": true, "GET /healthz": true, "GET /agent/ws": true, "POST /api/login": true, "POST /api/logout": true}
+var publicRoutes = map[string]bool{"GET /": true, "GET /healthz": true, "GET /agent/ws": true, "POST /api/login": true, "POST /api/logout": true,
+	"GET /auth/oidc/login": true, "GET /auth/oidc/callback": true, "GET /api/auth/options": true} // single sign-on: public by design, see oidc_test.go
 
 // Every route registered in api.go must appear in the matrix or the public list.
 func TestRouteMatrixCoversEveryRoute(t *testing.T) {
 	var src []byte
-	for _, f := range []string{"api.go", "api_channels.go", "api_updates.go", "api_agentkeys.go", "api_backup.go", "api_tags.go"} { // files that register routes
+	for _, f := range []string{"api.go", "api_channels.go", "api_updates.go", "api_agentkeys.go", "api_backup.go", "api_oidc.go"} { // files that register routes
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

@@ -549,6 +549,7 @@ func (p *Proc) info() common.ProcessInfo {
 		ID: p.id, Instance: p.instance, Name: p.cfg.Name, Namespace: p.cfg.Namespace, Status: p.status,
 		PID: p.pid, Restarts: p.restarts, Unstable: p.unstable, UptimeMs: up,
 		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode,
+		Fds: p.use.fds, Threads: p.use.threads, IOReadBps: p.use.ioReadBps, IOWriteBps: p.use.ioWriteBps, IOReadB: p.use.ioRead, IOWriteB: p.use.ioWrite,
 		CreatedAt: p.createdAt.UnixMilli(),
 		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg, Git: gitFor(p.cfg.Cwd),
 		User: p.userLabel(), Error: p.lastErr,

@@ -3,6 +3,7 @@
 const RULE_TYPES = {
   system_cpu: ['Server CPU %', 'threshold'], system_memory: ['Server memory %', 'threshold'], system_disk: ['Server disk %', 'threshold'],
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
+  system_mount: ['Disk usage of a mount %', 'mount'], proc_fds: ['Process open file descriptors', 'threshold'],
   proc_status: ['Process errored', ''], proc_unhealthy: ['Process unhealthy (health check)', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
   custom_metric: ['Custom metric (SDK)', 'custom'],
   route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route'],
@@ -54,6 +55,8 @@ function describeRule(r) {
   const d = r.duration_s ? ` for ${fmtDur(r.duration_s * 1000)}` : '';
   switch (r.type) {
     case 'system_cpu': case 'system_memory': case 'system_disk': case 'proc_cpu': return `${RULE_TYPES[r.type][0]} > ${r.threshold}${d}`;
+    case 'system_mount': return `mount ${r.mount || 'any'} > ${r.threshold}%${d}`;
+    case 'proc_fds': return `open file descriptors > ${r.threshold}${d}`;
     case 'proc_memory': return `memory > ${r.threshold} MB${d}`;
     case 'system_load': return `load/core > ${r.threshold}%${d}`;
     case 'restart_loop': return `${r.count} crashes in ${fmtDur(r.window_s * 1000)}`;
@@ -96,6 +99,7 @@ async function ruleForm(rule, done) {
     days: () => [inp('threshold', 'Days the newer version has been out before alerting', 'number')],
     ufail: () => [inp('window_s', 'Stay active for (seconds, empty = 24 hours)', 'number')],
     route: () => [inp('route', 'Route (as shown on the process page, empty = every route)'), inp('threshold', 'Threshold (ms for p95, percent for error rate)', 'number'), inp('window_s', 'Window (seconds, empty = 300)', 'number'), inp('count', 'Fewest requests in the window (empty = 10)', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
+    mount: () => [inp('mount', 'Mount point (glob such as /data or /mnt/*, empty = every mount)'), inp('threshold', 'Used percent', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
     custom: () => [inp('metric', 'Metric name (as reported by the SDK, e.g. queue_len or latency.p95)'), h('div', {}, h('label', {}, 'Alert when the value is'), f.cmp), inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
   };
   const dyn = h('div', { class: 'form full', style: 'grid-column:1/-1' });
@@ -117,11 +121,11 @@ async function ruleForm(rule, done) {
         destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
-      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
+      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], mount: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
       const num = k => (f[k] && vis.includes(k) ? Number(f[k].value) || 0 : (k === 'repeat_s' ? Number(f[k].value) || 0 : 0));
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
-        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '',
+        metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '', mount: kind === 'mount' ? f.mount.value.trim() : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
         description: f.description.value.trim(), runbook_url: f.runbook_url.value.trim(),
         flap_count: f.flapOn.checked ? Math.max(0, Math.floor(Number(f.flapCount.value) || 0)) : -1, flap_window_s: Math.max(0, Math.floor(Number(f.flapWin.value) || 0)) * 60, flap_notify_critical: f.flapCrit.checked,

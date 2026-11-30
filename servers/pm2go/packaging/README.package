@@ -1,0 +1,14 @@
+pm2go
+=====
+
+One binary for the CLI, the daemon and the host agent.
+
+  pm2go version
+  sudo pm2go startup          install the daemon systemd unit
+  sudo pm2go startup hub      install the hub unit instead
+
+Installing the package does not start or enable anything. Removing it does
+not touch /var/lib/pm2go or the systemd units that "pm2go startup" wrote;
+run "pm2go unstartup" before removing the package to take them out.
+
+Docs: https://github.com/rpsoftech/GolangServers/tree/main/docs/knowledge-base

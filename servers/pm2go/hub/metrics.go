@@ -136,6 +136,7 @@ func (c *Collector) Write(w *common.PromWriter) {
 		w.Sample("pm2go_server_disk_used_percent", sy.DiskPct, sv)
 		w.Sample("pm2go_server_load1", sy.Load1, sv)
 	}
+	writeHostMetrics(w, states) // mounts, interfaces, fds (hostmetrics.go)
 
 	// processes: status counts per server, then per (server, name) aggregates
 	w.Family("pm2go_processes", "gauge", "Process instances by server and status.")
@@ -326,7 +327,7 @@ func fileBytes(p string) int64 {
 func (c *Collector) countRows() map[string]int64 {
 	out := map[string]int64{}
 	if c.Store != nil {
-		for _, t := range []string{"sys_metrics", "proc_metrics", "events"} { // fixed names, never user input
+		for _, t := range []string{"sys_metrics", "proc_metrics", "mount_metrics", "net_metrics", "events"} { // fixed names, never user input
 			var n int64
 			if c.Store.db.QueryRow(`SELECT COUNT(*) FROM `+t).Scan(&n) == nil {
 				out[t] = n
