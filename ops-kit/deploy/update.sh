@@ -179,7 +179,7 @@ short() { printf '%s' "${1#sha256:}" | cut -c1-12; }
 
 # ---- lock -----------------------------------------------------------------
 LOCK_DIR=
-# shellcheck disable=SC2329  # called through the EXIT trap
+# shellcheck disable=SC2317,SC2329  # called through the EXIT trap
 cleanup() {
 	if [ -n "$LOCK_DIR" ]; then
 		rm -rf "${LOCK_DIR:?}"
