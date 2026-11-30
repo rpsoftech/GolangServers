@@ -34,11 +34,11 @@ Tests: `rateLimit(cfg, trust, clock, next)` takes the clock, `API.limitClock` an
 
 ## CSRF token
 
-Cookie sessions are `SameSite=Strict`; the token is a second layer. It applies to **state-changing methods (anything but GET, HEAD, OPTIONS) on `/api/` paths that carry the session cookie and no `Authorization` header**.
+Cookie sessions are `SameSite=Strict`; the token is a second layer. It applies to **state-changing methods (anything but GET, HEAD, OPTIONS) on `/api/` paths that carry the session cookie and no `Authorization: Bearer` header**.
 
 - Token = hex HMAC-SHA256(`session_secret` from config.json, session cookie value). The cookie is HttpOnly, so another site cannot read it and cannot compute the token. Nothing is stored: the token is stable for the life of a session and survives a hub restart.
 - The dashboard gets it from `GET /api/csrf` (session only; API tokens get 403, no session 401) and sends it as `X-CSRF-Token`. Wrong or missing token gives `403` `csrf token missing or wrong: reload the page`.
-- Exempt: `POST /api/login` (no session yet), `POST /api/logout` (a forged sign-out changes nothing that matters), requests with an `Authorization` header (API tokens, agent keys: a browser never adds it by itself), requests without a session cookie (authentication answers 401).
+- Exempt: `POST /api/login` (no session yet), `POST /api/logout` (a forged sign-out changes nothing that matters), requests with an `Authorization: Bearer ...` header (API tokens, agent keys: a browser never adds it by itself; any other `Authorization` value is ignored by authentication, so such a request still needs the CSRF token when it carries the session cookie), requests without a session cookie (authentication answers 401).
 - UI: `api()` in `ui/core.js` fetches the token on the first write, caches it, resets it on login and logout, and on a `403` mentioning csrf refreshes it and retries once. A `429` shows `Retry-After`.
 - Clients that use cookies outside the dashboard must do the same two steps; scripts should use API tokens instead.
 

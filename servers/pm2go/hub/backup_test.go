@@ -705,10 +705,12 @@ func TestSettingsAPIValidates(t *testing.T) {
 	ad := authz{cookie: mkSession(t, api, mkUser(t, api, "ad", roleAdmin))}
 	for body, want := range map[string]int{
 		`{"schedule":"daily 03:00","keep_hours":48,"max_age":"30h","heartbeat_url":"https://x/y"}`: 200,
-		`{"schedule":"whenever"}`:     400,
-		`{"keep_hours":0}`:            400,
-		`{"max_age":"5m"}`:            400,
-		`{"heartbeat_url":"ftp://x"}`: 400,
+		`{"schedule":"whenever"}`:           400,
+		`{"keep_hours":0}`:                  400,
+		`{"max_age":"5m"}`:                  400,
+		`{"heartbeat_url":"ftp://x"}`:       400,
+		`{"heartbeat_url":"http://"}`:       400,
+		`{"heartbeat_url":"https:///path"}`: 400,
 	} {
 		if r := do(t, srv, "PUT", "/api/backups/settings", body, ad); r.StatusCode != want {
 			t.Errorf("%s = %d, want %d", body, r.StatusCode, want)
