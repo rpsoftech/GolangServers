@@ -186,7 +186,36 @@ func TestTracingEndToEnd(t *testing.T) {
 	if len(rep.Routes) != len(wantCount) {
 		t.Fatalf("route labels: %+v", rep.Routes)
 	}
+	// Every request is sampled, so each one is also stored as a trace with the
+	// duration the server measured. Wait for them all: they reach the hub on a
+	// different path than the statistics, and a loaded runner delays them.
+	traceDurs := map[string][]float64{}
+	sdkEventually(t, "all traces to reach the hub", func() bool {
+		for route, x := range refs {
+			list, err := tracing.ListTraces(hub.TraceFilter{Server: "box", Proc: "svc", Route: route, Limit: 500})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(list) != x.count {
+				return false
+			}
+			traceDurs[route] = nil
+			for _, tr := range list {
+				traceDurs[route] = append(traceDurs[route], float64(tr.DurationUs)/1000)
+			}
+		}
+		return true
+	})
+	// The statistics and the client are checked against numbers that do not
+	// depend on how busy the machine is: counts and errors exactly, the p95
+	// against the durations the server itself stored, and the client's own
+	// durations only as an upper bound (a client sees the server time plus its
+	// own scheduling delay, never less). rps is checked against the window the
+	// hub reports, which has to cover the whole client run.
 	window := end.Sub(begin).Seconds()
+	if rep.Seconds < window-0.01 {
+		t.Errorf("hub window %.2f s is shorter than the client run %.2f s", rep.Seconds, window)
+	}
 	for _, r := range rep.Routes {
 		x := refs[r.Route]
 		if x == nil {
@@ -196,13 +225,18 @@ func TestTracingEndToEnd(t *testing.T) {
 			t.Errorf("%s: %d errors, client saw %d", r.Route, r.Errors, x.errors)
 		}
 		sort.Float64s(x.durs)
-		p95 := x.durs[int(math.Ceil(0.95*float64(len(x.durs))))-1]
-		if math.Abs(r.P95Ms-p95)/p95 > 0.10 {
-			t.Errorf("%s: p95 %.1f ms, client measured %.1f ms", r.Route, r.P95Ms, p95)
+		clientP95 := x.durs[int(math.Ceil(0.95*float64(len(x.durs))))-1]
+		server := traceDurs[r.Route]
+		sort.Float64s(server)
+		serverP95 := server[int(math.Ceil(0.95*float64(len(server))))-1]
+		if math.Abs(r.P95Ms-serverP95)/serverP95 > 0.10 {
+			t.Errorf("%s: p95 %.1f ms, stored traces say %.1f ms", r.Route, r.P95Ms, serverP95)
 		}
-		wantRPS := float64(x.count) / window
-		if math.Abs(r.RPS-wantRPS)/wantRPS > 0.10 {
-			t.Errorf("%s: rps %.2f, client measured %.2f (window %.2f s, hub %.2f s)", r.Route, r.RPS, wantRPS, window, rep.Seconds)
+		if r.P95Ms > clientP95*1.10 {
+			t.Errorf("%s: p95 %.1f ms is longer than the client measured %.1f ms", r.Route, r.P95Ms, clientP95)
+		}
+		if want := float64(x.count) / rep.Seconds; math.Abs(r.RPS-want)/want > 0.01 {
+			t.Errorf("%s: rps %.2f, want %.2f (%d requests in %.2f s)", r.Route, r.RPS, want, x.count, rep.Seconds)
 		}
 		wantErr := float64(x.errors) / float64(x.count)
 		if math.Abs(r.ErrorRate-wantErr) > 0.001 {
@@ -259,10 +293,10 @@ func TestTracingEndToEnd(t *testing.T) {
 	if d.Status != 500 || d.Error != "upstream refused the request" {
 		t.Fatalf("failed trace: %+v", d.TraceSummary)
 	}
-	slow, _ := tracing.ListTraces(hub.TraceFilter{Server: "box", Route: "/slow", MinUs: 300_000})
-	if len(slow) != nSlow {
-		t.Fatalf("%d slow traces, want %d", len(slow), nSlow)
-	}
+	sdkEventually(t, "slow traces", func() bool {
+		slow, _ := tracing.ListTraces(hub.TraceFilter{Server: "box", Route: "/slow", MinUs: 300_000})
+		return len(slow) == nSlow
+	})
 
 	// the app survives a daemon restart in production; here: stopping the app ends reports without errors
 	m.StopAll()

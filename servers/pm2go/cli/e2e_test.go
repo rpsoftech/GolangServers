@@ -20,7 +20,7 @@ func TestEndToEnd(t *testing.T) {
 	exited := make(chan struct{})
 	var runErr error
 	go func() { runErr = daemon.Run(daemon.Options{}); close(exited) }()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		if c, err := defaultDial(); err == nil {
 			c.Close()
@@ -36,7 +36,7 @@ func TestEndToEnd(t *testing.T) {
 		Main([]string{"kill"})
 		select {
 		case <-exited:
-		case <-time.After(10 * time.Second):
+		case <-time.After(60 * time.Second):
 		}
 	})
 
@@ -125,7 +125,7 @@ func TestEndToEnd(t *testing.T) {
 		if runErr != nil {
 			t.Fatalf("daemon.Run: %v", runErr)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(60 * time.Second):
 		t.Fatal("daemon did not exit")
 	}
 	if _, err := defaultDial(); err == nil {

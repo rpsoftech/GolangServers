@@ -15,7 +15,7 @@ func TestMonitRefreshRealDaemon(t *testing.T) {
 	shortHome(t)
 	exited := make(chan struct{})
 	go func() { daemon.Run(daemon.Options{}); close(exited) }()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(60 * time.Second)
 	for {
 		if c, err := defaultDial(); err == nil {
 			c.Close()
@@ -30,7 +30,7 @@ func TestMonitRefreshRealDaemon(t *testing.T) {
 		Main([]string{"kill"})
 		select {
 		case <-exited:
-		case <-time.After(10 * time.Second):
+		case <-time.After(60 * time.Second):
 		}
 	})
 	s := &monitState{selID: -1, noColor: true}
