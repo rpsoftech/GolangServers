@@ -358,13 +358,14 @@ func TestBackupRestoreNeedsTheKey(t *testing.T) {
 
 func TestRestoreKeepsTheKeyFileOfTheOldHome(t *testing.T) {
 	noEnvKey(t)
-	home, st, _ := mkHome(t)
+	home, st, lg := mkHome(t)
 	putProbe(t, st)
 	arch := filepath.Join(t.TempDir(), "b.tar.gz")
 	if _, err := CreateBackup(home, arch, BackupOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()
+	lg.Close() // Windows cannot move an open file
 	// same home, data replaced: the key file must still be there afterwards
 	if _, err := RestoreBackup(arch, home, RestoreOptions{Force: true}); err != nil {
 		t.Fatal(err)
