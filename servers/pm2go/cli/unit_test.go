@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net"
 	"os"
@@ -606,13 +607,17 @@ func TestStartEcosystemSendsEachApp(t *testing.T) {
 		t.Fatal(code)
 	}
 	n := 0
-	for _, m := range f.methods() {
-		if m == common.MethodStart {
+	for _, r := range f.reqs {
+		if r.Method == common.MethodStartBatch {
 			n++
+			var bp common.StartBatchParams
+			if err := json.Unmarshal(r.Params, &bp); err != nil || len(bp.Configs) != 1 || bp.Configs[0].Name != "b" {
+				t.Errorf("batch = %+v, err %v, want only b", bp, err)
+			}
 		}
 	}
 	if n != 1 {
-		t.Errorf("start requests = %d, want 1", n)
+		t.Errorf("start_batch requests = %d, want 1", n)
 	}
 	if code := mainCode(t, "start", eco, "--only", "none"); code != 1 {
 		t.Errorf("no match exit = %d", code)

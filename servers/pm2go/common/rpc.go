@@ -24,6 +24,8 @@ const (
 	MethodEnv       = "env"     // environment the child is started with
 	MethodReport    = "report"  // daemon facts for the report command
 	MethodTrigger   = "trigger" // call an SDK action
+
+	MethodStartBatch = "start_batch" // start several apps all or nothing
 )
 
 type Request struct {
@@ -35,6 +37,9 @@ type Response struct {
 	OK    bool            `json:"ok"`
 	Error string          `json:"error,omitempty"`
 	Data  json.RawMessage `json:"data,omitempty"`
+	// Warnings are problems that did not fail the call, for example a corrupt
+	// entry of the dump file that resurrect skipped.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // StartParams starts (or updates and restarts) one app. CLIEnv is the caller's
@@ -42,6 +47,13 @@ type Response struct {
 type StartParams struct {
 	Config AppConfig `json:"config"`
 	CLIEnv []string  `json:"cli_env,omitempty"`
+}
+
+// StartBatchParams starts several apps as one unit: all are validated first,
+// and when one cannot be started the others started by this call are undone.
+type StartBatchParams struct {
+	Configs []AppConfig `json:"configs"`
+	CLIEnv  []string    `json:"cli_env,omitempty"`
 }
 
 // TargetParams selects processes by numeric id, name, namespace or "all".

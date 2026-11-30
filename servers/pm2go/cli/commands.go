@@ -151,7 +151,7 @@ func Main(args []string) int {
 		}
 	case "resurrect":
 		var infos []common.ProcessInfo
-		if err = call(common.MethodResurrect, nil, &infos); err == nil {
+		if _, err = callWarn(common.MethodResurrect, nil, &infos); err == nil {
 			printTable(os.Stdout, infos)
 		}
 	case "deploy":
@@ -197,6 +197,7 @@ type startOpts struct {
 	uid, gid, logDateFormat            string
 	envFiles                           multi
 	mergeLogs, timeStamps              bool
+	dryRun, strict                     bool
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -233,6 +234,8 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.BoolVar(&o.mergeLogs, "merge-logs", false, "all instances write to one out and one error log file")
 	fs.BoolVar(&o.timeStamps, "time", false, "stamp log lines shown by logs and the dashboard")
 	fs.StringVar(&o.logDateFormat, "log-date-format", "", "Go time layout of the stamp (implies --time)")
+	fs.BoolVar(&o.dryRun, "dry-run", false, "validate and print what would start, start nothing")
+	fs.BoolVar(&o.strict, "strict", false, "treat warnings (unknown keys, unknown depends_on apps) as errors")
 	return fs, o
 }
 
@@ -244,14 +247,14 @@ func resolveStartTargets(o *startOpts, target string, scriptArgs []string) ([]co
 		if err != nil {
 			return nil, err
 		}
+		if err := checkSingle(o, c); err != nil {
+			return nil, err
+		}
 		return []common.AppConfig{c}, nil
 	}
-	all, warns, err := common.LoadEcosystemWarn(target, o.profile)
+	all, err := loadCheckedEcosystem(o, target)
 	if err != nil {
 		return nil, err
-	}
-	for _, w := range warns {
-		fmt.Fprintf(os.Stderr, "warning: %s: %s\n", target, w)
 	}
 	want := map[string]bool{}
 	for _, n := range strings.Split(o.only, ",") {
@@ -348,15 +351,7 @@ func cmdStart(args []string) error {
 		return err
 	}
 
-	var all []common.ProcessInfo
-	for _, c := range cfgs {
-		var infos []common.ProcessInfo
-		if err := call(common.MethodStart, common.StartParams{Config: c, CLIEnv: os.Environ()}, &infos); err != nil {
-			return fmt.Errorf("%s: %w", c.Name, err)
-		}
-		all = append(all, infos...)
-	}
-	return listAfter(all)
+	return runStart(o, pos[0], cfgs)
 }
 
 // listAfter prints the current table so users see state after a change.
