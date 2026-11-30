@@ -1,8 +1,8 @@
 # #145: Validate first, all-or-nothing start of ecosystem files (--dry-run)
 
-Status: in progress
+Status: done
 Branch: feat/validate-first-start
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/176
 Issue: https://github.com/rpsoftech/GolangServers/issues/145
 Size: M | Lane: cli+daemon | Needs first: #129 (merge order)
 Hot files: `cli/commands.go`, `common/rpc.go`, `daemon/server.go`
