@@ -234,6 +234,13 @@ type ProcessInfo struct {
 	Custom      map[string]float64 `json:"custom,omitempty"`
 	CustomTypes map[string]string  `json:"custom_types,omitempty"` // gauge, counter, meter, histogram
 	Actions     []ActionInfo       `json:"actions,omitempty"`
+	// Host-level numbers of the process group (hostmetrics.go): open file descriptors, threads and disk IO. Zero = not available.
+	Fds        int     `json:"fds,omitempty"`
+	Threads    int     `json:"threads,omitempty"`
+	IOReadBps  float64 `json:"io_read_bps,omitempty"`
+	IOWriteBps float64 `json:"io_write_bps,omitempty"`
+	IOReadB    int64   `json:"io_read_bytes,omitempty"`
+	IOWriteB   int64   `json:"io_write_bytes,omitempty"`
 }
 
 // ActionInfo describes an action an app registered through the SDK.
