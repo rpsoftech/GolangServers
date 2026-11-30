@@ -177,4 +177,5 @@ func WriteMetrics(w *common.PromWriter, procs []common.ProcessInfo, sys common.S
 	}
 	w.Family("pm2go_metrics_dropped_series", "gauge", "Series left out of this scrape because of a cap.")
 	w.Sample("pm2go_metrics_dropped_series", float64(dropped))
+	writeHostExtra(w, procs, sys)
 }

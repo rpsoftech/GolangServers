@@ -10,14 +10,14 @@ import (
 
 // Development stub: Windows reports no usage numbers.
 
-type usage struct {
-	cpu float64
-	rss int64
-}
+type usage = procUsage
 
 type Sampler struct{}
 
 func NewSampler() *Sampler { return &Sampler{} }
+
+// SetMountFilter is a no-op here: mounts are only reported on Linux.
+func (s *Sampler) SetMountFilter(MountFilter) {}
 
 type SystemSample = common.SystemSample
 

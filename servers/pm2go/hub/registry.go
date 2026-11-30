@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -15,7 +16,6 @@ import (
 const (
 	logRingCap   = 5000
 	crashKeepFor = 30 * time.Minute
-	metricEvery  = 10 * time.Second
 	offlineAfter = 15 * time.Second // no snapshot for this long = offline
 	commandWait  = 30 * time.Second
 	subBuffer    = 512
@@ -122,14 +122,15 @@ type LogMsg struct {
 type Registry struct {
 	store *Store
 
-	mu      sync.Mutex
-	agents  map[string]*agentConn
-	servers map[string]*ServerState
-	rings   map[string]*ring // server|name
-	crashes map[string][]time.Time
-	lastMet map[string]time.Time
-	subs    map[*LogSub]struct{}
-	logs    *LogStore // persistent copy of every line, nil = ring only
+	mu        sync.Mutex
+	agents    map[string]*agentConn
+	servers   map[string]*ServerState
+	rings     map[string]*ring // server|name
+	crashes   map[string][]time.Time
+	lastMet   map[string]time.Time
+	metricIvl atomic.Int64 // stored-snapshot interval in ns (hostmetrics.go), 0 = default
+	subs      map[*LogSub]struct{}
+	logs      *LogStore // persistent copy of every line, nil = ring only
 
 	Issues *Issues
 	Trace  *Tracing // route statistics and request traces (tracing.go)
@@ -145,6 +146,7 @@ func NewRegistry(store *Store, issues *Issues) *Registry {
 		rings: map[string]*ring{}, crashes: map[string][]time.Time{},
 		lastMet: map[string]time.Time{}, subs: map[*LogSub]struct{}{}}
 	r.Trace = NewTracing(store)
+	r.loadMetricInterval()
 	r.loadKnown()
 	return r
 }
@@ -234,7 +236,7 @@ func (r *Registry) OnSnapshot(server string, s common.Snapshot) {
 	}
 	s.Processes = cleanGit(s.Processes)
 	st.Snapshot, st.LastSeen, st.Online = &s, now.UnixMilli(), true
-	due := now.Sub(r.lastMet[server]) >= metricEvery
+	due := now.Sub(r.lastMet[server]) >= r.metricEvery()
 	if due {
 		r.lastMet[server] = now
 	}
@@ -258,9 +260,10 @@ func (r *Registry) persistMetrics(server string, s common.Snapshot) {
 	sy := s.System
 	_, _ = tx.Exec(`INSERT INTO sys_metrics(server,ts,cpu,mem_pct,load1,disk_pct,rx,tx) VALUES(?,?,?,?,?,?,?,?)`,
 		server, ts, sy.CPU, sy.MemPercent, sy.Load1, sy.DiskPct, sy.NetRxBps, sy.NetTxBps)
+	persistHostExtra(tx, server, ts, sy)
 	for _, p := range s.Processes {
-		_, _ = tx.Exec(`INSERT INTO proc_metrics(server,name,inst,ts,cpu,mem,restarts,status) VALUES(?,?,?,?,?,?,?,?)`,
-			server, p.Name, p.Instance, ts, p.CPU, p.MemoryB, p.Restarts, p.Status)
+		_, _ = tx.Exec(`INSERT INTO proc_metrics(server,name,inst,ts,cpu,mem,restarts,status,fds,threads,io_r,io_w) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+			server, p.Name, p.Instance, ts, p.CPU, p.MemoryB, p.Restarts, p.Status, p.Fds, p.Threads, p.IOReadBps, p.IOWriteBps)
 	}
 	if err := tx.Commit(); err != nil {
 		log.Printf("persist metrics: %v", err)
