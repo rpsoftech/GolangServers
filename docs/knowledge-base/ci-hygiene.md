@@ -32,7 +32,27 @@ Job names are unchanged, so existing required checks keep working. A skipped job
 
 ## Aggregate checks and branch protection
 
-`ci-ok` (in `ci.yml`) and `pm2go-ok` (in `pm2go.yml`) always run, `need` every other job of their workflow, fail when one failed or was cancelled and accept skipped. A workflow cannot wait for a job of another workflow, so there are two. **Owner action** (not done by code): in the branch protection of `main`, require `ci-ok` and `pm2go-ok` instead of the individual jobs. The advisory `tests on windows` job is not part of `pm2go-ok`.
+`ci-ok` (in `ci.yml`), `pm2go-ok` (in `pm2go.yml`) and `sdks-ok` (in `pm2go-sdks.yml`, issue #171) always run, `need` every other job of their workflow, fail when one failed or was cancelled and accept skipped. A workflow cannot wait for a job of another workflow, so there are three. `pm2go-ok` includes `tests on windows` since it became blocking (see below).
+
+**Owner action** (not done by code): in the branch protection of `main` require `ci-ok` and `pm2go-ok` instead of the individual jobs. Do not require `sdks-ok`: `pm2go-sdks.yml` has a `paths` filter, so on a pull request that touches no SDK path the workflow does not start and a required `sdks-ok` would stay "expected" forever and block the merge. `sdks-ok` is the single status to read on a pull request that touches the SDKs, and the one to require if the workflow ever gets an always-run trigger (for example the change detector instead of `paths`). The SDK jobs only matter on `main` after a merge when SDK paths changed, and the pull request that changed them already ran the workflow.
+
+## Runner images
+
+Every job pins its image: `ubuntu-24.04` and `windows-2025`, never `ubuntu-latest` or `windows-latest`. Reason: `ubuntu-latest` moved to Ubuntu 26.04 and dropped Python 3.9 builds, which broke the SDK workflow (#156), and a moving image breaks a green workflow without any change in the repository.
+
+When to move: when GitHub announces the deprecation of an image (it gives a few months' notice), or when a job needs a newer toolchain than the image has. Move all workflows in one change, in a pull request of its own, change `ubuntu-24.04` everywhere with one search, and watch the first run on the new image. Python 3.9 (the oldest supported SDK version) needs a setup-python build for the new image first: check the `actions/python-versions` manifest before moving the SDK workflow. The Windows image follows the same rule.
+
+## Windows job policy
+
+`tests on windows` (`pm2go.yml`) was non-blocking (`continue-on-error`) while it stabilised. Evidence on 2026-11-30: of the last 40 runs of the `pm2go` workflow, the job succeeded in 14 consecutive runs (skipped and cancelled runs ignored; the two earlier failures were `TestResolveSecretForms` on an old head, fixed since). Threshold is 10, so it is now **blocking** and part of `pm2go-ok`. If it turns flaky, fix the test; do not put `continue-on-error` back without writing the reason and a re-check date here. `mysql-backup-exe (windows build and test)` in `ci.yml` was already blocking.
+
+## Grouped Dependabot pull requests (process)
+
+1. Wait for the pull request's checks (`ci-ok`, `pm2go-ok`). Dependabot runs the same workflows; docs-only and unrelated jobs skip themselves.
+2. `gomod` group: read the changelog of every major or security entry. A `go.mod` change makes the release workflow release every component on `main`, so merge it in a quiet moment and expect that release.
+3. `github-actions` group: look at the changed `uses:` lines only; keep action versions pinned to a major tag. If actionlint or a runner image change is part of it, run the workflow once manually.
+4. A red check is fixed on the Dependabot branch (comment `@dependabot rebase` after a base change) or the group is split with `@dependabot ignore` for the failing dependency, with the reason written in the pull request.
+5. Merge into the integration branch first when one is open; otherwise into `main` with the squash button. Never merge a red `ci-ok` or `pm2go-ok`.
 
 ## Lint and security jobs
 
