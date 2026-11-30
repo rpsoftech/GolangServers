@@ -139,6 +139,13 @@ func RestoreBackup(archive, home string, o RestoreOptions) (RestoreResult, error
 	if err := HubRunning(home); err != nil {
 		return res, err
 	}
+	// The archive holds secrets sealed with the hub key, which is not in the archive:
+	// fail now, with a clear message, instead of at the first start of the restored hub.
+	if _, ok := m.Schemas["hub.db"]; ok {
+		if err := CheckSecretKeyFor(home, filepath.Join(stage, "hub.db")); err != nil {
+			return res, fmt.Errorf("cannot restore: %w", err)
+		}
+	}
 	_, statErr := os.Stat(filepath.Join(home, "hub.db"))
 	hasData := statErr == nil
 	if hasData && !o.Force {
@@ -168,6 +175,14 @@ func RestoreBackup(archive, home string, o RestoreOptions) (RestoreResult, error
 				return res, fmt.Errorf("restored, but could not move backups/ back: %w (it is in %s)", err, before)
 			}
 		}
+		// The key file is not in an archive: keep the one of the old home.
+		if _, err := os.Stat(filepath.Join(before, SecretKeyFileName)); err == nil {
+			if _, err := os.Stat(filepath.Join(home, SecretKeyFileName)); err != nil {
+				if err := os.Rename(filepath.Join(before, SecretKeyFileName), filepath.Join(home, SecretKeyFileName)); err != nil {
+					return res, fmt.Errorf("restored, but could not move %s back: %w (it is in %s)", SecretKeyFileName, err, before)
+				}
+			}
+		}
 		return res, nil
 	}
 	// home cannot be renamed. Swap file by file, each rename atomic.
@@ -180,7 +195,7 @@ func RestoreBackup(archive, home string, o RestoreOptions) (RestoreResult, error
 		return res, err
 	}
 	for _, e := range ents {
-		if n := e.Name(); n == "backups" || n == filepath.Base(inner) || n == filepath.Base(stage) {
+		if n := e.Name(); n == "backups" || n == SecretKeyFileName || n == filepath.Base(inner) || n == filepath.Base(stage) {
 			continue
 		}
 		if err := os.Rename(filepath.Join(home, e.Name()), filepath.Join(inner, e.Name())); err != nil {

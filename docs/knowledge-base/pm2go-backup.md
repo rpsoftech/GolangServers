@@ -20,7 +20,7 @@ Why `VACUUM INTO`: a plain copy of a SQLite database in WAL mode misses what is 
 
 The archive is written under a `.part` name, mode 0600, fsynced and renamed. Every backup is read back and verified (all checksums) before it counts as good.
 
-**The archive holds secrets**: session secret, argon2id password hashes, alert channel tokens, agent key hashes. Treat it like the database. The command prints a warning. Encryption (`--encrypt`, age-style) is not done: it needs a dependency decision (`go.mod` change releases every component). Encrypt archives outside pm2go (for example `age` or `gpg`) until then. A second bucket and incremental copies of `logs.db` and `profiles/` are also later.
+**The archive holds secrets**: session secret, argon2id password hashes, alert channel tokens (encrypted with the hub secret key, which is not in the archive: `pm2go-secrets.md`), agent key hashes. Treat it like the database. The command prints a warning. Encryption (`--encrypt`, age-style) is not done: it needs a dependency decision (`go.mod` change releases every component). Encrypt archives outside pm2go (for example `age` or `gpg`) until then. A second bucket and incremental copies of `logs.db` and `profiles/` are also later.
 
 ## Command line
 
@@ -34,6 +34,7 @@ pm2go hub restore FILE [--force]
 `restore` order, nothing in the home directory changes before step 4:
 
 1. Read the whole archive into a staging directory beside the home (`<home>.restore-<random>`; inside the home when its parent is not writable). Manifest first: format version must be 1, paths must be known top-level names without `..`, schema versions must not be newer than the binary supports, the hub must have a `hub.db` and `config.json`. Every file must be present with the listed size and sha256, nothing extra, gzip checksum valid. `PRAGMA integrity_check` runs on each database.
+1b. When `hub.db` holds encrypted secrets, the key (`PMGO_SECRET_KEY`, `PMGO_SECRET_KEY_FILE` or `<home>/secret.key`) must be present and must match, otherwise restore stops with a clear error and changes nothing. The key file of the old home stays in the home after a restore.
 2. Refuse when a hub appears to use the home: `hub.pid` updated in the last 90 s (the hub rewrites it every 30 s and removes it at a clean stop) or a listener on the address in the home's `config.json`. **`--force` never overrides this.** Stop the hub (after a crash wait 90 s or remove `hub.pid` once you checked).
 3. Refuse when the home already holds a `hub.db` unless `--force`. `--force` only means "replace existing data".
 4. Move the old home to `<home>.before-restore-<UTC time>` and rename the staging directory to the home. `backups/` is carried over into the new home. When the home cannot be renamed (a Docker volume mount point) the old files move into `<home>/before-restore-<time>/` and the new ones are renamed in one by one.

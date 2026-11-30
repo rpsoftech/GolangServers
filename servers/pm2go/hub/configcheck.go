@@ -152,6 +152,9 @@ func CheckConfig(home string, f CheckFlags) []string {
 func checkStoredSettings(home string, c *envcheck.Checker) {
 	dbPath := filepath.Join(home, "hub.db")
 	if _, err := os.Stat(dbPath); err != nil {
+		if _, _, kerr := findSecretKey(home); kerr != nil { // a malformed key must not wait for the first start
+			c.Addf("%v", kerr)
+		}
 		return
 	}
 	db, err := sql.Open("sqlite", "file:"+dbPath+"?mode=ro&_pragma=busy_timeout(5000)")
@@ -159,12 +162,29 @@ func checkStoredSettings(home string, c *envcheck.Checker) {
 		return
 	}
 	defer db.Close()
+	// Secret settings are encrypted: check the key first, then read them with it.
+	var box *secretBox
+	if src, ok, err := findSecretKey(home); err != nil {
+		c.Addf("%v", err)
+	} else if err := CheckSecretKeyFor(home, dbPath); err != nil {
+		c.Addf("%v", err)
+	} else if ok {
+		box, _ = newSecretBox(src.key)
+	}
 	get := func(key string, out any) bool {
 		var v string
 		if err := db.QueryRow(`SELECT value FROM settings WHERE key=?`, key).Scan(&v); err != nil {
 			return false
 		}
-		if err := json.Unmarshal([]byte(v), out); err != nil {
+		if isSealed(v) && box == nil {
+			return false // the key problem is already reported
+		}
+		raw, err := box.settingJSON(key, v)
+		if err != nil {
+			c.Addf("stored setting %q: %v", key, err)
+			return false
+		}
+		if err := json.Unmarshal(raw, out); err != nil {
 			c.Addf("stored setting %q is not valid JSON: %v", key, err)
 			return false
 		}
