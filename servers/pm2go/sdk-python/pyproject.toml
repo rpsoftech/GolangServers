@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pm2go-sdk"
+version = "0.1.0"
+description = "Client for the pm2go daemon: custom metrics, dashboard actions, error reports and request statistics. Standard library only."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Proprietary" }
+dependencies = []
+
+[tool.setuptools]
+packages = ["pm2go_sdk"]

@@ -1,0 +1,14 @@
+{
+  "name": "@rpsoftech/pm2go-sdk",
+  "version": "0.1.0",
+  "description": "Client for the pm2go daemon: custom metrics, dashboard actions, error reports and request statistics. No dependencies.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "files": ["index.js", "index.d.ts", "lib", "README.md"],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
