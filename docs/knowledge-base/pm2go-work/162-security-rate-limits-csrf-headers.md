@@ -1,8 +1,8 @@
 # #162: Rate limits for all API routes, CSRF token, security headers
 
-Status: in progress
+Status: done
 Branch: feat/hub-security-hardening
-PR:
+PR: https://github.com/rpsoftech/GolangServers/pull/183
 Issue: https://github.com/rpsoftech/GolangServers/issues/162
 Size: M | Lane: hub | Needs first: none
 Hot files: `hub/server.go` (wiring only)
@@ -18,8 +18,10 @@ Format: `- <date>: <decision>. Why: <reason>.`
 
 ## Log
 
+- 2026-11-30: implemented limits, CSRF, headers, UI helper, tests and docs; checked in a browser (login, password change with CSRF token). Full `go test -race ./servers/pm2go/...` green locally.
+
 ## Handoff
 
 ## Status-doc ticks to apply (the coordinator ticks `pm2go-status.md` later)
 
-- (none yet)
+- #162 rate limits, CSRF token, security headers for the hub
