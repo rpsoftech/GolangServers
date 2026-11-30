@@ -60,7 +60,7 @@ Settings, section Backups (admin): last good backup and its age, a stale banner,
 | `PUT /api/backups/settings` | schedule, keep hours, max age, heartbeat URL |
 | `GET /api/backups/{id}/download` | the archive; only files directly inside `<home>/backups` are served |
 
-Archives live in `<home>/backups`, never in the web root (the UI is embedded). Create, settings change and download are written to the audit log. The heartbeat URL is never returned by the API (`heartbeat_set` only) and never logged.
+Archives live in `<home>/backups`, never in the web root (the UI is embedded). Create, settings change and download are written to the audit log. The heartbeat URL is checked with `heartbeat.Validate` (absolute http or https URL with a host), same as the ops settings, and is never returned by the API (`heartbeat_set` only) and never logged.
 
 ## Schedule, retention, run history
 

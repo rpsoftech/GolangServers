@@ -6,8 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"time"
+
+	"github.com/rpsoftech/golang-servers/utility/ops/heartbeat"
 )
 
 // Admin API for backups (docs/knowledge-base/pm2go-backup.md). Archives hold
@@ -85,9 +86,11 @@ func (a *API) putBackupSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if b.HeartbeatURL != nil && *b.HeartbeatURL != "" && !strings.HasPrefix(*b.HeartbeatURL, "https://") && !strings.HasPrefix(*b.HeartbeatURL, "http://") {
-		httpErr(w, 400, "heartbeat_url must start with http:// or https://")
-		return
+	if b.HeartbeatURL != nil && *b.HeartbeatURL != "" {
+		if err := heartbeat.Validate(*b.HeartbeatURL); err != nil {
+			httpErr(w, 400, "heartbeat_url: "+err.Error())
+			return
+		}
 	}
 	for key, v := range map[string]any{setBackupSchedule: b.Schedule, setBackupKeepHours: b.KeepHours, setBackupMaxAge: b.MaxAge, setBackupHeartbeat: b.HeartbeatURL} {
 		var err error

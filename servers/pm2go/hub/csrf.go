@@ -38,7 +38,9 @@ func csrfNeeded(r *http.Request) bool {
 	if !strings.HasPrefix(r.URL.Path, "/api/") || !isWriteMethod(r.Method) || csrfExempt(r) {
 		return false
 	}
-	if r.Header.Get("Authorization") != "" {
+	// Only a Bearer token skips the check: authenticate ignores any other
+	// Authorization value and falls back to the session cookie.
+	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
 		return false
 	}
 	_, err := r.Cookie(cookieName)
