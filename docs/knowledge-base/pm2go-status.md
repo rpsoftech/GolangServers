@@ -1,6 +1,6 @@
 # pm2go status checklist
 
-Last updated after PRs #107 to #112 merged into the integration branch. Tick boxes as you verify. Deployment steps are in `pm2go-deploy.md`, design in `pm2go.md`.
+Last updated 2026-11-30 after PRs up to #161 merged into the integration branch. The whole-project view is in `pm2go-project-report.md`, the plan for the next session in `pm2go-next-wave.md`. Tick boxes as you verify. Deployment steps are in `pm2go-deploy.md`, design in `pm2go.md`.
 
 The roadmap with checkboxes is issue #146. Every open item below is tracked as a GitHub issue (#89 to #106). The issue board and order of work are in `pm2go-work-log.md`, live status and decisions per issue in `pm2go-work/`; the code map is in `pm2go-dev-guide.md`.
 
@@ -75,8 +75,12 @@ The roadmap with checkboxes is issue #146. Every open item below is tracked as a
 
 ### Known limits
 - No SSO yet (local accounts only).
-- `startup` installs a system-level unit; user-level systemd units are not generated.
+- `startup --user` generates user-level units (#138, merged); not run on a real systemd host yet.
 - The `ps`-based fallback sampler is for development on macOS only.
+
+### Also merged since this list was written
+- [x] #100 #101 #102 alert channels, log search, accounts; #122 OTA updates; #128 PM2 CLI parity; #129 process options; #130 health checks and start order; #132 per-host agent keys; #133 backup and restore; #138 user-level systemd; #139 test layers; #140 Node.js and Python SDKs; #141 ops kit; #142 JSON logs, request ids, heartbeat; #144 CI hygiene; scoped CI jobs (#160)
+- [ ] still open: #106 manual verification, #131 #134 #135 #136 #137 #143 #145 and the new issues #162 to #171 (see `pm2go-project-report.md`)
 
 ### Also tracked
 - [x] hub schema migrations (#89)
