@@ -30,6 +30,7 @@ type API struct {
 	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
+	mcol      *Collector     // Prometheus collector (api_metrics.go), built on first use
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -98,7 +99,8 @@ func (a *API) Handler() http.Handler {
 	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)       // hub name and heartbeat settings (api_ops.go)
 	a.backupRoutes(mux, admin)    // backups (api_backup.go)
-	return a.observe(secureHeaders(mux))
+	a.metricsRoutes(mux)          // GET /metrics, API token only (api_metrics.go)
+	return a.observe(secureHeaders(httpMetrics(mux)))
 }
 
 func secureHeaders(next http.Handler) http.Handler {

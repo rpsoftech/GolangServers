@@ -143,9 +143,9 @@ func Run(args []string) error {
 	stop := make(chan struct{})
 	go issues.RunFlusher(stop)
 	go reg.Trace.Run(stop)
-	go reg.RunLatestRefresh(stop) // newest pm2go version per channel, for the update chips and alerts
-	go reg.Rollouts().Run(stop)   // staged update rollouts survive a restart: state is in the database
-	go engine.Run(2*time.Second, stop)
+	go reg.RunLatestRefresh(stop)               // newest pm2go version per channel, for the update chips and alerts
+	go reg.Rollouts().Run(stop)                 // staged update rollouts survive a restart: state is in the database
+	go runEvaluate(engine, 2*time.Second, stop) // Engine.Run plus the pass duration for /metrics
 	go func() {
 		t := time.NewTicker(time.Hour)
 		defer t.Stop()
@@ -178,7 +178,7 @@ func Run(args []string) error {
 	api.backup = startBackups(store, home, stop) // scheduled backups (backup_sched.go)
 	handler := api.Handler()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
-	errCh := make(chan error, 2)
+	errCh := make(chan error, 3)
 	var httpSrv *http.Server
 	if tsetup != nil {
 		srv.Handler, srv.TLSConfig = hsts(handler), tsetup.config
@@ -189,6 +189,13 @@ func Run(args []string) error {
 		}
 	} else {
 		go func() { errCh <- srv.ListenAndServe() }()
+	}
+	msrv, err := api.startMetricsListener(errCh)
+	if err != nil {
+		return err
+	}
+	if msrv != nil {
+		defer msrv.Close()
 	}
 	for _, w := range Warnings(topts, trust, cfg.Listen) {
 		slog.Warn(w)
