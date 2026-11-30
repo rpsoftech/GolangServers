@@ -34,7 +34,7 @@ Usage: pm2go <command> [args]
   link --hub URL (--key-file FILE | --key-stdin) [--name MACHINE] [--hub-ca FILE]   connect this host to a hub (--key KEY works but shows in ps)
   unlink                  disconnect from the hub
   hub [--listen :8080]    run the web dashboard server (--check-config, --log-level, --log-format; hub test-alert)
-  startup [daemon|hub] [--user [--enable-linger]]   install a systemd unit (root, or --user without root)
+  startup [daemon|hub] [--user [--enable-linger]] [--delegate]   install a systemd unit (root, or --user without root); --delegate adds Delegate=yes for cgroup limits
   startup status [--user]  show unit state and recent journal lines
   unstartup [daemon|hub] [--user]   remove the systemd unit
   list | ls | status      list processes

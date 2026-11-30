@@ -1,8 +1,8 @@
 # #131: Cgroup v2 resource limits per app (Linux)
 
-Status: open
-Branch:
-PR:
+Status: in review
+Branch: feat/cgroup-limits
+PR: https://github.com/rpsoftech/GolangServers/pull/177
 Issue: https://github.com/rpsoftech/GolangServers/issues/131
 Size: M | Lane: daemon | Needs first: #129 (merge order)
 Hot files: `daemon/child.go`, `cli/startup.go`
@@ -18,6 +18,8 @@ Format: `- <date>: <decision>. Why: <reason>.`
 ## Log
 
 Progress, what was verified, what was not, gotchas. Newest at the bottom.
+
+- 2026-11-30: implemented. Verified on macOS: fake-root unit and integration tests with `-race`, `go vet` for linux, windows and darwin (CGO off), `gofmt`. Not verified: any real cgroup v2 host (the gated test `TestRealCgroupOOMKill` was written but not run), `CLONE_INTO_CGROUP` spawn, systemd delegation, and the dashboard rows in a browser.
 
 ## Handoff
 

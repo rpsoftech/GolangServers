@@ -67,6 +67,9 @@ type AppConfig struct {
 	LogDateFormat            string                       `json:"log_date_format,omitempty"` // Go time layout of the stamp, implies time
 	HealthCheck              *HealthCheck                 `json:"health_check,omitempty"`    // see common/health.go and pm2go-health.md
 	DependsOn                []Dependency                 `json:"depends_on,omitempty"`      // start after these apps, see common/health.go
+	MemoryLimit              ByteSize                     `json:"memory_limit,omitempty"`    // cgroup v2 memory.max, "512M", "2G" or bytes (Linux, see pm2go-cgroups.md)
+	CPULimit                 float64                      `json:"cpu_limit,omitempty"`       // cgroup v2 cpu.max in cores, for example 1.5
+	PidsLimit                int                          `json:"pids_limit,omitempty"`      // cgroup v2 pids.max
 }
 
 // DefaultLogDateFormat is the stamp layout used when time is on without log_date_format.
@@ -224,6 +227,8 @@ type ProcessInfo struct {
 	// health_check. HealthDetail is the last failure (status code or short error).
 	Health       string `json:"health,omitempty"`
 	HealthDetail string `json:"health_detail,omitempty"`
+	// Limits is set when the app has cgroup limits: current use and hits.
+	Limits *LimitInfo `json:"limits,omitempty"`
 	// Custom metrics and actions reported by the app through the SDK (empty
 	// when the app does not use it). See docs/knowledge-base/pm2go-sdk-protocol.md.
 	Custom      map[string]float64 `json:"custom,omitempty"`

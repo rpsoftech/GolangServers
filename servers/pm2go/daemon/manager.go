@@ -124,6 +124,9 @@ func validate(cfg *common.AppConfig) error {
 	if _, err := resolveCred(*cfg); err != nil { // not root, unknown user, or not Linux
 		return err
 	}
+	if err := cgroupPrecheck(*cfg); err != nil { // limits set but cgroup v2 unusable: never ignore a limit
+		return err
+	}
 	if cfg.CronRestart != "" {
 		if _, err := cron.ParseStandard(cfg.CronRestart); err != nil {
 			return fmt.Errorf("cron_restart: %w", err)
@@ -474,6 +477,7 @@ func (m *Manager) sample() {
 		if over {
 			p.requestRestart("max_memory")
 		}
+		p.pollLimits()
 	}
 	s := m.sampler.SampleSystem()
 	m.sysMu.Lock()
