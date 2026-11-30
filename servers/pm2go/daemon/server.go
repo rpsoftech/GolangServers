@@ -29,6 +29,9 @@ type Options struct {
 	// OnReady runs after the manager exists, before serving. The agent uses it
 	// to install hooks. The returned func is called on link changes.
 	OnReady func(*Manager) (onLink func(), onStop func())
+	// MetricsListen is the optional Prometheus endpoint (metrics.go): a loopback
+	// address or unix:/path. Empty = off.
+	MetricsListen string
 }
 
 // Run starts the daemon and blocks until shutdown.
@@ -82,6 +85,14 @@ func Run(opts Options) error {
 	}
 	monCtx, monCancel := context.WithCancel(context.Background())
 	go m.RunMonitor(monCtx, 2*time.Second)
+	if opts.MetricsListen != "" {
+		stopMetrics, err := m.ServeMetrics(opts.MetricsListen, opts.Version)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "pm2go: metrics endpoint:", err)
+		} else {
+			defer stopMetrics()
+		}
+	}
 	// Take over the processes of a previous daemon before anything else
 	// starts, so resurrect only adds what is really missing.
 	if n := m.Adopt(); n > 0 {
