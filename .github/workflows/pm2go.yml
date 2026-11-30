@@ -189,6 +189,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # release-notes.sh reads the history and the earlier tags
 
       - uses: actions/setup-go@v5
         with:
@@ -209,14 +211,29 @@ jobs:
           done
           (cd dist && sha256sum pm2go-linux-* > SHA256SUMS && cat SHA256SUMS)
 
+      # deb and rpm packages (pinned nfpm, see pm2go-packaging.md); build.sh
+      # rewrites SHA256SUMS so it covers the packages as well.
+      - name: Build deb and rpm packages
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP" && GOBIN="$RUNNER_TEMP/bin" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.3)
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          servers/pm2go/packaging/build.sh "$TAG" dist
+          servers/pm2go/packaging/release-notes.sh "$TAG" > dist/RELEASE_NOTES.md
+
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/pm2go-linux-amd64
             dist/pm2go-linux-arm64
+            dist/*.deb
+            dist/*.rpm
             dist/SHA256SUMS
-          generate_release_notes: true
+          body_path: dist/RELEASE_NOTES.md
 
   # Aggregate check for this workflow (branch protection can require it next to
   # ci-ok from ci.yml). Skipped jobs are fine; failed or cancelled ones are not.

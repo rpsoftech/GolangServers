@@ -1,0 +1,175 @@
+name: pm2go-packages
+
+# deb and rpm packages, install script and release notes for pm2go
+# (servers/pm2go/packaging). On pull requests the packages are built and
+# checked and kept as a workflow artifact only: nothing is published, no tag is
+# pushed. The real release (tag pm2go-v*) is built by pm2go.yml, which calls the
+# same build.sh. See docs/knowledge-base/pm2go-packaging.md.
+
+on:
+  # Runs on every pull request; the "changes" job skips the work when pm2go did
+  # not change (so the aggregate pm2go-packages-ok check always reports).
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pm2go-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned external tool, installed with go install outside the module so
+  # go.mod and go.sum stay untouched. Keep in sync with packaging/nfpm.yaml docs.
+  NFPM_VERSION: v2.46.3
+
+jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      relevant: ${{ steps.c.outputs.pm2go == 'true' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: c
+        uses: ./.github/actions/changes
+
+  scripts:
+    name: shellcheck and shell tests
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: shellcheck
+        run: |
+          set -euo pipefail
+          shellcheck --version
+          shellcheck -x -P SCRIPTDIR -s sh \
+            servers/pm2go/packaging/*.sh \
+            servers/pm2go/packaging/tests/*.sh \
+            servers/pm2go/packaging/tests/fakes/*
+
+      - name: Tests with sh
+        run: servers/pm2go/packaging/tests/run.sh sh
+
+      - name: Tests with dash
+        run: servers/pm2go/packaging/tests/run.sh dash
+
+      - name: Tests with bash
+        run: servers/pm2go/packaging/tests/run.sh bash
+
+  packages:
+    name: build deb and rpm
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install nfpm ${{ env.NFPM_VERSION }}
+        run: |
+          set -euo pipefail
+          # Outside the module directory, so go.mod is not read or changed.
+          (cd "$RUNNER_TEMP" && GOBIN="$RUNNER_TEMP/bin" go install "github.com/goreleaser/nfpm/v2/cmd/nfpm@${NFPM_VERSION}")
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install rpm tooling for the checks
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q rpm
+
+      - name: Build binaries
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=ci-${GITHUB_SHA}" \
+              -o dist/pm2go-linux-$arch ./servers/pm2go
+          done
+
+      - name: Build packages
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          servers/pm2go/packaging/build.sh "0.0.0-ci.g${sha}" dist
+
+      - name: Check the packages
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS
+          for deb in pm2go_*.deb; do
+            echo "== $deb"
+            dpkg-deb --info "$deb"
+            dpkg-deb --contents "$deb" | tee /tmp/deb.list
+            grep -q ' ./usr/bin/pm2go$' /tmp/deb.list
+          done
+          for r in pm2go-*.rpm; do
+            echo "== $r"
+            rpm -qpi "$r"
+            rpm -qpl "$r" | tee /tmp/rpm.list
+            grep -qx '/usr/bin/pm2go' /tmp/rpm.list
+          done
+          # The amd64 deb installs and runs on this runner.
+          sudo dpkg -i pm2go_*_amd64.deb
+          pm2go version
+          dpkg -L pm2go | grep -qx /usr/bin/pm2go
+          sudo dpkg -r pm2go
+
+      - name: Install script against a local release
+        run: |
+          set -euo pipefail
+          # Serve dist/ like a release and install from it with install.sh.
+          (cd dist && python3 -m http.server 18099 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          sh servers/pm2go/packaging/install.sh --base-url http://127.0.0.1:18099 --dir "$RUNNER_TEMP/inst"
+          "$RUNNER_TEMP/inst/pm2go" version
+          # A tampered binary must be refused.
+          echo tampered >> dist/pm2go-linux-amd64
+          if sh servers/pm2go/packaging/install.sh --base-url http://127.0.0.1:18099 --dir "$RUNNER_TEMP/inst2"; then
+            echo "tampered binary was accepted"; exit 1
+          fi
+          test ! -e "$RUNNER_TEMP/inst2/pm2go"
+          pkill -f 'http.server 18099' || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pm2go-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
+
+  # Aggregate check: skipped jobs are fine, failed or cancelled ones are not.
+  pm2go-packages-ok:
+    name: pm2go-packages-ok
+    if: always()
+    needs: [changes, scripts, packages]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::failed or cancelled: $bad"
+            exit 1
+          fi

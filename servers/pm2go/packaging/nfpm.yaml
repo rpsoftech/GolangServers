@@ -1,0 +1,25 @@
+# nfpm package definition for the pm2go binary (deb and rpm).
+# build.sh sets VERSION, ARCH, BIN and README in the environment; nfpm expands
+# them. nfpm is a pinned external tool, not a Go dependency of this repository
+# (see build.sh and docs/knowledge-base/pm2go-packaging.md).
+name: pm2go
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: admin
+priority: optional
+maintainer: rpsoftech <noreply@rpsoftech.invalid>
+description: |
+  pm2go process manager: command line, daemon and host agent in one binary.
+  Run "pm2go startup" as root to install the systemd unit.
+homepage: https://github.com/rpsoftech/GolangServers
+license: Proprietary
+contents:
+  - src: ${BIN}
+    dst: /usr/bin/pm2go
+    file_info:
+      mode: 0755
+  - src: ${README}
+    dst: /usr/share/doc/pm2go/README
+    file_info:
+      mode: 0644
