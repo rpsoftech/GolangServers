@@ -66,7 +66,7 @@ func telegramText(m Message) string {
 	case StateTest:
 		return pre + FormatAlert(StateFiring, m.Level, m.Rule, m.Server, m.Process, m.Detail)
 	}
-	return pre + FormatAlert(m.State, m.Level, m.Rule, m.Server, m.Process, m.Detail)
+	return pre + FormatAlert(m.State, m.Level, m.Rule, m.Server, m.Process, m.Detail) + telegramExtras(m)
 }
 
 var levelIcon = map[string]string{"info": "🔵", "warning": "🟠", "critical": "🔴"}
@@ -77,6 +77,12 @@ func FormatAlert(state, level, rule, server, proc, detail string) string {
 	head := fmt.Sprintf("%s <b>%s</b> %s", icon, html.EscapeString(levelLabel(level)), html.EscapeString(rule))
 	if state == StateResolved {
 		head = fmt.Sprintf("✅ <b>RESOLVED</b> %s", html.EscapeString(rule))
+	}
+	switch state {
+	case StateAcked:
+		head = fmt.Sprintf("🙋 <b>ACKNOWLEDGED</b> %s", html.EscapeString(rule))
+	case StateFlapping:
+		head = fmt.Sprintf("🔁 <b>FLAPPING</b> %s", html.EscapeString(rule))
 	}
 	target := html.EscapeString(server)
 	if proc != "" {

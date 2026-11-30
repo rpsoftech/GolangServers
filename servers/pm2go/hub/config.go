@@ -34,6 +34,10 @@ type Config struct {
 	ACMEHTTP   string `json:"acme_http,omitempty"`
 	// PublicURL is the address users reach the dashboard at (https://hub.example.com), optional.
 	PublicURL string `json:"public_url,omitempty"`
+	// MetricsListen is an extra listener that serves only GET /metrics (pm2go-metrics.md), for example
+	// 127.0.0.1:9109. Loopback needs no token; another address needs MetricsListenForce and then a token.
+	MetricsListen      string `json:"metrics_listen,omitempty"`
+	MetricsListenForce bool   `json:"metrics_listen_force,omitempty"`
 	// TrustProxy is set from --trust-proxy / PMGO_TRUST_PROXY at start, never read from the file.
 	TrustProxy bool `json:"-"`
 }

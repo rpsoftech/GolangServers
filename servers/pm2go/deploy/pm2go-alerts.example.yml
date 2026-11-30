@@ -1,0 +1,47 @@
+# Example Prometheus alerting rules for pm2go (rule_files entry of prometheus.example.yml).
+groups:
+  - name: pm2go
+    rules:
+      - alert: Pm2goHubDown
+        expr: up{job="pm2go-hub"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "pm2go hub is not scrapable"}
+      - alert: Pm2goServerOffline
+        expr: pm2go_server_up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "pm2go server {{ $labels.server }} is offline"}
+      - alert: Pm2goProcessRestarting
+        expr: increase(pm2go_process_restarts_total[10m]) >= 3
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.process }} on {{ $labels.server }} restarted 3 times in 10 minutes"}
+      - alert: Pm2goProcessErrored
+        expr: pm2go_processes{status="errored"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.server }} has errored processes"}
+      - alert: Pm2goProcessUnhealthy
+        expr: pm2go_process_unhealthy_instances > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "{{ $labels.process }} on {{ $labels.server }} fails its health check"}
+      - alert: Pm2goLogsDropped
+        expr: rate(pm2go_log_lines_dropped_total[5m]) > 0
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "pm2go drops log lines ({{ $labels.reason }})"}
+      - alert: Pm2goNotificationsFailing
+        expr: increase(pm2go_notifications_total{result="failed"}[15m]) > 0
+        labels: {severity: warning}
+        annotations: {summary: "pm2go cannot deliver alerts to {{ $labels.kind }}"}
+      - alert: Pm2goAlertEvaluationSlow
+        expr: pm2go_alert_evaluation_duration_seconds_last > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "pm2go alert evaluation takes over a second"}
+      - alert: Pm2goScrapeCardinalityCapped
+        expr: pm2go_metrics_dropped_series > 0
+        for: 15m
+        labels: {severity: info}
+        annotations: {summary: "pm2go left series out of the scrape (cardinality cap)"}

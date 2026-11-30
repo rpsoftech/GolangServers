@@ -1,0 +1,28 @@
+# Example Prometheus scrape config for pm2go. See docs/knowledge-base/pm2go-metrics-endpoint.md.
+# Create a token in the dashboard (Account, API tokens) for a viewer-only user with role_cap viewer,
+# and put it in /etc/prometheus/pm2go.token (mode 0600).
+rule_files:
+  - pm2go-alerts.example.yml
+
+scrape_configs:
+  # The hub, on its normal listener: needs the API token.
+  - job_name: pm2go-hub
+    metrics_path: /metrics
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/pm2go.token
+    static_configs:
+      - targets: ["pm2go.example.com"]
+
+  # Alternative: the hub's loopback metrics listener ("metrics_listen": "127.0.0.1:9109" in
+  # config.json), scraped from the same host, no token.
+  # - job_name: pm2go-hub-local
+  #   static_configs:
+  #     - targets: ["127.0.0.1:9109"]
+
+  # A daemon started with: pm2go daemon --metrics-listen 127.0.0.1:9110
+  # (loopback only, no authentication; scrape through a local Prometheus or node-side agent).
+  - job_name: pm2go-daemon
+    static_configs:
+      - targets: ["127.0.0.1:9110"]

@@ -469,6 +469,7 @@ func cmdScale(args []string) error {
 func cmdDaemon(args []string) error {
 	fs := flag.NewFlagSet("daemon", flag.ContinueOnError)
 	res := fs.Bool("resurrect", false, "start saved processes on boot")
+	metrics := fs.String("metrics-listen", "", "serve Prometheus metrics on this loopback address (127.0.0.1:9110) or unix:/path (default off, no authentication)")
 	check := fs.Bool("check", false, "load the configuration files, open nothing, exit 0 when they are fine (update self-test)")
 	if _, _, err := parseInterspersed(fs, args); err != nil {
 		return err
@@ -476,7 +477,10 @@ func cmdDaemon(args []string) error {
 	if *check {
 		return daemon.SelfCheck()
 	}
-	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, OnReady: func(m *daemon.Manager) (func(), func()) {
+	if err := daemon.ValidateMetricsListen(*metrics); err != nil {
+		return err
+	}
+	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, MetricsListen: *metrics, OnReady: func(m *daemon.Manager) (func(), func()) {
 		a := agent.New(m, Version)
 		a.Reload()
 		return a.Reload, a.Stop

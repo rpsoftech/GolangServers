@@ -246,6 +246,7 @@ func (r *Registry) OnSnapshot(server string, s common.Snapshot) {
 }
 
 func (r *Registry) persistMetrics(server string, s common.Snapshot) {
+	defer hubStats.sqliteDur.observe(time.Now())
 	ts := s.TS
 	if ts == 0 {
 		ts = time.Now().UnixMilli()
@@ -281,6 +282,8 @@ func (r *Registry) OnEvent(server string, e common.Event) {
 		e.TS, server, e.Name, e.Instance, e.Type, e.Status, code, e.Reason, manual)
 	if err != nil {
 		log.Printf("store event: %v", err)
+	} else {
+		hubStats.events.Add(1)
 	}
 	// A start that never became ready is as bad as a crash for restart-loop alerts.
 	if e.Type == "exit" && !e.Manual && (e.Reason == "crash" || e.Reason == "ready_timeout") {
