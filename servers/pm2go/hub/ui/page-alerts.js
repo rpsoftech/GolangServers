@@ -3,7 +3,7 @@
 const RULE_TYPES = {
   system_cpu: ['Server CPU %', 'threshold'], system_memory: ['Server memory %', 'threshold'], system_disk: ['Server disk %', 'threshold'],
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
-  proc_status: ['Process errored', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
+  proc_status: ['Process errored', ''], proc_unhealthy: ['Process unhealthy (health check)', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
   custom_metric: ['Custom metric (SDK)', 'custom'],
   route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route'],
   agent_outdated: ['pm2go version outdated (days)', 'days'], update_failed: ['pm2go update failed or rolled back', 'ufail'],
@@ -61,6 +61,7 @@ function describeRule(r) {
     case 'backup_stale': return 'no good hub backup for ' + (r.threshold ? r.threshold + ' h' : 'longer than backup_max_age');
     case 'backup_failed': return 'hub backup failed after its retries';
     case 'proc_status': return 'process errored' + d;
+    case 'proc_unhealthy': return 'health check failing' + d;
     case 'server_offline': return 'no data' + (r.duration_s ? ' for ' + fmtDur(r.duration_s * 1000) : '');
   }
   return r.type;

@@ -51,7 +51,8 @@ type Proc struct {
 	runAs   *credential // identity of the log files' owner, set while the child is built
 	label   string      // cached dashboard label of the user, see userLabel
 
-	sdk procSDK // connection of the app's SDK, see sdkserver.go
+	sdk procSDK     // connection of the app's SDK, see sdkserver.go
+	hs  healthState // result of the health check, see health.go
 }
 
 func newProc(m *Manager, id, instance int, cfg common.AppConfig, env []string) *Proc {
@@ -130,6 +131,9 @@ func (p *Proc) Start() {
 			c.Start()
 			go func() { <-ctx.Done(); c.Stop() }()
 		}
+	}
+	if hc := p.cfg.HealthCheck; hc != nil {
+		go p.healthLoop(ctx, *hc)
 	}
 	go p.loop(p.stopCh, p.done)
 }
@@ -330,6 +334,9 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 		close(done)
 	}()
 
+	if !p.awaitDependencies(stopCh) { // depends_on, see order.go
+		return
+	}
 	consecutive := 0 // consecutive unstable runs, drives max_restarts and backoff
 	reason := "start"
 	for {
@@ -544,6 +551,7 @@ func (p *Proc) info() common.ProcessInfo {
 		User: p.userLabel(), Error: p.lastErr,
 	}
 	p.sdk.fill(&info)
+	p.hs.fill(&info)
 	return info
 }
 

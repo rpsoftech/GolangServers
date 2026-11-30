@@ -39,6 +39,9 @@ func LoadEcosystemWarn(path, env string) ([]AppConfig, []string, error) {
 	}
 	warns := unknownKeyWarnings(b)
 	apps, err := finishEcosystem(path, env, eco)
+	if err == nil {
+		warns = append(warns, UnknownDependencies(apps)...)
+	}
 	return apps, warns, err
 }
 
@@ -76,6 +79,17 @@ func finishEcosystem(path, env string, eco Ecosystem) ([]AppConfig, error) {
 			}
 			a.Env = merged
 		}
+		if a.HealthCheck != nil {
+			if err := a.HealthCheck.Validate(); err != nil {
+				return nil, fmt.Errorf("app %q: %w", a.Name, err)
+			}
+		}
+		if err := ValidateDependencies(a.Name, a.DependsOn); err != nil {
+			return nil, fmt.Errorf("app %q: %w", a.Name, err)
+		}
+	}
+	if _, err := StartOrder(eco.Apps); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return eco.Apps, nil
 }

@@ -16,15 +16,16 @@ import (
 
 // Rule types.
 const (
-	TypeSystemCPU     = "system_cpu"    // percent
-	TypeSystemMemory  = "system_memory" // percent
-	TypeSystemDisk    = "system_disk"   // percent
-	TypeSystemLoad    = "system_load"   // load1 per CPU core x100 (100 = one runnable task per core)
-	TypeProcCPU       = "proc_cpu"      // percent of one core, summed over instances
-	TypeProcMemory    = "proc_memory"   // MB, summed over instances
-	TypeProcStatus    = "proc_status"   // an instance is errored (crash loop gave up)
-	TypeRestartLoop   = "restart_loop"  // Count crashes within WindowS
-	TypeLogErrors     = "log_errors"    // Count matching log lines within WindowS
+	TypeSystemCPU     = "system_cpu"     // percent
+	TypeSystemMemory  = "system_memory"  // percent
+	TypeSystemDisk    = "system_disk"    // percent
+	TypeSystemLoad    = "system_load"    // load1 per CPU core x100 (100 = one runnable task per core)
+	TypeProcCPU       = "proc_cpu"       // percent of one core, summed over instances
+	TypeProcMemory    = "proc_memory"    // MB, summed over instances
+	TypeProcStatus    = "proc_status"    // an instance is errored (crash loop gave up)
+	TypeProcUnhealthy = "proc_unhealthy" // an instance fails its health check (state unhealthy)
+	TypeRestartLoop   = "restart_loop"   // Count crashes within WindowS
+	TypeLogErrors     = "log_errors"     // Count matching log lines within WindowS
 	TypeServerOffl    = "server_offline"
 	TypeDeployment    = "deployment"       // a process started running a new git revision within WindowS (default 60 s)
 	TypeCustomMetric  = "custom_metric"    // an SDK metric of a process compared with Threshold
@@ -93,7 +94,7 @@ func (r *Rule) Validate() error {
 		if err := r.validateRoute(); err != nil {
 			return err
 		}
-	case TypeProcStatus, TypeServerOffl, TypeBackupStale, TypeBackupFailed:
+	case TypeProcStatus, TypeProcUnhealthy, TypeServerOffl, TypeBackupStale, TypeBackupFailed:
 	case TypeAgentOutdated:
 		if r.Threshold < 0 {
 			return errors.New("threshold (days) must be >= 0")
@@ -417,7 +418,7 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			per := sy.Load1 / float64(max(1, sy.CPUCount)) * 100
 			out = append(out, observation{server: sv.Name, hit: per > r.Threshold, value: per,
 				detail: fmt.Sprintf("load1 %.2f on %d cores (%.0f%% per core, threshold %.0f%%)", sy.Load1, sy.CPUCount, per, r.Threshold)})
-		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeRestartLoop, TypeLogErrors:
+		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeProcUnhealthy, TypeRestartLoop, TypeLogErrors:
 			out = append(out, e.observeProcs(r, sv, now)...)
 		case TypeDeployment:
 			out = append(out, e.observeDeployments(r, sv.Name, now)...)
@@ -433,10 +434,12 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 }
 
 type agg struct {
-	cpu     float64
-	mem     int64
-	errored int
-	count   int
+	cpu        float64
+	mem        int64
+	errored    int
+	unhealthy  int
+	lastDetail string
+	count      int
 }
 
 func (e *Engine) observeProcs(r *Rule, sv ServerState, now time.Time) []observation {
@@ -455,6 +458,10 @@ func (e *Engine) observeProcs(r *Rule, sv ServerState, now time.Time) []observat
 		a.count++
 		if p.Status == common.StatusErrored {
 			a.errored++
+		}
+		if p.Health == common.HealthUnhealthy {
+			a.unhealthy++
+			a.lastDetail = p.HealthDetail
 		}
 	}
 	names := make([]string, 0, len(byName))
@@ -477,6 +484,12 @@ func (e *Engine) observeProcs(r *Rule, sv ServerState, now time.Time) []observat
 		case TypeProcStatus:
 			o.hit, o.value = a.errored > 0, float64(a.errored)
 			o.detail = fmt.Sprintf("%d of %d instance(s) errored", a.errored, a.count)
+		case TypeProcUnhealthy:
+			o.hit, o.value = a.unhealthy > 0, float64(a.unhealthy)
+			o.detail = fmt.Sprintf("%d of %d instance(s) unhealthy", a.unhealthy, a.count)
+			if a.unhealthy > 0 && a.lastDetail != "" {
+				o.detail += ": " + a.lastDetail
+			}
 		case TypeRestartLoop:
 			c := e.reg.CrashCount(sv.Name, n, time.Duration(r.WindowS)*time.Second)
 			o.hit, o.value = c >= r.Count, float64(c)

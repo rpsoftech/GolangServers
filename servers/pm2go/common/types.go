@@ -65,6 +65,8 @@ type AppConfig struct {
 	MergeLogs                bool                         `json:"merge_logs,omitempty"`      // all instances share one out and one error log file
 	Time                     bool                         `json:"time,omitempty"`            // stamp displayed log lines (docs/knowledge-base/pm2go-process-options.md)
 	LogDateFormat            string                       `json:"log_date_format,omitempty"` // Go time layout of the stamp, implies time
+	HealthCheck              *HealthCheck                 `json:"health_check,omitempty"`    // see common/health.go and pm2go-health.md
+	DependsOn                []Dependency                 `json:"depends_on,omitempty"`      // start after these apps, see common/health.go
 }
 
 // DefaultLogDateFormat is the stamp layout used when time is on without log_date_format.
@@ -218,6 +220,10 @@ type ProcessInfo struct {
 	User      string    `json:"user,omitempty"`  // user the child runs as, empty for the daemon's own user
 	Error     string    `json:"error,omitempty"` // why the last start failed (env file, credentials), cleared by a successful start
 	Git       *GitInfo  `json:"git,omitempty"`   // checkout of the working directory, nil outside a repository
+	// Health is healthy, unhealthy or unknown; empty when the app has no
+	// health_check. HealthDetail is the last failure (status code or short error).
+	Health       string `json:"health,omitempty"`
+	HealthDetail string `json:"health_detail,omitempty"`
 	// Custom metrics and actions reported by the app through the SDK (empty
 	// when the app does not use it). See docs/knowledge-base/pm2go-sdk-protocol.md.
 	Custom      map[string]float64 `json:"custom,omitempty"`
@@ -268,7 +274,7 @@ type Event struct {
 	ID       int    `json:"id"`
 	Instance int    `json:"instance"`
 	Name     string `json:"name"`
-	Type     string `json:"type"` // online, exit, restart, errored, stopped, waiting
+	Type     string `json:"type"` // online, exit, restart, errored, stopped, waiting, health
 	Status   string `json:"status"`
 	ExitCode *int   `json:"exit_code,omitempty"`
 	Reason   string `json:"reason,omitempty"` // crash, manual, watch, cron, max_memory, ...

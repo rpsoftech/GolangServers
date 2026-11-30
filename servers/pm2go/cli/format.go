@@ -46,14 +46,30 @@ func printTable(w io.Writer, infos []common.ProcessInfo) {
 		return
 	}
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(tw, "ID\tNAME\tNAMESPACE\tPID\tUPTIME\tRESTARTS\tSTATUS\tCPU\tMEM")
+	health := false // the column shows only when an app has a health_check
+	for _, i := range infos {
+		health = health || i.Health != ""
+	}
+	head := "ID\tNAME\tNAMESPACE\tPID\tUPTIME\tRESTARTS\tSTATUS\tCPU\tMEM"
+	if health {
+		head += "\tHEALTH"
+	}
+	fmt.Fprintln(tw, head)
 	for _, i := range infos {
 		ns := i.Namespace
 		if ns == "" {
 			ns = "default"
 		}
-		fmt.Fprintf(tw, "%d\t%s\t%s\t%d\t%s\t%d\t%s\t%.1f%%\t%s\n",
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%d\t%s\t%d\t%s\t%.1f%%\t%s",
 			i.ID, i.Name, ns, i.PID, humanDuration(i.UptimeMs), i.Restarts, i.Status, i.CPU, humanBytes(i.MemoryB))
+		if health {
+			h := i.Health
+			if h == "" {
+				h = "-"
+			}
+			fmt.Fprint(tw, "\t"+h)
+		}
+		fmt.Fprintln(tw)
 	}
 	tw.Flush()
 }
@@ -65,6 +81,13 @@ func printDescribe(w io.Writer, i common.ProcessInfo) {
 	row("id", i.ID)
 	row("namespace", i.Namespace)
 	row("status", i.Status)
+	if i.Health != "" {
+		if i.HealthDetail != "" {
+			row("health", i.Health+" ("+i.HealthDetail+")")
+		} else {
+			row("health", i.Health)
+		}
+	}
 	row("pid", i.PID)
 	row("restarts", i.Restarts)
 	row("unstable restarts", i.Unstable)
