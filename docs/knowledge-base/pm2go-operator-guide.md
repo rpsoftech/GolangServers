@@ -159,4 +159,4 @@ Not run here: the Telegram steps outside pm2go (BotFather, chat id) were not don
 4. In the dashboard: Channels, "New channel", kind Telegram, name, bot token, chat id, minimum level (`warning` is a good start), optional quiet hours. Save, then "Send test". Success shows `ok` under Last delivery.
 5. If it fails, the error is shown there: `telegram 401: Unauthorized` is a wrong token. Edit the channel, enter the token again and save. Leaving the token field empty keeps the stored token.
 
-The bot token is stored unencrypted in the hub database and is never returned by the API. It is part of backup archives. Delivery has a queue per channel, rate limit and retry, so a failing Telegram never delays a webhook (runbook section 2).
+The bot token is stored encrypted in the hub database (key: `pm2go-secrets.md`) and is never returned by the API. The encrypted value is part of backup archives, the key is not. Delivery has a queue per channel, rate limit and retry, so a failing Telegram never delays a webhook (runbook section 2).

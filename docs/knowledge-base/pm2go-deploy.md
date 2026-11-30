@@ -211,7 +211,7 @@ The overlay `docker-compose.hardened.yml` runs the hub with a read-only root fil
 - Local accounts with roles and an audit log (see `pm2go-accounts.md`); no SSO yet. Passwords are argon2id hashed. Still keep the hub behind TLS and, if it is public, behind a VPN or Caddy `basicauth`.
 - An agent key lets its holder push data and receive commands for the one machine name it is bound to. Treat it like a password and revoke it when a host is retired. The legacy shared key can act as any machine: disable it once every host has its own key.
 - Remote commands can restart, stop, delete and start processes on any linked host. Starting a process runs an arbitrary command as the daemon's user.
-- The Telegram bot token is stored unencrypted in the hub database; the API never returns it.
+- The Telegram bot token is stored encrypted in the hub database (`pm2go-secrets.md`); the API never returns it.
 
 ## Logs, config check, heartbeat
 

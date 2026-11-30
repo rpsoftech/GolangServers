@@ -20,6 +20,9 @@ func Run(args []string) error {
 	if handled, err := RunBackupCommand(args, os.Stdout); handled { // "hub backup" and "hub restore", backup_cmd.go
 		return err
 	}
+	if handled, err := RunSecretCommand(args, os.Stdout); handled { // "hub rotate-secret-key", secret_cmd.go
+		return err
+	}
 	if len(args) > 0 && args[0] == "test-alert" {
 		return runTestAlert(args[1:], os.Stdout)
 	}

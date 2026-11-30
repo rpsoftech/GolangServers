@@ -12,7 +12,7 @@ import (
 )
 
 // secretsWarning is printed after every backup and restore.
-const secretsWarning = "WARNING: the archive holds secrets (session secret, password hashes, alert channel tokens, agent key hashes). Keep it private (file mode 0600) and store it encrypted."
+const secretsWarning = "WARNING: the archive holds secrets (session secret, password hashes, alert channel tokens, agent key hashes). Keep it private (file mode 0600) and store it encrypted. The alert channel secrets inside are encrypted with the hub secret key, which is NOT in the archive: keep a copy of the key (secret.key or PMGO_SECRET_KEY) apart from the backups, a restore needs it."
 
 // splitArgs separates flags and positional arguments so flags may come after
 // the file name: "restore FILE --force".
