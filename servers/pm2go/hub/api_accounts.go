@@ -48,6 +48,11 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, http.StatusUnauthorized, "wrong username or password")
 		return
 	}
+	if a.store.passwordLoginOff() { // single sign-on only (oidc.go)
+		a.store.Audit(AuditEntry{User: "unknown", IP: clientIP(r, a.auth.trust), Action: "login", Target: "unknown", Detail: "password sign-in is disabled", Success: false})
+		httpErr(w, http.StatusForbidden, "password sign-in is disabled, use single sign-on")
+		return
+	}
 	if u, ok := a.auth.login(w, r, b.Username, b.Password); ok {
 		writeJSON(w, map[string]any{"ok": true, "must_change_password": u.MustChange})
 	}
@@ -100,7 +105,7 @@ func userErr(w http.ResponseWriter, err error) {
 	switch err {
 	case errNotFound:
 		httpErr(w, 404, err.Error())
-	case errUserExists, errLastAdmin:
+	case errUserExists, errLastAdmin, errLastSSOAdmin:
 		httpErr(w, 409, err.Error())
 	default:
 		httpErr(w, 400, err.Error())

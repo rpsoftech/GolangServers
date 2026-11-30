@@ -61,16 +61,17 @@ type User struct {
 	MustChange  bool   `json:"must_change_password"`
 	CreatedAt   int64  `json:"created_at"`
 	LastLoginAt int64  `json:"last_login_at"`
+	Source      string `json:"source"` // "local" or "oidc" (oidc.go)
 }
 
-const userCols = `id, username, role, disabled, must_change_password, created_at, last_login_at`
+const userCols = `id, username, role, disabled, must_change_password, created_at, last_login_at, source`
 
 type scanner interface{ Scan(...any) error }
 
 func scanUser(s scanner, extra ...any) (User, error) {
 	var u User
 	var dis, must int
-	err := s.Scan(append([]any{&u.ID, &u.Username, &u.Role, &dis, &must, &u.CreatedAt, &u.LastLoginAt}, extra...)...)
+	err := s.Scan(append([]any{&u.ID, &u.Username, &u.Role, &dis, &must, &u.CreatedAt, &u.LastLoginAt, &u.Source}, extra...)...)
 	u.Disabled, u.MustChange = dis != 0, must != 0
 	return u, err
 }
@@ -235,6 +236,9 @@ func (s *Store) UpdateUser(id int64, role *string, disabled *bool) (User, error)
 		} else if n == 0 {
 			return u, errLastAdmin
 		}
+		if s.passwordLoginOff() && s.ssoAdminsExcept(id) == 0 {
+			return u, errLastSSOAdmin
+		}
 	}
 	if _, err := s.db.Exec(`UPDATE users SET role=?, disabled=? WHERE id=?`, newRole, b2i(newDis), id); err != nil {
 		return u, err
@@ -275,6 +279,9 @@ func (s *Store) DeleteUser(id int64) error {
 		} else if n == 0 {
 			return errLastAdmin
 		}
+		if s.passwordLoginOff() && s.ssoAdminsExcept(id) == 0 {
+			return errLastSSOAdmin
+		}
 	}
 	for _, q := range []string{`DELETE FROM sessions WHERE user_id=?`, `DELETE FROM api_tokens WHERE user_id=?`, `DELETE FROM users WHERE id=?`} {
 		if _, err := s.db.Exec(q, id); err != nil {
@@ -302,6 +309,7 @@ func (s *Store) BootstrapAdmin(password string) error {
 // ResetAdmin gives the user "admin" a new password (creating or re-enabling it
 // as an admin) and ends its sessions. Used by `pm2go hub --reset-admin`.
 func (s *Store) ResetAdmin(password string) error {
+	s.clearPasswordLoginOff() // the break-glass password must work
 	u, _, err := s.userWithHash("admin")
 	if err == errNotFound {
 		_, err = s.CreateUser("admin", password, roleAdmin, true)

@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -31,6 +32,8 @@ type API struct {
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
 	mcol      *Collector     // Prometheus collector (api_metrics.go), built on first use
+	oidcSvc   *oidcService   // single sign-on state and caches (oidc.go), built on first use
+	oidcOnce  sync.Once
 
 	limitClock func() time.Time // clock of the rate limits (ratelimit.go), nil = time.Now
 	limitCfg   *rateConfig      // tests set limits here; nil = from the environment
@@ -101,6 +104,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
 	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
+	a.oidcRoutes(mux, admin)                                                             // single sign-on (api_oidc.go)
 	a.hostMetricRoutes(mux, viewer, admin)                                               // mounts, interfaces, fds history and the storing interval (hostmetrics.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
 	a.metricsRoutes(mux)                                                                 // GET /metrics, API token only (api_metrics.go)
