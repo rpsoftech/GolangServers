@@ -8,7 +8,7 @@ What each test layer covers, where it lives and how to run it. Rules for adding 
 | Fake `/proc` fixtures | `daemon/sampler_proc_test.go`, `daemon/testdata/proc/` | `go test ./servers/pm2go/daemon -run 'Proc\|CPU\|System\|Kernel\|Malformed\|Missing\|ReadCPU'` | Parsing and maths of the Linux sampler, on every OS |
 | End to end | `e2e/` | `go test -race -count=1 ./servers/pm2go/e2e` | Hub, agent and daemon together over real sockets |
 | Dashboard JS | `hub/uitest/*.test.js` | `node --test servers/pm2go/hub/uitest/*.test.js` | Pure helpers of `hub/ui/*.js` |
-| Windows | CI job `tests on windows` | `go test ./servers/pm2go/...` on `windows-latest` | The same Go tests, without `-race` |
+| Windows | CI job `tests on windows` | `go test ./servers/pm2go/...` on `windows-2025` | The same Go tests, without `-race` |
 
 ## Fake `/proc` (sampler)
 
@@ -50,4 +50,4 @@ Go side (`hub/ui_test.go`, `hub/ui_scripts_test.go`): every script in `index.htm
 
 ## Windows
 
-Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-latest` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.
+Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-2025` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.
