@@ -27,6 +27,8 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `POST /api/agent-keys`, `POST /api/agent-keys/{id}/revoke`, `POST /api/agent-keys/{id}/rotate`, `PUT /api/agent-keys/legacy` | admin, session only |
 | `POST /api/servers/{name}/command` | operator; actions `delete` and `start` need admin |
 | `POST /api/issues/status` | operator |
+| `GET /api/tags` | viewer |
+| `PUT`/`DELETE /api/servers/{name}/tags` | operator (server tags and group, see `pm2go-dashboard-ux.md`) |
 | `POST /api/alerts/rules`, `PUT`/`DELETE /api/alerts/rules/{id}` | admin |
 | `GET`/`POST /api/channels`, `PUT`/`DELETE /api/channels/{id}`, `POST /api/channels/{id}/test` | admin |
 | `GET /api/alerts/deliveries`, `GET /api/silences` | viewer |
@@ -34,7 +36,7 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `GET /api/users` | admin |
 | `POST /api/users`, `PUT`/`DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `POST /api/users/{id}/revoke-sessions` | admin, session only |
 | `GET`/`POST /api/tokens`, `DELETE /api/tokens/{id}`, `POST /api/sessions/revoke-all` | any user, session only (admins also list `?all=1` and revoke any token) |
-| `GET /api/audit` | admin |
+| `GET /api/audit` | admin (every `?format=csv` export needs the role of the data it exports, see `pm2go-dashboard-ux.md`) |
 | `GET /auth/oidc/login`, `GET /auth/oidc/callback`, `GET /api/auth/options` | none (single sign-on flow and the login screen's options, see `pm2go-sso.md`) |
 | `GET /api/settings/oidc` | admin |
 | `PUT /api/settings/oidc` | admin, session only (holds the client secret) |

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"sort"
 	"strconv"
 	"sync"
@@ -206,21 +207,7 @@ func (a *API) deployments(w http.ResponseWriter, r *http.Request) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
-	sql, args := `SELECT id,ts,server,name,revision,branch,subject,author,dirty,prev_revision FROM deployments WHERE 1=1`, []any{}
-	if s := q.Get("server"); s != "" {
-		sql += ` AND server=?`
-		args = append(args, s)
-	}
-	if n := q.Get("name"); n != "" {
-		sql += ` AND name=?`
-		args = append(args, n)
-	}
-	if since, err := strconv.ParseInt(q.Get("since"), 10, 64); err == nil && since > 0 {
-		sql += ` AND ts>=?`
-		args = append(args, since)
-	}
-	sql += ` ORDER BY ts DESC, id DESC LIMIT ?`
-	args = append(args, limit)
+	sql, args := deploymentQuery(q, limit)
 	rows, err := a.store.db.Query(sql, args...)
 	if err != nil {
 		httpErr(w, 500, err.Error())
@@ -237,4 +224,23 @@ func (a *API) deployments(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, out)
+}
+
+// deploymentQuery builds the SELECT for the deployments list and its CSV export (same filters).
+func deploymentQuery(q url.Values, limit int) (string, []any) {
+	sql, args := `SELECT id,ts,server,name,revision,branch,subject,author,dirty,prev_revision FROM deployments WHERE 1=1`, []any{}
+	if s := q.Get("server"); s != "" {
+		sql += ` AND server=?`
+		args = append(args, s)
+	}
+	if n := q.Get("name"); n != "" {
+		sql += ` AND name=?`
+		args = append(args, n)
+	}
+	if since, err := strconv.ParseInt(q.Get("since"), 10, 64); err == nil && since > 0 {
+		sql += ` AND ts>=?`
+		args = append(args, since)
+	}
+	sql += ` ORDER BY ts DESC, id DESC LIMIT ?`
+	return sql, append(args, limit)
 }

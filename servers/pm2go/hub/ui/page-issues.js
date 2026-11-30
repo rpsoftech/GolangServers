@@ -4,9 +4,10 @@ async function pageIssues() {
   const main = shell('#/issues');
   let status = 'open';
   const body = h('div');
-  const tabs = h('div', { class: 'tabs' });
-  main.append(h('h1', {}, 'Issues'), h('div', { class: 'sub' }, 'Error lines from process logs, grouped by shape'), tabs, body);
+  const tabs = h('div', { class: 'tabs' }), exportBox = h('span');
+  main.append(h('h1', {}, 'Issues'), h('div', { class: 'sub' }, 'Error lines from process logs, grouped by shape'), tabs, h('div', { class: 'exportbar' }, exportBox), body);
   async function load() {
+    exportBox.replaceChildren(csvLink('/api/issues', { status }));
     tabs.replaceChildren(...['open', 'resolved', 'ignored', ''].map(s => h('button', { class: status === s ? 'on' : '', on: { click: () => { status = s; load(); } } }, s || 'all')));
     try {
       const list = await api('/api/issues' + (status ? '?status=' + status : ''));

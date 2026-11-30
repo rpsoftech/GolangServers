@@ -7,18 +7,43 @@ function healthCell(p) {
   if (p.health_detail) b.title = p.health_detail;
   return b;
 }
-// procTable shows a health filter when some process has a health check.
-function procTable(server, list) {
-  if (!list.some(p => p.health)) return procTableRows(server, list);
-  const holder = h('div');
-  const sel = h('select', { on: { change: draw } }, [['', 'All health states'], ['healthy', 'Healthy'], ['unhealthy', 'Unhealthy'], ['unknown', 'Unknown'], ['none', 'No health check']].map(([v, l]) => h('option', { value: v }, l)));
-  function draw() {
-    const f = sel.value;
-    const rows = list.filter(p => !f || (f === 'none' ? !p.health : p.health === f));
-    holder.replaceChildren(rows.length ? procTableRows(server, rows) : h('div', { class: 'empty' }, 'No process matches'));
+// procMatches: every word must appear in the name, namespace, status, health or revision (case-insensitive).
+function procMatches(p, words) {
+  if (!words.length) return true;
+  const hay = [p.name, p.namespace, p.status, p.health, p.git && p.git.revision, p.git && p.git.branch].filter(Boolean).join(' ').toLowerCase();
+  return words.every(w => hay.includes(w));
+}
+const procWords = text => String(text || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+
+// procTable shows a text filter (kept in the URL hash as pq) and, when some process has a health check, a health filter.
+// It keeps one view alive while its element is on the page, so the 3 s refresh does not drop the focus of the filter box:
+// the caller replaces its container only when the returned element is not already inside it.
+let procView = null;
+function procTable(server, list, { filter = true } = {}) {
+  if (!filter) return procTableRows(server, list); // one process page: a few instances, no filter
+  if (!procView || procView.server !== server || !procView.el.isConnected) {
+    const v = { server, list: [], holder: h('div'), sel: null };
+    v.q = h('input', { type: 'search', placeholder: 'Filter processes', 'aria-label': 'Filter processes', value: hashQuery().get('pq') || '', on: { input: () => { setHashQuery(pqQuery(v.q.value)); draw(); } } });
+    v.sel = h('select', { 'aria-label': 'Health filter', on: { change: () => draw() } }, [['', 'All health states'], ['healthy', 'Healthy'], ['unhealthy', 'Unhealthy'], ['unknown', 'Unknown'], ['none', 'No health check']].map(([x, l]) => h('option', { value: x }, l)));
+    v.el = h('div', {}, h('div', { class: 'filterbar' }, v.q, v.sel), v.holder);
+    const draw = () => {
+      const f = v.sel.value, words = procWords(v.q.value);
+      const rows = v.list.filter(p => (!f || (f === 'none' ? !p.health : p.health === f)) && procMatches(p, words));
+      v.holder.replaceChildren(rows.length ? procTableRows(v.server, rows) : h('div', { class: 'empty' }, 'No process matches'));
+    };
+    v.draw = draw;
+    procView = v;
   }
-  draw();
-  return h('div', {}, h('div', { class: 'row', style: 'margin-bottom:6px' }, sel), holder);
+  procView.list = list;
+  procView.sel.style.display = list.some(p => p.health) ? '' : 'none';
+  procView.draw();
+  return procView.el;
+}
+// pqQuery keeps the other hash parameters and sets pq.
+function pqQuery(text) {
+  const p = hashQuery();
+  if (text) p.set('pq', text); else p.delete('pq');
+  return p.toString();
 }
 function procTableRows(server, list) {
   const names = [...new Set(list.map(p => p.name))];
@@ -39,3 +64,5 @@ function procTableRows(server, list) {
           : h('button', { class: 'sm', on: { click: () => cmd(server, 'stop', String(p.id)) } }, 'Stop'),
         !can('admin') ? null : h('button', { class: 'sm danger', on: { click: () => confirm(`Delete ${p.name} #${p.instance}?`) && cmd(server, 'delete', String(p.id)) } }, 'Delete')])))));
 }
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { procMatches, procWords };

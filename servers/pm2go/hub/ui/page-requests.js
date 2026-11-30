@@ -8,7 +8,7 @@ const fmtMs = ms => ms >= 1000 ? (ms / 1000).toFixed(2) + ' s' : ms >= 10 ? ms.t
 const fmtMsAxis = ms => fmtMs(ms).replace(' ', '');
 const fmtPct = r => r === 0 ? '0%' : r < 0.001 ? '<0.1%' : (r * 100).toFixed(r < 0.1 ? 1 : 0) + '%';
 const statusBadge = s => badge(String(s), s >= 500 ? 'errored' : s >= 400 ? 'waiting' : 'online');
-const KIND_COLOR = { server: C.blue, db: C.purple, http: C.green, internal: C.amber };
+const KIND_COLOR = { get server() { return C.blue; }, get db() { return C.purple; }, get http() { return C.green; }, get internal() { return C.amber; } }; // getters: the colours follow the theme
 
 function requestsSection(server, name) {
   let range = '1h', sort = { key: 'count', dir: -1 }, route = null, show = 'problems';
@@ -90,7 +90,7 @@ function waterfall(trace, onPick) {
   const x = us => L + us / total * (W - L - R);
   for (let i = 0; i <= 4; i++) {
     const us = total * i / 4, xx = x(us);
-    mk('line', { x1: xx, x2: xx, y1: T - 4, y2: H - 4, stroke: '#2a313c', 'stroke-width': 1 });
+    mk('line', { x1: xx, x2: xx, y1: T - 4, y2: H - 4, stroke: cssVar('--grid', '#2a313c'), 'stroke-width': 1 });
     mk('text', { x: xx, y: 12, 'text-anchor': i === 4 ? 'end' : i === 0 ? 'start' : 'middle' }, fmtMs(us / 1000));
   }
   order.forEach(({ s, depth }, i) => {

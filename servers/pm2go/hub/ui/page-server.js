@@ -3,12 +3,24 @@
 async function pageServer(name) {
   const main = shell('#/');
   let range = '1h';
-  const head = h('div'), alertsBox = h('div'), charts = h('div', { class: 'charts' }), procs = h('div'), deploys = h('div'), updates = h('div');
+  const head = h('div'), tagsBox = h('div'), exportsBox = h('span', { class: 'row' }), alertsBox = h('div'), charts = h('div', { class: 'charts' }), procs = h('div'), deploys = h('div'), updates = h('div');
   const rangeSel = h('select', { on: { change: e => { range = e.target.value; loadCharts(); } } },
     ['15m', '1h', '6h', '24h', '7d'].map(r => h('option', { value: r, selected: r === range }, r)));
-  main.append(head, alertsBox, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Host metrics'), h('span', { class: 'right' }, rangeSel)),
-    charts, h('h2', {}, 'Updates'), updates, h('h2', {}, 'Processes'), procs, h('h2', {}, 'Deployments'), deploys, h('h2', {}, 'Recent events'), h('div', { id: 'events' }));
+  main.append(head, tagsBox, alertsBox, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Host metrics'), h('span', { class: 'right row' }, exportsBox, rangeSel)),
+    charts, h('h2', {}, 'Updates'), updates, h('h2', {}, 'Processes'), procs, h('div', { class: 'row', style: 'margin:22px 0 10px' }, h('h2', { style: 'margin:0' }, 'Deployments'), h('span', { class: 'right' }, csvLink('/api/deployments', { server: name }))), deploys, h('h2', {}, 'Recent events'), h('div', { id: 'events' }));
+  let label = { group: '', tags: [] }, editing = false;
+  function drawTags() {
+    tagsBox.replaceChildren(editing ? tagEditor(name, label, l => { editing = false; if (l) label = l; drawTags(); })
+      : h('div', { class: 'row' }, tagChips(label), can('operator') ? h('button', { class: 'sm', on: { click: () => { editing = true; drawTags(); } } }, label.group || label.tags.length ? 'Edit tags' : 'Add tags') : null));
+  }
+  fetchLabels().then(m => { label = labelOf(m, name); if (!editing) drawTags(); }).catch(() => {});
+  drawTags();
+  function drawExports() {
+    exportsBox.replaceChildren(csvLink(`/api/servers/${encodeURIComponent(name)}/metrics`, { range }, 'Host CSV'), csvLink(`/api/servers/${encodeURIComponent(name)}/metrics`, { range, series: 'procs' }, 'Process CSV'));
+  }
+  drawExports();
   async function loadCharts() {
+    drawExports();
     try {
       const m = await api(`/api/servers/${encodeURIComponent(name)}/metrics?range=${range}`);
       const dl = await fetchDeployments(name, range), marks = deployMarks(dl);
@@ -37,7 +49,8 @@ async function pageServer(name) {
         h('span', { class: 'right row' },
           can('operator') ? h('button', { on: { click: () => cmd(name, 'save', '') } }, 'Save process list') : null)),
         h('div', { class: 'sub' }, `${s.hello.hostname} · ${s.hello.os} · ${s.hello.cpu_count} CPU · agent ${s.hello.version}` + (s.online ? '' : ' · offline, last seen ' + ago(s.last_seen)) + (sy ? ` · up ${fmtDur(sy.uptime_s * 1000)}` : '')));
-      procs.replaceChildren(sn && sn.processes.length ? procTable(name, sn.processes) : h('div', { class: 'empty card' }, 'No processes'));
+      const pt = sn && sn.processes.length ? procTable(name, sn.processes) : h('div', { class: 'empty card' }, 'No processes');
+      if (procs.firstChild !== pt) procs.replaceChildren(pt);
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   });
   async function loadAlerts() { // active alerts of this host with acknowledge buttons (alert-ack.js)
