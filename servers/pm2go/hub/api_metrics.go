@@ -90,7 +90,7 @@ func (a *API) metricsHandler(loopback bool) http.Handler {
 	} else {
 		a.metricsRoutes(mux)
 	}
-	return httpMetrics(secureHeaders(mux))
+	return httpMetrics(secureHeaders(a.auth.trust, mux))
 }
 
 // startMetricsListener opens the separate metrics listener; the returned

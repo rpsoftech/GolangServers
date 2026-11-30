@@ -194,6 +194,11 @@ func (c *client) do(method, path string, body any) (int, []byte, error) {
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if method != "GET" && path != "/api/login" && path != "/api/logout" {
+		if tok := c.csrf(); tok != "" { // like the dashboard: the CSRF token of the session in the jar
+			req.Header.Set("X-CSRF-Token", tok)
+		}
+	}
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return 0, nil, err
@@ -201,6 +206,18 @@ func (c *client) do(method, path string, body any) (int, []byte, error) {
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(resp.Body)
 	return resp.StatusCode, b, nil
+}
+
+// csrf fetches the CSRF token of the current session ("" without one).
+func (c *client) csrf() string {
+	resp, err := c.http.Get(c.base + "/api/csrf")
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+	var out struct{ Token string }
+	json.NewDecoder(resp.Body).Decode(&out)
+	return out.Token
 }
 
 func (c *client) mustDo(method, path string, body any) []byte {

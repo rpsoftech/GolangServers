@@ -65,7 +65,10 @@ func mkSession(t *testing.T, a *API, u User) string {
 	return raw
 }
 
-type authz struct{ cookie, bearer string }
+type authz struct {
+	cookie, bearer string
+	noCSRF         bool // send the cookie without the X-CSRF-Token header
+}
 
 func do(t *testing.T, srv *httptest.Server, method, path, body string, z authz) *http.Response {
 	t.Helper()
@@ -78,6 +81,9 @@ func do(t *testing.T, srv *httptest.Server, method, path, body string, z authz) 
 	}
 	if z.cookie != "" {
 		req.AddCookie(&http.Cookie{Name: cookieName, Value: z.cookie})
+		if !z.noCSRF && isWriteMethod(method) {
+			req.Header.Set(csrfHeader, fetchCSRF(t, srv, z.cookie))
+		}
 	}
 	if z.bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+z.bearer)
@@ -102,6 +108,7 @@ type route struct {
 
 var routeMatrix = []route{
 	{"GET", "/api/servers", "", roleViewer, false},
+	{"GET", "/api/csrf", "", roleViewer, true},
 	{"GET", "/api/servers/box1", "", roleViewer, false},
 	{"GET", "/api/servers/box1/metrics", "", roleViewer, false},
 	{"GET", "/api/servers/box1/logs", "", roleViewer, false},
@@ -933,4 +940,39 @@ func errorTextOf(body string) string {
 		return body
 	}
 	return e.Error
+}
+
+// fetchCSRF asks the hub for the CSRF token of a session, as the dashboard does.
+func fetchCSRF(t *testing.T, srv *httptest.Server, cookie string) string {
+	t.Helper()
+	req, _ := http.NewRequest("GET", srv.URL+"/api/csrf", nil)
+	req.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	var out struct{ Token string }
+	json.NewDecoder(r.Body).Decode(&out)
+	return out.Token // empty when the session is not valid: the request then fails as it should
+}
+
+// csrfTransport adds X-CSRF-Token to state-changing requests of a client whose
+// cookie jar holds a session: the tests' stand-in for the dashboard's fetch helper.
+type csrfTransport struct {
+	secret string
+	jar    http.CookieJar
+	next   http.RoundTripper
+}
+
+func (c csrfTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if isWriteMethod(r.Method) {
+		for _, ck := range c.jar.Cookies(r.URL) {
+			if ck.Name == cookieName {
+				r = r.Clone(r.Context())
+				r.Header.Set(csrfHeader, csrfToken(c.secret, ck.Value))
+			}
+		}
+	}
+	return c.next.RoundTrip(r)
 }
