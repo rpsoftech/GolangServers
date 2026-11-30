@@ -26,6 +26,10 @@ assert_file "rpm x86_64" "$T/dist/pm2go-1.2.3-1.x86_64.rpm"
 assert_file "rpm aarch64" "$T/dist/pm2go-1.2.3-1.aarch64.rpm"
 assert_has "version without tag prefix" "$FAKE_LOG" "env VERSION=1.2.3 ARCH=amd64"
 assert_has "arm64 build" "$FAKE_LOG" "env VERSION=1.2.3 ARCH=arm64"
+assert_has "config version filled" "$FAKE_LOG" "version: 1.2.3"
+assert_has "config binary path filled" "$FAKE_LOG" "src: $T/dist/pm2go-linux-arm64"
+# shellcheck disable=SC2016
+assert_lacks "no placeholder left" "$FAKE_LOG" '${'
 assert_has "deb packager" "$FAKE_LOG" "--packager deb"
 assert_has "rpm packager" "$FAKE_LOG" "--packager rpm"
 for f in pm2go-linux-amd64 pm2go-linux-arm64 pm2go_1.2.3_amd64.deb pm2go-1.2.3-1.aarch64.rpm; do

@@ -3,10 +3,13 @@
 printf 'nfpm %s\n' "$*" >>"$FAKE_LOG"
 printf 'env VERSION=%s ARCH=%s\n' "${VERSION:-}" "${ARCH:-}" >>"$FAKE_LOG"
 target=
+cfg=
 prev=
 for a in "$@"; do
 	[ "$prev" = --target ] && target=$a
+	[ "$prev" = --config ] && cfg=$a
 	prev=$a
 done
+[ -n "$cfg" ] && grep -E "src:|^version:|^arch:" "$cfg" >>"$FAKE_LOG"
 [ -f "$FAKE_DIR/nfpm_fail" ] && exit 1
 printf 'package %s %s\n' "${VERSION:-}" "${ARCH:-}" >"$target"

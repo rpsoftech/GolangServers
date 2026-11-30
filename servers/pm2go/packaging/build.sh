@@ -45,7 +45,23 @@ else
 	die "need sha256sum or shasum"
 fi
 
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+# render FILE ARCH: nfpm.yaml with the placeholders filled in. Rendering here
+# instead of relying on nfpm's environment expansion (which does not cover
+# file paths unless asked) keeps the tool's behaviour out of the picture.
+esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
+render() {
+	sed -e "s|\${VERSION}|$(esc "$version")|g" \
+		-e "s|\${ARCH}|$1|g" \
+		-e "s|\${BIN}|$(esc "$dist/pm2go-linux-$1")|g" \
+		-e "s|\${README}|$(esc "$here/README.package")|g" \
+		"$here/nfpm.yaml" >"$tmp/nfpm-$1.yaml"
+}
+
 for arch in amd64 arm64; do
+	render "$arch"
 	case $arch in
 	amd64) rpmarch=x86_64 ;;
 	*) rpmarch=aarch64 ;;
@@ -56,7 +72,7 @@ for arch in amd64 arm64; do
 		*) out="pm2go-${version}-1.${rpmarch}.rpm" ;;
 		esac
 		VERSION=$version ARCH=$arch BIN=$dist/pm2go-linux-$arch README=$here/README.package \
-			"$NFPM" package --config "$here/nfpm.yaml" --packager "$fmt" --target "$dist/$out" ||
+			"$NFPM" package --config "$tmp/nfpm-$arch.yaml" --packager "$fmt" --target "$dist/$out" ||
 			die "nfpm failed for $out"
 		[ -s "$dist/$out" ] || die "nfpm wrote no $out"
 	done

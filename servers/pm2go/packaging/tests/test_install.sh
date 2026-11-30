@@ -21,7 +21,7 @@ EOF
 		cd "$FAKE_DIR/remote" || exit 1
 		sha256sum pm2go-linux-amd64 pm2go-linux-arm64 >SHA256SUMS
 		case $mode in
-		bad) sed 's/^./0/' SHA256SUMS >SHA256SUMS.x && mv SHA256SUMS.x SHA256SUMS ;;
+		bad) sed 's/^[0-9a-f]\{64\}/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/' SHA256SUMS >SHA256SUMS.x && mv SHA256SUMS.x SHA256SUMS ;;
 		nosum)
 			echo "0000000000000000000000000000000000000000000000000000000000000000  other-file" >SHA256SUMS
 			;;
