@@ -19,7 +19,8 @@ async function pageProc(server, name) {
       charts.replaceChildren(
         lineChart({ title: 'CPU (all instances)', unit: '%', fmt: v => v.toFixed(1), series: [{ label: 'cpu', color: C.blue, points: pointsOf(pr, p => p.cpu) }], marks }),
         lineChart({ title: 'Memory', fmt: fmtBytes, series: [{ label: 'rss', color: C.purple, points: pointsOf(pr, p => p.mem) }], marks }),
-        lineChart({ title: 'Restarts (cumulative)', fmt: v => v.toFixed(0), series: [{ label: 'restarts', color: C.amber, points: pointsOf(pr, p => p.restarts) }], marks }));
+        lineChart({ title: 'Restarts (cumulative)', fmt: v => v.toFixed(0), series: [{ label: 'restarts', color: C.amber, points: pointsOf(pr, p => p.restarts) }], marks }),
+        ...await procHostCharts(server, name, range, marks).catch(() => []));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   every(3000, async () => {

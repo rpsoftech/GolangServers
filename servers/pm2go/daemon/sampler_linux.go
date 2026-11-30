@@ -17,7 +17,23 @@ type Sampler struct {
 	p *procSampler
 }
 
-func NewSampler() *Sampler { return &Sampler{p: newProcSampler("/proc")} }
+func NewSampler() *Sampler {
+	p := newProcSampler("/proc")
+	p.statfs = statfsUsage
+	return &Sampler{p: p}
+}
+
+// SetMountFilter chooses the mounts that are reported (call before sampling starts).
+func (s *Sampler) SetMountFilter(f MountFilter) { s.p.mounts = f }
+
+// statfsUsage returns the size and the used bytes of the file system at path.
+func statfsUsage(path string) (total, used int64, ok bool) {
+	var st syscall.Statfs_t
+	if syscall.Statfs(path, &st) != nil {
+		return 0, 0, false
+	}
+	return int64(st.Blocks) * int64(st.Bsize), int64(st.Blocks-st.Bfree) * int64(st.Bsize), true
+}
 
 type SystemSample = common.SystemSample
 

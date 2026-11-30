@@ -26,10 +26,11 @@ var migrations = []migration{
 	{version: 7, name: "transaction tracing: route statistics and traces", sql: schemaV7}, // tracing.go
 	{version: 8, name: "profiles (remote pprof captures)", sql: schemaV8},
 	{version: 9, name: "update rollouts", sql: schemaV9},
-	{version: 10, name: "per-host agent keys", sql: schemaV10},                     // agentkeys.go
-	{version: 11, name: "sso user columns", sql: schemaV11},                        // oidc.go
-	{version: 14, name: "backup runs", sql: schemaV14},                             // backup_sched.go
-	{version: 15, name: "secret key check for encrypted settings", sql: schemaV15}, // secretbox.go
+	{version: 10, name: "per-host agent keys", sql: schemaV10},                                   // agentkeys.go
+	{version: 11, name: "sso user columns", sql: schemaV11},                                      // oidc.go
+	{version: 14, name: "backup runs", sql: schemaV14},                                           // backup_sched.go
+	{version: 15, name: "secret key check for encrypted settings", sql: schemaV15},               // secretbox.go
+	{version: 16, name: "host metrics: mounts, interfaces, fds, threads and IO", sql: schemaV16}, // hostmetrics.go
 }
 
 const schemaV2 = `

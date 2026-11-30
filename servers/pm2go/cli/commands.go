@@ -471,6 +471,9 @@ func cmdDaemon(args []string) error {
 	res := fs.Bool("resurrect", false, "start saved processes on boot")
 	metrics := fs.String("metrics-listen", "", "serve Prometheus metrics on this loopback address (127.0.0.1:9110) or unix:/path (default off, no authentication)")
 	check := fs.Bool("check", false, "load the configuration files, open nothing, exit 0 when they are fine (update self-test)")
+	sampleEvery := fs.Duration("sample-interval", 0, "how often the host and the processes are sampled (default 2s, 1s to 60s)")
+	mounts := fs.String("mounts", "", "report only these mount points, comma separated globs (default: every real file system)")
+	ignoreMounts := fs.String("ignore-mounts", "", "mount point globs to leave out of the host metrics, added to the built-in list")
 	if _, _, err := parseInterspersed(fs, args); err != nil {
 		return err
 	}
@@ -480,7 +483,11 @@ func cmdDaemon(args []string) error {
 	if err := daemon.ValidateMetricsListen(*metrics); err != nil {
 		return err
 	}
-	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, MetricsListen: *metrics, OnReady: func(m *daemon.Manager) (func(), func()) {
+	filter := daemon.MountFilter{Allow: daemon.SplitList(*mounts), Ignore: daemon.SplitList(*ignoreMounts)}
+	if err := daemon.ValidateMountGlobs(append(append([]string{}, filter.Allow...), filter.Ignore...)); err != nil {
+		return err
+	}
+	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, MetricsListen: *metrics, SampleInterval: *sampleEvery, Mounts: filter, OnReady: func(m *daemon.Manager) (func(), func()) {
 		a := agent.New(m, Version)
 		a.Reload()
 		return a.Reload, a.Stop

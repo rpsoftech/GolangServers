@@ -19,6 +19,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-protocol.md](pm2go-protocol.md) | pm2go agent and hub wire protocol version in `Hello`, compatibility rule, version skew badge and alert |
 | [pm2go-cgroups.md](pm2go-cgroups.md) | pm2go cgroup v2 limits per app (`memory_limit`, `cpu_limit`, `pids_limit`), delegation, limit events |
 | [pm2go-metrics-endpoint.md](pm2go-metrics-endpoint.md) | pm2go Prometheus metrics: hub `/metrics` (API token or loopback listener), daemon `--metrics-listen`, families, cardinality caps, Grafana and alert examples |
+| [pm2go-host-metrics.md](pm2go-host-metrics.md) | pm2go disk per mount, network per interface, per-process fds, threads and IO: fields, mount allow and ignore lists, sample and storage interval, caps and retention, `system_mount` and `proc_fds` alerts |
 | [pm2go-runbook.md](pm2go-runbook.md) | pm2go troubleshooting runbook: agent not connecting, alerts not arriving, high hub CPU, database too big, disk full, restore, key rotation, upgrade and rollback (commands run against a real hub) |
 | [pm2go-operator-guide.md](pm2go-operator-guide.md) | pm2go operator guide: dashboard tour with screenshots (`img/`), roles, alerts setup, Telegram setup |
 | [pm2go-project-report.md](pm2go-project-report.md) | whole-project report: target, done, not verified, pending, known bugs, ideas |
