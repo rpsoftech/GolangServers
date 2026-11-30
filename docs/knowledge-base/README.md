@@ -12,6 +12,8 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-dev-guide.md](pm2go-dev-guide.md) | pm2go code map, how to add things, rules for contributors and parallel sessions |
 | [pm2go-deploy.md](pm2go-deploy.md) | pm2go hub with Docker and Caddy, hosts with systemd, TLS options |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
+| [pm2go-runbook.md](pm2go-runbook.md) | pm2go troubleshooting runbook: agent not connecting, alerts not arriving, high hub CPU, database too big, disk full, restore, key rotation, upgrade and rollback (commands run against a real hub) |
+| [pm2go-operator-guide.md](pm2go-operator-guide.md) | pm2go operator guide: dashboard tour with screenshots (`img/`), roles, alerts setup, Telegram setup |
 | [pm2go-project-report.md](pm2go-project-report.md) | whole-project report: target, done, not verified, pending, known bugs, ideas |
 | [pm2go-next-wave.md](pm2go-next-wave.md) | plan for the next working session: waves, conflict map, reserved migrations, worker prompt template |
 | [pm2go-status.md](pm2go-status.md), [pm2go-assessment.md](pm2go-assessment.md) | pm2go done, pending and improvement lists |
