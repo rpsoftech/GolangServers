@@ -1,8 +1,8 @@
 # #168: Troubleshooting runbook and operator guide
 
-Status: review
+Status: done
 Branch: docs/runbook-operator-guide
-PR: pending (base feat/pm2go-process-manager)
+PR: https://github.com/rpsoftech/GolangServers/pull/178
 Issue: https://github.com/rpsoftech/GolangServers/issues/168
 Size: S-M | Lane: docs | Needs first: none
 Hot files: docs only
