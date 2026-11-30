@@ -42,6 +42,6 @@ A rule and target pair that fires and resolves **more than `flap_count` times wi
 
 ## Not done
 
-- **Telegram inline "Ack" button** (item 4 of the issue) is not part of this change. It needs the Bot API webhook route, a secret path token and the callback handling; that is issue #169. `Message` and `Engine.Ack` are the hooks it will use.
+- **Telegram inline "Ack" button** is done by issue #169, see [pm2go-telegram-bot.md](pm2go-telegram-bot.md) (long polling, `Engine.Ack`).
 - Acknowledgement is not stored across a hub restart (the alerts are not either).
 - Ack and flapping settings of the whole hub are only the `ack_notify` switch; there is no UI for per-hub flapping defaults.

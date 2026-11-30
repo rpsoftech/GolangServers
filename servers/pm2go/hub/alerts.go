@@ -692,7 +692,7 @@ func (e *Engine) markSuppression() {
 			e.mu.Unlock()
 		}
 		e.notif.Notify(Message{State: StateFiring, Level: x.s.Level, Rule: x.s.RuleName, Server: x.s.Server, Process: x.s.Process,
-			Detail: detail, Time: now, Runbook: safeRunbook(x.rule.RunbookURL), Description: x.rule.Description},
+			Detail: detail, Time: now, Runbook: safeRunbook(x.rule.RunbookURL), Description: x.rule.Description, AlertKey: x.s.Key},
 			Route{Destinations: x.rule.Destinations, Chats: x.rule.Chats, HistoryID: hist})
 	}
 }

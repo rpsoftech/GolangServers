@@ -140,6 +140,8 @@ func Run(args []string) error {
 	notif := NewNotifier(store)
 	notif.SetHubName(func() string { return LoadOpsSettings(store).EffectiveHubName() })
 	engine, err := NewEngine(store, reg, notif)
+	tgbot := NewTelegramBot(store, engine, notif, reg.Command) // inline buttons on Telegram alerts (telegram_bot.go)
+	notif.buttons = tgbot
 	if err != nil {
 		return err
 	}
@@ -147,6 +149,7 @@ func Run(args []string) error {
 	go issues.RunFlusher(stop)
 	go reg.Trace.Run(stop)
 	go reg.RunLatestRefresh(stop)               // newest pm2go version per channel, for the update chips and alerts
+	go tgbot.Run(stop)                          // long-polls Telegram for button presses while enabled
 	go reg.Rollouts().Run(stop)                 // staged update rollouts survive a restart: state is in the database
 	go runEvaluate(engine, 2*time.Second, stop) // Engine.Run plus the pass duration for /metrics
 	go func() {
@@ -176,7 +179,7 @@ func Run(args []string) error {
 	hb := NewHeartbeat(store, hubHealth(store, reg, engine, logs, time.Now))
 	hb.Apply()
 	defer hb.Stop()
-	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles, ops: hb}
+	api := &API{cfg: cfg, auth: au, store: store, logdb: logs, reg: reg, engine: engine, notif: notif, profiles: profiles, ops: hb, tgbot: tgbot}
 	defer holdHome(home)()                       // hub.pid, so "hub restore" refuses while this hub runs (restore.go)
 	api.backup = startBackups(store, home, stop) // scheduled backups (backup_sched.go)
 	handler := api.Handler()

@@ -32,6 +32,7 @@ type API struct {
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
 	mcol      *Collector     // Prometheus collector (api_metrics.go), built on first use
+	tgbot     *TelegramBot   // Telegram inline buttons (telegram_bot.go), nil in tests that do not need it
 	oidcSvc   *oidcService   // single sign-on state and caches (oidc.go), built on first use
 	oidcOnce  sync.Once
 
@@ -90,6 +91,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/settings/info", viewer(a.info)) // agent_key only in the admin view
 	a.ackRoutes(mux, viewer, operator, admin)                // acknowledge, flapping, workflow settings: api_ack.go
 	a.channelRoutes(mux, viewer, operator, admin)            // channels, silences, deliveries: api_channels.go
+	a.telegramBotRoutes(mux, admin)                          // Telegram inline buttons settings: api_telegram_bot.go
 
 	mux.HandleFunc("GET /api/users", admin(a.listUsers))
 	mux.HandleFunc("POST /api/users", a.auth.requireSession(roleAdmin, a.createUser))
