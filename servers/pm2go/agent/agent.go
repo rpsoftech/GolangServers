@@ -219,7 +219,7 @@ func (a *Agent) session(ctx context.Context, link common.LinkConfig) error {
 	// The hello must be the first message, then the backlog of events from the
 	// offline period, then live traffic. Fill the queue before publishing it.
 	if b, err := json.Marshal(common.Hello{Machine: machine, Hostname: host, OS: runtime.GOOS,
-		Version: a.version, CPUCount: runtime.NumCPU(), Arch: runtime.GOARCH}); err == nil {
+		Version: a.version, CPUCount: runtime.NumCPU(), Arch: runtime.GOARCH, Protocol: common.ProtocolVersion}); err == nil {
 		out <- common.Envelope{Type: common.MsgHello, Data: b}
 	}
 	if u := a.m.Update(); u != nil {

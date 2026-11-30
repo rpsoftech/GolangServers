@@ -8,8 +8,9 @@ const verLabel = v => (/^\d+$/.test(v || '') ? 'v' + v : (v || '?'));
 
 // versionChip is shown next to the host name on the servers list.
 function versionChip(s) {
-  if (!s.version) return null;
-  return h('span', { style: 'margin-left:8px' }, h('span', { class: 'chip' }, verLabel(s.version)),
+  if (!s.version && !s.skew) return null;
+  return h('span', { style: 'margin-left:8px' }, s.version ? h('span', { class: 'chip' }, verLabel(s.version)) : null,
+    s.skew ? h('span', { class: 'chip', style: 'margin-left:4px', title: s.skew_text || '' }, h('b', {}, s.skew === 'older' ? 'protocol outdated' : 'agent newer than hub')) : null,
     s.update_available ? h('span', { class: 'chip', style: 'margin-left:4px', title: 'A newer pm2go release exists for this host' }, h('b', {}, 'update available')) : null,
     s.update_state && s.update_state !== 'idle' ? h('span', { style: 'margin-left:4px' }, updState(s.update_state)) : null);
 }
@@ -146,3 +147,4 @@ async function pageUpdates() {
 }
 registerNav('#/updates', 'Updates');
 registerPage('updates', pageUpdates);
+if (typeof module !== 'undefined' && module.exports) module.exports = { versionChip };

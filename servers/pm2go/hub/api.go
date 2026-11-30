@@ -247,6 +247,10 @@ type serverSummary struct {
 	// UpdateAvailable is set when a newer pm2go release exists for the host's channel.
 	UpdateAvailable bool   `json:"update_available,omitempty"`
 	UpdateState     string `json:"update_state,omitempty"`
+	// Protocol is the agent protocol; Skew is "older", "newer" or empty (version_skew.go).
+	Protocol int    `json:"protocol,omitempty"`
+	Skew     string `json:"skew,omitempty"`
+	SkewText string `json:"skew_text,omitempty"`
 }
 
 func (a *API) servers(w http.ResponseWriter, r *http.Request) {
@@ -262,6 +266,7 @@ func (a *API) servers(w http.ResponseWriter, r *http.Request) {
 		sum := serverSummary{Name: s.Name, Online: s.Online, Hostname: s.Hello.Hostname, LastSeen: s.LastSeen, AlertsMax: worst[s.Name]}
 		uv := a.reg.updateViewOf(s)
 		sum.Version, sum.UpdateAvailable, sum.UpdateState = uv.Version, uv.Available, uv.State
+		sum.Protocol, sum.Skew, sum.SkewText = ProtocolOf(s.Hello), skewOf(s.Hello), skewText(s.Hello)
 		if s.Snapshot != nil {
 			sy := s.Snapshot.System
 			sum.System = &sy
