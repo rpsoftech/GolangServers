@@ -12,13 +12,18 @@ const RULE_TYPES = {
 const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
 async function pageAlerts() {
   const main = shell('#/alerts');
+  let view = parseView(hashQuery()), labels = {}, lastLoad = null;
+  const bar = tagFilterBar(v => { view = { ...v, q: '' }; setHashQuery(viewQuery(view)); bar.update(labels, view); if (lastLoad) lastLoad(); });
+  const inView = server => !view.tags.length && !view.group || filterServers([{ name: server }], labels, { tags: view.tags, group: view.group }).length > 0; // tag filter: by the tags of the server
   const active = h('div'), flaps = h('div'), flowSet = h('div'), rules = h('div'), hist = h('div'), sils = h('div');
   main.append(h('div', { class: 'row' }, h('h1', {}, 'Alerts'), h('span', { class: 'right row' }, can('operator') ? h('button', { on: { click: () => silenceForm({}, load) } }, 'Silence alerts') : null, can('admin') ? h('button', { class: 'primary', on: { click: () => ruleForm(null, load) } }, 'New rule') : null)),
     h('div', { class: 'sub' }, 'Rules fire after the condition holds for the set duration. A higher level covers lower ones for the same target.'),
-    h('h2', {}, 'Active'), active, flaps, flowSet, h('h2', {}, 'Silences'), sils, h('h2', {}, 'Rules'), rules, h('h2', {}, 'History'), hist);
+    bar.el, h('h2', {}, 'Active'), active, flaps, flowSet, h('h2', {}, 'Silences'), sils, h('h2', {}, 'Rules'), rules, h('div', { class: 'row', style: 'margin:22px 0 10px' }, h('h2', { style: 'margin:0' }, 'History'), h('span', { class: 'right' }, csvLink('/api/alerts/history', {}, 'Export history CSV'))), hist);
   async function load() {
     try {
-      const [act, rl, hi, sl, fl] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50'), api('/api/silences'), api('/api/alerts/flapping')]);
+      const [act0, rl, hi0, sl, fl, lb] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50'), api('/api/silences'), api('/api/alerts/flapping'), fetchLabels()]);
+      labels = lb; bar.update(labels, view);
+      const act = act0.filter(a => inView(a.server)), hi = hi0.filter(e => inView(e.server));
       sils.replaceChildren(silenceList(sl, load));
       active.replaceChildren(act.length ? h('div', { class: 'strip' }, act.map(a => alertWorkflowRow(a, load, { silence: x => silenceForm({ matcher_server: x.server, matcher_process: x.process, matcher_rule: x.rule_name, duration_s: 3600, comment: '' }, load) }))) : h('div', { class: 'empty card' }, 'Nothing firing'));
       flaps.replaceChildren(...[flappingList(fl)].filter(Boolean));
@@ -35,6 +40,7 @@ async function pageAlerts() {
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
   workflowSettings().then(c => flowSet.replaceChildren(c)).catch(() => {});
+  lastLoad = load;
   every(5000, load);
 }
 function deliveryCell(e) {

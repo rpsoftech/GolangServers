@@ -31,7 +31,7 @@ async function pageProc(server, name) {
           h('button', { on: { click: () => cmd(server, 'restart', name) } }, 'Restart all'),
           h('button', { on: { click: () => cmd(server, 'reload', name) } }, 'Reload'),
           h('button', { on: { click: () => { const n = parseInt(prompt('Number of instances', String(list.length)), 10); if (n >= 0) cmd(server, 'scale', name, { count: n }); } } }, 'Scale')])),
-        list.length ? procTable(server, list) : h('div', { class: 'empty card' }, 'Process not found'),
+        list.length ? procTable(server, list, { filter: false }) : h('div', { class: 'empty card' }, 'Process not found'),
         list[0] ? h('div', { class: 'card', style: 'margin-top:12px' }, h('div', { class: 'kv' },
           ...[['Script', list[0].config.script], ['Args', (list[0].config.args || []).join(' ')], ['Working dir', list[0].config.cwd], ['Autorestart', list[0].config.autorestart === false ? 'off' : 'on'],
             ['Max restarts', list[0].config.max_restarts || 16], ['Max memory restart', list[0].config.max_memory_restart ? list[0].config.max_memory_restart + ' MB' : 'off'],

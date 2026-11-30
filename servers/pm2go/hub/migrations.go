@@ -27,6 +27,7 @@ var migrations = []migration{
 	{version: 8, name: "profiles (remote pprof captures)", sql: schemaV8},
 	{version: 9, name: "update rollouts", sql: schemaV9},
 	{version: 10, name: "per-host agent keys", sql: schemaV10},                     // agentkeys.go
+	{version: 13, name: "server tags and groups", sql: schemaV13},                  // api_tags.go
 	{version: 14, name: "backup runs", sql: schemaV14},                             // backup_sched.go
 	{version: 15, name: "secret key check for encrypted settings", sql: schemaV15}, // secretbox.go
 }

@@ -49,6 +49,14 @@ async function apiResult(res, path) {
   }
   return res.status === 204 ? null : res.json();
 }
+// csvHref is the URL of the CSV export of a data route with the same filters as the page: csvHref('/api/audit', { user: 'bob' }).
+function csvHref(path, params) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) if (v !== '' && v != null && v !== false) p.set(k, v === true ? '1' : String(v));
+  p.set('format', 'csv');
+  return path + '?' + p;
+}
+function csvLink(path, params, label = 'Export CSV') { return h('a', { class: 'btn sm', href: csvHref(path, params), download: '', title: 'Download as CSV (same filters as this page)' }, label); }
 function toast(msg, bad) {
   const t = h('div', { class: 'toast' + (bad ? ' bad' : '') }, msg);
   document.body.append(t);
@@ -90,13 +98,21 @@ const ROLE_RANK = { viewer: 1, operator: 2, admin: 3 };
 const can = min => !!ME && ROLE_RANK[ME.effective_role] >= ROLE_RANK[min];
 function shell(active) {
   const main = h('main');
-  root.replaceChildren(
-    h('header', {}, h('span', { class: 'brand' }, 'pm2go'),
-      h('nav', {}, NAV.filter(n => can(n[2])).map(([href, label]) => h('a', { href, class: active === href ? 'on' : '' }, label))),
+  const hdr = h('header', {});
+  const nav = h('nav', {}, NAV.filter(n => can(n[2])).map(([href, label]) => h('a', { href, class: active === href ? 'on' : '' }, label)));
+  const menu = h('button', { class: 'menu sm', 'aria-label': 'Menu', 'aria-expanded': 'false', on: { click: e => e.currentTarget.setAttribute('aria-expanded', String(hdr.classList.toggle('open'))) } }, '☰ Menu');
+  hdr.append(h('span', { class: 'brand' }, 'pm2go'), menu, nav, searchBox(),
+    h('div', { class: 'right-box' },
       h('a', { href: '#/account', class: 'who' + (active === '#/account' ? ' on' : ''), title: 'Account, password and API tokens' }, ME ? `${ME.username} (${ME.effective_role})` : ''),
-      h('button', { class: 'sm', on: { click: async () => { await api('/api/logout', { method: 'POST' }); ME = null; showLogin(); } } }, 'Sign out')),
-    main);
+      themeButton(),
+      h('button', { class: 'sm', on: { click: async () => { await api('/api/logout', { method: 'POST' }); ME = null; showLogin(); } } }, 'Sign out')));
+  root.replaceChildren(hdr, main);
   return main;
+}
+// themeButton cycles system, light and dark; the page is drawn again so charts pick up the new colours.
+function themeButton() {
+  const mode = storedTheme();
+  return h('button', { class: 'sm', title: 'Colour theme: system, light or dark (key t)', on: { click: () => { setTheme(nextTheme(storedTheme())); route(); } } }, 'Theme: ' + mode);
 }
 
 // ---------- router ----------
@@ -128,4 +144,4 @@ async function route() {
     if (m) return await m.fn(...m.args);
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { fmtBytes, fmtRate, fmtDur, level, statusCls, registerPage, matchPage, PAGES, api };
+if (typeof module !== 'undefined' && module.exports) module.exports = { csvHref, fmtBytes, fmtRate, fmtDur, level, statusCls, registerPage, matchPage, PAGES, api };

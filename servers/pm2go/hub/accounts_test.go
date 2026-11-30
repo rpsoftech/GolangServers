@@ -181,6 +181,14 @@ var routeMatrix = []route{
 	{"POST", "/api/backups", "", roleAdmin, true},
 	{"PUT", "/api/backups/settings", `{}`, roleAdmin, true},
 	{"GET", "/api/backups/9999/download", "", roleAdmin, false},
+	{"GET", "/api/tags", "", roleViewer, false},
+	{"PUT", "/api/servers/box1/tags", `{"group":"eu","tags":["prod"]}`, roleOperator, false},
+	{"DELETE", "/api/servers/box1/tags", "", roleOperator, false},
+	{"GET", "/api/servers/box1/metrics?format=csv", "", roleViewer, false},
+	{"GET", "/api/deployments?format=csv", "", roleViewer, false},
+	{"GET", "/api/issues?format=csv", "", roleViewer, false},
+	{"GET", "/api/alerts/history?format=csv", "", roleViewer, false},
+	{"GET", "/api/audit?format=csv", "", roleAdmin, false},
 }
 
 // publicRoutes need no sign-in (the agent socket uses the agent key).
@@ -189,7 +197,7 @@ var publicRoutes = map[string]bool{"GET /": true, "GET /healthz": true, "GET /ag
 // Every route registered in api.go must appear in the matrix or the public list.
 func TestRouteMatrixCoversEveryRoute(t *testing.T) {
 	var src []byte
-	for _, f := range []string{"api.go", "api_channels.go", "api_updates.go", "api_agentkeys.go", "api_backup.go"} { // files that register routes
+	for _, f := range []string{"api.go", "api_channels.go", "api_updates.go", "api_agentkeys.go", "api_backup.go", "api_tags.go"} { // files that register routes
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

@@ -59,9 +59,10 @@ func (a *API) Handler() http.Handler {
 
 	mux.HandleFunc("GET /api/servers", viewer(a.servers))
 	mux.HandleFunc("GET /api/servers/{name}", viewer(a.server))
-	mux.HandleFunc("GET /api/servers/{name}/metrics", viewer(a.metrics))
+	mux.HandleFunc("GET /api/servers/{name}/metrics", viewer(csvOr(a.metrics, a.metricsCSV)))
 	mux.HandleFunc("GET /api/servers/{name}/logs", viewer(a.logs))
 	mux.HandleFunc("POST /api/servers/{name}/command", operator(a.command)) // actions "delete" and "start" need admin, checked in the handler
+	a.tagRoutes(mux, viewer, operator)                                      // server tags and groups (api_tags.go)
 	a.tracingRoutes(mux, viewer)                                            // route statistics and traces (api_traces.go)
 	a.customRoutes(mux, viewer, operator)                                   // custom metrics and action calls (api_custom.go)
 	a.profileRoutes(mux, viewer, operator, admin)                           // remote profiling (api_profiles.go)
@@ -73,8 +74,8 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/logs/retention", admin(a.logSetRetention))
 	mux.HandleFunc("DELETE /api/logs", admin(a.logDelete))
 	mux.HandleFunc("GET /api/events", viewer(a.events))
-	mux.HandleFunc("GET /api/deployments", viewer(a.deployments))
-	mux.HandleFunc("GET /api/issues", viewer(a.issues))
+	mux.HandleFunc("GET /api/deployments", viewer(csvOr(a.deployments, a.deploymentsCSV)))
+	mux.HandleFunc("GET /api/issues", viewer(csvOr(a.issues, a.issuesCSV)))
 	mux.HandleFunc("POST /api/issues/status", operator(a.issueStatus))
 
 	mux.HandleFunc("GET /api/alerts/rules", viewer(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, a.engine.Rules()) }))
@@ -82,7 +83,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/alerts/rules/{id}", admin(a.updateRule))
 	mux.HandleFunc("DELETE /api/alerts/rules/{id}", admin(a.deleteRule))
 	mux.HandleFunc("GET /api/alerts/active", viewer(func(w http.ResponseWriter, r *http.Request) { writeJSON(w, a.engine.Active()) }))
-	mux.HandleFunc("GET /api/alerts/history", viewer(a.history))
+	mux.HandleFunc("GET /api/alerts/history", viewer(csvOr(a.history, a.historyCSV)))
 
 	mux.HandleFunc("GET /api/settings/info", viewer(a.info)) // agent_key only in the admin view
 	a.ackRoutes(mux, viewer, operator, admin)                // acknowledge, flapping, workflow settings: api_ack.go
@@ -98,7 +99,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/tokens", a.auth.requireSession(roleViewer, a.createToken))
 	mux.HandleFunc("DELETE /api/tokens/{id}", a.auth.requireSession(roleViewer, a.deleteToken))
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
-	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
+	mux.HandleFunc("GET /api/audit", admin(csvOr(a.auditLog, a.auditCSV)))
 	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)

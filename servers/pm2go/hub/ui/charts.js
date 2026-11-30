@@ -30,7 +30,7 @@ function lineChart({ title, series, unit = '', max = null, fmt = v => v.toFixed(
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', '100%');
   const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.append(e); return e; };
   for (const { v, y: yy } of g.grid) {
-    el('line', { x1: L, x2: W - R, y1: yy, y2: yy, stroke: '#2a313c', 'stroke-width': 1 });
+    el('line', { x1: L, x2: W - R, y1: yy, y2: yy, stroke: cssVar('--grid', '#2a313c'), 'stroke-width': 1 });
     el('text', { x: L - 4, y: yy + 3, 'text-anchor': 'end' }, fmt(v));
   }
   el('text', { x: L, y: H - 4 }, clock(g.t0)); el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, clock(g.t1));
@@ -45,7 +45,13 @@ function lineChart({ title, series, unit = '', max = null, fmt = v => v.toFixed(
   if (series.length > 1) box.append(h('div', { class: 'legend' }, series.map(s => h('span', {}, h('i', { style: 'background:' + s.color }), s.label))));
   return box;
 }
-const C = { blue: '#4f8cff', green: '#3fb950', amber: '#d29922', red: '#f85149', purple: '#a371f7' };
+// cssVar reads a theme colour (theme.js); the fallbacks are the dark theme values and serve the unit tests.
+const cssVar = (name, fallback) => typeof readCssVar === 'function' ? readCssVar(name, fallback) : fallback;
+// C holds the chart colours. They are getters so a theme change shows at the next draw.
+const C = {
+  get blue() { return cssVar('--c-blue', '#4f8cff'); }, get green() { return cssVar('--c-green', '#3fb950'); },
+  get amber() { return cssVar('--c-amber', '#d29922'); }, get red() { return cssVar('--c-red', '#f85149'); }, get purple() { return cssVar('--c-purple', '#a371f7'); },
+};
 const pointsOf = (arr, f) => (arr || []).map(p => ({ t: p.ts, v: f(p) }));
 // Unit tests (node --test, hub/uitest) load this file with require; in the browser `module` does not exist.
 if (typeof module !== 'undefined' && module.exports) module.exports = { chartGeometry, C, pointsOf };
