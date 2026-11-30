@@ -3,10 +3,10 @@
 async function pageServer(name) {
   const main = shell('#/');
   let range = '1h';
-  const head = h('div'), charts = h('div', { class: 'charts' }), procs = h('div'), deploys = h('div'), updates = h('div');
+  const head = h('div'), alertsBox = h('div'), charts = h('div', { class: 'charts' }), procs = h('div'), deploys = h('div'), updates = h('div');
   const rangeSel = h('select', { on: { change: e => { range = e.target.value; loadCharts(); } } },
     ['15m', '1h', '6h', '24h', '7d'].map(r => h('option', { value: r, selected: r === range }, r)));
-  main.append(head, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Host metrics'), h('span', { class: 'right' }, rangeSel)),
+  main.append(head, alertsBox, h('div', { class: 'row', style: 'margin:14px 0 8px' }, h('h2', { style: 'margin:0' }, 'Host metrics'), h('span', { class: 'right' }, rangeSel)),
     charts, h('h2', {}, 'Updates'), updates, h('h2', {}, 'Processes'), procs, h('h2', {}, 'Deployments'), deploys, h('h2', {}, 'Recent events'), h('div', { id: 'events' }));
   async function loadCharts() {
     try {
@@ -39,6 +39,13 @@ async function pageServer(name) {
       procs.replaceChildren(sn && sn.processes.length ? procTable(name, sn.processes) : h('div', { class: 'empty card' }, 'No processes'));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   });
+  async function loadAlerts() { // active alerts of this host with acknowledge buttons (alert-ack.js)
+    try {
+      const mine = (await api('/api/alerts/active')).filter(a => a.server === name);
+      alertsBox.replaceChildren(...(mine.length ? [h('h2', {}, 'Alerts'), h('div', { class: 'strip' }, mine.map(a => alertWorkflowRow(a, loadAlerts)))] : []));
+    } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
+  }
+  every(5000, loadAlerts);
   every(5000, () => updatesCard(name, updates));
   loadCharts(); timers.push(setInterval(loadCharts, 15000));
   loadEvents(); timers.push(setInterval(loadEvents, 10000));

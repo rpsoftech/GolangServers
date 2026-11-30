@@ -81,6 +81,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/alerts/history", viewer(a.history))
 
 	mux.HandleFunc("GET /api/settings/info", viewer(a.info)) // agent_key only in the admin view
+	a.ackRoutes(mux, viewer, operator, admin)                // acknowledge, flapping, workflow settings: api_ack.go
 	a.channelRoutes(mux, viewer, operator, admin)            // channels, silences, deliveries: api_channels.go
 
 	mux.HandleFunc("GET /api/users", admin(a.listUsers))

@@ -81,3 +81,20 @@ test('deployment helpers', () => {
     [{ t: 5, label: 'abcdef0 api: fix\ndt:5 · me' }]);
   assert.deepEqual(dep.deployMarks([{ ts: 6, revision: 'abc', name: 'web' }]), [{ t: 6, label: 'abc web\ndt:6' }]);
 });
+
+test('alert workflow: only http and https links are links', () => {
+  globalThis.can = () => true;
+  const ack = ui('alert-ack.js');
+  assert.equal(ack.safeHref('https://wiki.example/a?b=1'), 'https://wiki.example/a?b=1');
+  assert.equal(ack.safeHref('http://10.0.0.1:8080/x'), 'http://10.0.0.1:8080/x');
+  for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', '//h/x', '/rel', 'https://', 'https://h/a b', 'https://h/"x', "https://h/<x>", '', null, undefined, 5])
+    assert.equal(ack.safeHref(bad), '', String(bad));
+});
+
+test('alert workflow: ackText shows who, the note and the expiry', () => {
+  const ack = ui('alert-ack.js');
+  assert.equal(ack.ackText({ acked: false }), '');
+  assert.equal(ack.ackText({ acked: true, acked_by: 'alice' }), 'acked by alice');
+  assert.equal(ack.ackText({ acked: true, acked_by: 'alice', ack_note: 'restarting' }), 'acked by alice: restarting');
+  assert.match(ack.ackText({ acked: true, acked_by: 'a', ack_until: 1700000000000 }), /^acked by a \(until .+\)$/);
+});

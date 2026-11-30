@@ -12,21 +12,20 @@ const RULE_TYPES = {
 const CHANNEL_LABEL = { telegram: 'Telegram', slack: 'Slack', webhook: 'Webhook', email: 'Email' };
 async function pageAlerts() {
   const main = shell('#/alerts');
-  const active = h('div'), rules = h('div'), hist = h('div'), sils = h('div');
+  const active = h('div'), flaps = h('div'), flowSet = h('div'), rules = h('div'), hist = h('div'), sils = h('div');
   main.append(h('div', { class: 'row' }, h('h1', {}, 'Alerts'), h('span', { class: 'right row' }, can('operator') ? h('button', { on: { click: () => silenceForm({}, load) } }, 'Silence alerts') : null, can('admin') ? h('button', { class: 'primary', on: { click: () => ruleForm(null, load) } }, 'New rule') : null)),
     h('div', { class: 'sub' }, 'Rules fire after the condition holds for the set duration. A higher level covers lower ones for the same target.'),
-    h('h2', {}, 'Active'), active, h('h2', {}, 'Silences'), sils, h('h2', {}, 'Rules'), rules, h('h2', {}, 'History'), hist);
+    h('h2', {}, 'Active'), active, flaps, flowSet, h('h2', {}, 'Silences'), sils, h('h2', {}, 'Rules'), rules, h('h2', {}, 'History'), hist);
   async function load() {
     try {
-      const [act, rl, hi, sl] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50'), api('/api/silences')]);
+      const [act, rl, hi, sl, fl] = await Promise.all([api('/api/alerts/active'), api('/api/alerts/rules'), api('/api/alerts/history?limit=50'), api('/api/silences'), api('/api/alerts/flapping')]);
       sils.replaceChildren(silenceList(sl, load));
-      active.replaceChildren(act.length ? h('div', { class: 'strip' }, act.map(a => h('div', { class: 'alert ' + a.level }, badge(a.level), badge(a.state), a.suppressed ? badge('covered', 'ignored') : null,
-        h('b', {}, a.rule_name), h('span', {}, a.server + (a.process ? ' / ' + a.process : '')), h('span', { class: 'd' }, a.detail), h('span', { class: 'sub', style: 'margin:0' }, ago(a.since)),
-        !can('operator') ? null : h('button', { class: 'sm', title: 'Pause notifications for this alert for one hour', on: { click: () => silenceForm({ matcher_server: a.server, matcher_process: a.process, matcher_rule: a.rule_name, duration_s: 3600, comment: '' }, load) } }, 'Silence')))) : h('div', { class: 'empty card' }, 'Nothing firing'));
+      active.replaceChildren(act.length ? h('div', { class: 'strip' }, act.map(a => alertWorkflowRow(a, load, { silence: x => silenceForm({ matcher_server: x.server, matcher_process: x.process, matcher_rule: x.rule_name, duration_s: 3600, comment: '' }, load) }))) : h('div', { class: 'empty card' }, 'Nothing firing'));
+      flaps.replaceChildren(...[flappingList(fl)].filter(Boolean));
       rules.replaceChildren(h('div', { class: 'tablewrap' }, h('table', {},
         h('tr', {}, ['On', 'Level', 'Name', 'Condition', 'Scope', 'Repeat', ''].map(x => h('th', {}, x))),
         rl.map(r => h('tr', {}, h('td', {}, h('input', { type: 'checkbox', checked: r.enabled, disabled: !can('admin'), on: { change: async e => { await api('/api/alerts/rules/' + r.id, { method: 'PUT', body: { ...r, enabled: e.target.checked } }); } } })),
-          h('td', {}, badge(r.level)), h('td', {}, r.name), h('td', {}, describeRule(r)), h('td', {}, `${r.server || '*'} / ${r.process || '*'}`),
+          h('td', {}, badge(r.level)), h('td', {}, r.name, r.runbook_url ? [' ', runbookLink(r.runbook_url)] : null, r.description ? h('div', { class: 'sub', style: 'margin:0' }, r.description) : null), h('td', {}, describeRule(r)), h('td', {}, `${r.server || '*'} / ${r.process || '*'}`),
           h('td', {}, r.repeat_s ? 'every ' + fmtDur(r.repeat_s * 1000) : '–'),
           h('td', { class: 'row' }, !can('admin') ? null : [h('button', { class: 'sm', on: { click: () => ruleForm(r, load) } }, 'Edit'),
             h('button', { class: 'sm danger', on: { click: async () => { if (confirm('Delete rule ' + r.name + '?')) { await api('/api/alerts/rules/' + r.id, { method: 'DELETE' }); load(); } } } }, 'Delete')]))))));
@@ -35,6 +34,7 @@ async function pageAlerts() {
           h('td', {}, e.server + (e.process ? ' / ' + e.process : '')), h('td', {}, e.message), h('td', {}, deliveryCell(e)))))) : h('div', { class: 'empty card' }, 'No history yet'));
     } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
   }
+  workflowSettings().then(c => flowSet.replaceChildren(c)).catch(() => {});
   every(5000, load);
 }
 function deliveryCell(e) {
@@ -67,7 +67,7 @@ function describeRule(r) {
   return r.type;
 }
 async function ruleForm(rule, done) {
-  const r = rule || { name: '', enabled: true, level: 'warning', type: 'proc_cpu', server: '', process: '', threshold: 80, duration_s: 300, window_s: 300, count: 5, pattern: '', stream: '', repeat_s: 0, notify_resolved: true, chats: [], destinations: [] };
+  const r = rule || { name: '', enabled: true, level: 'warning', type: 'proc_cpu', server: '', process: '', threshold: 80, duration_s: 300, window_s: 300, count: 5, pattern: '', stream: '', repeat_s: 0, notify_resolved: true, chats: [], destinations: [], description: '', runbook_url: '', flap_count: 0, flap_window_s: 0 };
   const dests = await api('/api/channels');
   const f = {};
   const mk = (key, type = 'text') => { if (!f[key]) f[key] = h('input', { type, value: r[key] ?? '' }); return f[key]; };
@@ -76,6 +76,8 @@ async function ruleForm(rule, done) {
   f.type = h('select', { on: { change: sync } }, Object.entries(RULE_TYPES).map(([k, [lbl]]) => h('option', { value: k, selected: k === r.type }, lbl)));
   f.stream = h('select', {}, [['', 'both'], ['out', 'stdout'], ['err', 'stderr']].map(([v, l]) => h('option', { value: v, selected: v === r.stream }, l)));
   f.cmp = h('select', {}, ['>', '<'].map(c => h('option', { value: c, selected: c === (r.comparison || '>') }, c)));
+  f.flapOn = h('input', { type: 'checkbox', checked: (r.flap_count ?? 0) >= 0 }); f.flapCrit = h('input', { type: 'checkbox', checked: r.flap_notify_critical !== false });
+  f.flapCount = h('input', { type: 'number', min: 1, value: r.flap_count > 0 ? r.flap_count : '', placeholder: '4' }); f.flapWin = h('input', { type: 'number', min: 1, value: r.flap_window_s ? Math.round(r.flap_window_s / 60) : '', placeholder: '30' });
   f.enabled = h('input', { type: 'checkbox', checked: r.enabled }); f.nr = h('input', { type: 'checkbox', checked: r.notify_resolved });
   // a rule from before channels names Telegram chat ids: tick the channel of that chat
   const destBoxes = dests.map(d => ({ d, box: h('input', { type: 'checkbox', checked: (r.destinations || []).includes(d.id) || (d.kind === 'telegram' && (r.chats || []).includes(d.chat_id)) }) }));
@@ -100,6 +102,10 @@ async function ruleForm(rule, done) {
     h('div', { class: 'form' }, inp('name', 'Name', 'text', 'full'), h('div', {}, h('label', {}, 'Level'), f.level), h('div', {}, h('label', {}, 'Type'), f.type),
       inp('server', 'Server (empty = all)'), inp('process', 'Process (empty = all)'), dyn,
       inp('repeat_s', 'Remind every (seconds, 0 = never)', 'number'),
+      inp('description', 'Description (shown with the alert and in messages)', 'text', 'full'), inp('runbook_url', 'Runbook link (https:// or http://)', 'text', 'full'),
+      h('div', { class: 'full' }, h('label', { class: 'check' }, f.flapOn, 'Detect flapping (hold firing and resolved messages while the alert flips)'),
+        h('div', { class: 'row' }, h('div', {}, h('label', {}, 'More than this many cycles (empty = 4)'), f.flapCount), h('div', {}, h('label', {}, 'within minutes (empty = 30)'), f.flapWin)),
+        h('label', { class: 'check' }, f.flapCrit, 'Critical rules: send one reminder an hour while flapping')),
       h('div', { class: 'full' }, h('label', { class: 'check' }, f.enabled, 'Enabled'), h('label', { class: 'check' }, f.nr, 'Send a message when resolved')),
       h('div', { class: 'full' }, h('label', {}, 'Send to (none ticked = every enabled channel whose minimum level allows it)'),
         destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
@@ -111,6 +117,8 @@ async function ruleForm(rule, done) {
         threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
         metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
+        description: f.description.value.trim(), runbook_url: f.runbook_url.value.trim(),
+        flap_count: f.flapOn.checked ? Math.max(0, Math.floor(Number(f.flapCount.value) || 0)) : -1, flap_window_s: Math.max(0, Math.floor(Number(f.flapWin.value) || 0)) * 60, flap_notify_critical: f.flapCrit.checked,
         chats: (r.chats || []).filter(id => !dests.some(d => d.kind === 'telegram' && d.chat_id === id)) }; // keep only chat ids no channel covers, so the rule's reach never widens
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }
       catch (e) { toast(e.message, true); } } } }, 'Save'), h('button', { on: { click: () => modal.remove() } }, 'Cancel'))));
