@@ -9,8 +9,10 @@ function showLogin() {
     catch (e) { toast(e.message, true); }
   };
   for (const i of [user, pw]) i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  root.append(h('div', { class: 'login card' }, h('h1', {}, 'pm2go'), h('div', { class: 'sub' }, 'Sign in to the dashboard'),
-    user, pw, h('div', { style: 'margin-top:12px' }, h('button', { class: 'primary', on: { click: go } }, 'Sign in'))));
+  const goRow = h('div', { style: 'margin-top:12px' }, h('button', { class: 'primary', on: { click: go } }, 'Sign in'));
+  const card = h('div', { class: 'login card' }, h('h1', {}, 'pm2go'), h('div', { class: 'sub' }, 'Sign in to the dashboard'), user, pw, goRow);
+  root.append(card);
+  ssoLoginExtras(card, [user, pw, goRow]); // sso.js: the SSO button, and hides the password form when it is off
 }
 
 // Shown instead of any page while the account still has a temporary password.

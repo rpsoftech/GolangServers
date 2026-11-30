@@ -45,7 +45,7 @@ func (s *Store) LookupSession(raw string) (User, string, bool) {
 		return User{}, "", false
 	}
 	id := sha256Hex(raw)
-	u, err := scanUser(s.db.QueryRow(`SELECT u.id, u.username, u.role, u.disabled, u.must_change_password, u.created_at, u.last_login_at
+	u, err := scanUser(s.db.QueryRow(`SELECT u.id, u.username, u.role, u.disabled, u.must_change_password, u.created_at, u.last_login_at, u.source
 		FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>? AND u.disabled=0`, id, time.Now().UnixMilli()))
 	if err != nil {
 		return User{}, "", false
@@ -105,10 +105,10 @@ func (s *Store) LookupToken(raw string) (User, APIToken, bool) {
 	var u User
 	var dis, must int
 	err := s.db.QueryRow(`SELECT t.id, t.user_id, t.name, t.prefix, t.role_cap, t.created_at, t.last_used_at, t.expires_at,
-		u.id, u.username, u.role, u.disabled, u.must_change_password, u.created_at, u.last_login_at
+		u.id, u.username, u.role, u.disabled, u.must_change_password, u.created_at, u.last_login_at, u.source
 		FROM api_tokens t JOIN users u ON u.id=t.user_id WHERE t.hash=? AND u.disabled=0 AND (t.expires_at=0 OR t.expires_at>?)`,
 		sha256Hex(raw), now).Scan(&t.ID, &t.UserID, &t.Name, &t.Prefix, &t.RoleCap, &t.CreatedAt, &t.LastUsedAt, &t.ExpiresAt,
-		&u.ID, &u.Username, &u.Role, &dis, &must, &u.CreatedAt, &u.LastLoginAt)
+		&u.ID, &u.Username, &u.Role, &dis, &must, &u.CreatedAt, &u.LastLoginAt, &u.Source)
 	if err != nil {
 		return User{}, APIToken{}, false
 	}

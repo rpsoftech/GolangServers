@@ -11,10 +11,11 @@ Whole values of these rows of the `settings` table (the list is `secretSettings`
 | `channels` | alert destinations: Telegram bot token, Slack and webhook URLs, webhook signing secret, SMTP password |
 | `ops` | heartbeat URL (it carries a token) |
 | `heartbeat_backup_url` | backup heartbeat URL |
+| `oidc` | single sign-on settings including the client secret (`pm2go-sso.md`) |
 
 Everything goes through `Store.GetSetting` and `Store.PutSetting`, so alert code and the settings pages did not change. To add a secret setting later, add its key to `secretSettings`; existing plain values are sealed at the next start.
 
-Not covered, by design: `config.json` (admin bootstrap password, legacy agent key, session secret; it is a 0600 file in the hub home, and the first two are only bootstrap values), password and agent key hashes (already one-way hashes), process logs and profiles. OIDC secrets (#135) must be stored through `PutSetting` with a key added to `secretSettings`.
+Not covered, by design: `config.json` (admin bootstrap password, legacy agent key, session secret; it is a 0600 file in the hub home, and the first two are only bootstrap values), password and agent key hashes (already one-way hashes), process logs and profiles. The OIDC client secret (#135) lives in the sealed `oidc` setting.
 
 ## Format
 

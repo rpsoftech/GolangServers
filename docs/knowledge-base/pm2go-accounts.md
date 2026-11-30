@@ -1,6 +1,6 @@
 # pm2go hub accounts, roles, API tokens and audit log
 
-Phase 1 of issue #102: local accounts. SSO (OIDC) is phase 2 and not built. Code: `hub/auth.go` (middleware, login backoff), `hub/users.go` (accounts, argon2id), `hub/sessions.go` (sessions and API tokens), `hub/audit.go`, `hub/api_accounts.go` (handlers), migration 2 in `hub/migrations.go`. Tests: `hub/accounts_test.go`.
+Phase 1 of issue #102: local accounts. Phase 2, single sign-on with OIDC, is in [pm2go-sso.md](pm2go-sso.md). Code: `hub/auth.go` (middleware, login backoff), `hub/users.go` (accounts, argon2id), `hub/sessions.go` (sessions and API tokens), `hub/audit.go`, `hub/api_accounts.go` (handlers), migration 2 in `hub/migrations.go`. Tests: `hub/accounts_test.go`.
 
 ## Roles
 
@@ -35,6 +35,9 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `POST /api/users`, `PUT`/`DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `POST /api/users/{id}/revoke-sessions` | admin, session only |
 | `GET`/`POST /api/tokens`, `DELETE /api/tokens/{id}`, `POST /api/sessions/revoke-all` | any user, session only (admins also list `?all=1` and revoke any token) |
 | `GET /api/audit` | admin |
+| `GET /auth/oidc/login`, `GET /auth/oidc/callback`, `GET /api/auth/options` | none (single sign-on flow and the login screen's options, see `pm2go-sso.md`) |
+| `GET /api/settings/oidc` | admin |
+| `PUT /api/settings/oidc` | admin, session only (holds the client secret) |
 | `GET /metrics` | API token with role viewer or higher (session cookies refused), see `pm2go-metrics-endpoint.md` |
 
 "Session only" routes refuse API tokens, so a stolen token cannot mint more tokens, change passwords or create users. `TestRouteMatrixCoversEveryRoute` fails when a route in `api.go` is missing from the matrix, and `TestRoleMatrix` runs every route as no user, viewer, operator and admin, by session and by token.
@@ -42,6 +45,10 @@ A request's effective role is the user's role, lowered by the API token's `role_
 ## Bootstrap and upgrade
 
 On start, when the `users` table is empty, the hub creates user `admin` (role admin) with the password in `config.json` (`admin_password`) and sets `must_change_password`. Existing installs keep working: the old password logs in as `admin`, and the UI asks for a new one before anything else (every other route answers 403 `password change required`). After that `admin_password` is never read again. `pm2go hub --reset-admin` gives `admin` a new random password (creates or re-enables it, ends its sessions) for a lost password. The old "Bearer admin password" API access is gone; use API tokens.
+
+## Account source
+
+`users.source` is `local` (created by an admin or the bootstrap) or `oidc` (provisioned at the first single sign-on login, no usable password, role from the groups mapping at every login). With "disable password login" on, `POST /api/login` answers 403 and `pm2go hub --reset-admin` switches it back on. Details in [pm2go-sso.md](pm2go-sso.md).
 
 ## Passwords
 
@@ -61,9 +68,9 @@ The cookie `pm2go_session` holds 32 random bytes; the `sessions` table stores on
 
 ## Audit log
 
-Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `channel.create|update|delete|test`, `silence.create|delete`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`, `agentkey.create|revoke|rotate|legacy`, `agentkey.auth` (failed agent authentication: wrong, revoked, expired, legacy-disabled or wrong machine; the key itself is never logged). Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
+Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `retention_days` with the other data (raise it if you need a longer trail). `GET /api/audit?user=&action=&failed=1&before=<id>&limit=` (admin); `action` may end in `*` (`user.*`). Actions: `login` (success and failure, also single sign-on, whose detail starts with `sso`; the name is logged only when it is a real account, otherwise `unknown`), `logout`, `command`, `issue.status`, `rule.create|update|delete`, `channel.create|update|delete|test`, `silence.create|delete`, `user.create|update|delete|password_reset|revoke_sessions`, `password.change`, `session.revoke_all`, `token.create|revoke`, `agentkey.create|revoke|rotate|legacy`, `settings.oidc` (changed field names only), `agentkey.auth` (failed agent authentication: wrong, revoked, expired, legacy-disabled or wrong machine; the key itself is never logged). Detail holds names, ids and flags, never passwords, tokens, the bot token or session ids (tested). Requests made with an API token are tagged `(api token)`.
 
 ## Not done
 
-- Phase 2: OIDC login with `state` and PKCE, email-domain allow-list, auto-provision as viewer.
+- OIDC refresh tokens, userinfo, back-channel logout and several providers: see the end of `pm2go-sso.md`.
 - No per-user rate limit on API token use, no TOTP.
