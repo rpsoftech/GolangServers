@@ -15,7 +15,7 @@ A **destination** is one configured channel instance: `{id, kind, name, enabled,
 
 A Telegram bot with several chats is now one destination per chat (each carries the token).
 
-**Secrets are write-only.** The API returns `bot_token_set`, `url_set` (plus `url_host`), `secret_set`, `smtp_password_set`. On update a blank secret keeps the stored one; `clear_secret: true` removes the webhook signing secret; an empty `smtp_user` drops the SMTP password. Delivery errors are built without the request URL and with every secret (token, URL, URL path, signing secret, SMTP password) replaced by `***`, so neither the API, the audit log, the history nor the process log hold a secret (tested in `TestSecretsNeverAppearInResponsesAuditOrLogs`). Secrets are stored unencrypted in the hub database, like the Telegram token before.
+**Secrets are write-only.** The API returns `bot_token_set`, `url_set` (plus `url_host`), `secret_set`, `smtp_password_set`. On update a blank secret keeps the stored one; `clear_secret: true` removes the webhook signing secret; an empty `smtp_user` drops the SMTP password. Delivery errors are built without the request URL and with every secret (token, URL, URL path, signing secret, SMTP password) replaced by `***`, so neither the API, the audit log, the history nor the process log hold a secret (tested in `TestSecretsNeverAppearInResponsesAuditOrLogs`). Stored secrets are encrypted at rest with the hub secret key (`pm2go-secrets.md`).
 
 ## Routing
 
@@ -54,5 +54,4 @@ Removed: `GET`/`PUT /api/settings/telegram`, `POST /api/settings/telegram/test` 
 
 - Email and Slack formatting is plain (no per-level colours, no links back to the dashboard).
 - No digest or grouping: every alert is one message per destination.
-- Secrets are not encrypted at rest (see `pm2go-assessment.md`).
 - Quiet-hour and silence changes do not retroactively cancel messages already queued.

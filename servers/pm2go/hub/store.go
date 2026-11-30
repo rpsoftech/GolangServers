@@ -14,6 +14,7 @@ import (
 // Store wraps the SQLite database.
 type Store struct {
 	db     *sql.DB
+	box    *secretBox // seals the secret settings (secretbox.go)
 	userMu sync.Mutex // serialises last-admin checks
 }
 
@@ -28,7 +29,12 @@ func OpenStore(home string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db}, nil
+	box, err := loadSecretBox(db, home)
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db: db, box: box}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -42,6 +48,13 @@ func (s *Store) GetSetting(key string, out any) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if secretSettings[key] {
+		b, err := s.box.settingJSON(key, v)
+		if err != nil {
+			return false, fmt.Errorf("setting %q: %w", key, err)
+		}
+		return true, json.Unmarshal(b, out)
+	}
 	return true, json.Unmarshal([]byte(v), out)
 }
 
@@ -50,7 +63,11 @@ func (s *Store) PutSetting(key string, v any) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec(`INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, string(b))
+	val := string(b)
+	if secretSettings[key] {
+		val = s.box.seal(b, key)
+	}
+	_, err = s.db.Exec(`INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, val)
 	return err
 }
 

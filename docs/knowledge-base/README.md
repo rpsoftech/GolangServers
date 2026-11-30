@@ -14,6 +14,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-alert-ack.md](pm2go-alert-ack.md) | pm2go alert acknowledge (API, reminders, audit), rule runbook links and description, flapping detection (thresholds, held messages, critical hourly reminder) |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
+| [pm2go-secrets.md](pm2go-secrets.md) | pm2go hub encryption of stored secrets at rest (AES-256-GCM): key sources, first-run decision, rotation, backup and restore with the key |
 | [pm2go-protocol.md](pm2go-protocol.md) | pm2go agent and hub wire protocol version in `Hello`, compatibility rule, version skew badge and alert |
 | [pm2go-cgroups.md](pm2go-cgroups.md) | pm2go cgroup v2 limits per app (`memory_limit`, `cpu_limit`, `pids_limit`), delegation, limit events |
 | [pm2go-metrics-endpoint.md](pm2go-metrics-endpoint.md) | pm2go Prometheus metrics: hub `/metrics` (API token or loopback listener), daemon `--metrics-listen`, families, cardinality caps, Grafana and alert examples |
