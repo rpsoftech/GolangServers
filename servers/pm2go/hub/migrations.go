@@ -27,6 +27,7 @@ var migrations = []migration{
 	{version: 8, name: "profiles (remote pprof captures)", sql: schemaV8},
 	{version: 9, name: "update rollouts", sql: schemaV9},
 	{version: 10, name: "per-host agent keys", sql: schemaV10},                     // agentkeys.go
+	{version: 11, name: "sso user columns", sql: schemaV11},                        // oidc.go
 	{version: 14, name: "backup runs", sql: schemaV14},                             // backup_sched.go
 	{version: 15, name: "secret key check for encrypted settings", sql: schemaV15}, // secretbox.go
 }
@@ -56,6 +57,15 @@ CREATE TABLE audit (
   action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '',
   success INTEGER NOT NULL DEFAULT 1);
 CREATE INDEX audit_ts ON audit(ts);
+`
+
+// Single sign-on (#135): where an account comes from, its OIDC subject
+// ("<issuer> <sub>") and its email. Existing rows are local accounts.
+const schemaV11 = `
+ALTER TABLE users ADD COLUMN source TEXT NOT NULL DEFAULT 'local';
+ALTER TABLE users ADD COLUMN oidc_sub TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX users_oidc_sub ON users(oidc_sub) WHERE oidc_sub <> '';
 `
 
 const schemaV3 = `

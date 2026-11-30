@@ -42,6 +42,7 @@ var secretSettings = map[string]bool{
 	settingChannels:    true, // channel tokens, SMTP passwords, webhook URLs and signing secrets
 	settingOps:         true, // heartbeat URL (holds a token)
 	setBackupHeartbeat: true, // backup heartbeat URL (holds a token)
+	settingOIDC:        true, // single sign-on client secret (oidc.go)
 }
 
 // ErrSecretKey is wrapped by every error about a missing, malformed or wrong key.
