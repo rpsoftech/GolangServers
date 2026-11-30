@@ -49,7 +49,16 @@ type Hello struct {
 	Version  string `json:"version"`
 	CPUCount int    `json:"cpu_count"`
 	Arch     string `json:"arch,omitempty"`
+	// Protocol is the agent<->hub protocol version the agent speaks (ProtocolVersion).
+	// Agents older than this field omit it; the hub reads 0 as "legacy protocol 1".
+	// Version above is the build version (the OTA release number or "dev").
+	Protocol int `json:"protocol,omitempty"`
 }
+
+// ProtocolVersion is the wire protocol version of this build. Raise it only
+// for a change an older peer cannot ignore (see docs/knowledge-base/pm2go-protocol.md).
+// Additive fields do not raise it.
+const ProtocolVersion = 2
 
 type Snapshot struct {
 	TS        int64         `json:"ts"`

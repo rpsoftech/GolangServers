@@ -33,6 +33,7 @@ const (
 	TypeRouteLatency  = "route_latency"    // p95 latency (ms) of a route above Threshold over WindowS (tracing.go)
 	TypeRouteErrors   = "route_error_rate" // share of 5xx responses of a route above Threshold percent over WindowS (tracing.go)
 	TypeAgentOutdated = "agent_outdated"   // the host runs a pm2go older than the newest release, known for Threshold days
+	TypeProtocolOld   = "protocol_old"     // the agent protocol is older than the hub minimum (version_skew.go)
 	TypeUpdateFailed  = "update_failed"    // an update on the host failed or was rolled back within WindowS (default 24 h)
 )
 
@@ -95,7 +96,7 @@ func (r *Rule) Validate() error {
 		if err := r.validateRoute(); err != nil {
 			return err
 		}
-	case TypeProcStatus, TypeProcUnhealthy, TypeServerOffl, TypeBackupStale, TypeBackupFailed:
+	case TypeProcStatus, TypeProcUnhealthy, TypeServerOffl, TypeBackupStale, TypeBackupFailed, TypeProtocolOld:
 	case TypeAgentOutdated:
 		if r.Threshold < 0 {
 			return errors.New("threshold (days) must be >= 0")
@@ -170,6 +171,9 @@ func NewEngine(store *Store, reg *Registry, n *Dispatcher) (*Engine, error) {
 		if err := e.seedDefaults(); err != nil {
 			return nil, err
 		}
+	}
+	if err := e.ensureProtocolRule(); err != nil {
+		return nil, err
 	}
 	return e, nil
 }
@@ -402,6 +406,9 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			hit := !sv.Online && ago > 0
 			out = append(out, observation{server: sv.Name, hit: hit, value: ago.Seconds(),
 				detail: fmt.Sprintf("no data for %s", ago.Round(time.Second))})
+			continue
+		case TypeProtocolOld: // needs the hello only, not a snapshot
+			out = append(out, observeProtocol(r, sv))
 			continue
 		}
 		if !sv.Online || sv.Snapshot == nil {
