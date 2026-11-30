@@ -59,8 +59,13 @@ func TestOfflineEventsAreBoundedAndReplayedAfterHello(t *testing.T) {
 			return common.Envelope{}
 		}
 	}
-	if first := next(); first.Type != common.MsgHello {
-		t.Fatalf("first message = %q, want hello", first.Type)
+	helloEnv := next()
+	if helloEnv.Type != common.MsgHello {
+		t.Fatalf("first message = %q, want hello", helloEnv.Type)
+	}
+	var hello common.Hello
+	if err := json.Unmarshal(helloEnv.Data, &hello); err != nil || hello.Protocol != common.ProtocolVersion || hello.Version != "test" {
+		t.Fatalf("hello = %+v (%v), want protocol %d and build version test", hello, err, common.ProtocolVersion)
 	}
 	var lastTS int64
 	events := 0

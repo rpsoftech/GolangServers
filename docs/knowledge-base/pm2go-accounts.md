@@ -35,6 +35,7 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `POST /api/users`, `PUT`/`DELETE /api/users/{id}`, `POST /api/users/{id}/password`, `POST /api/users/{id}/revoke-sessions` | admin, session only |
 | `GET`/`POST /api/tokens`, `DELETE /api/tokens/{id}`, `POST /api/sessions/revoke-all` | any user, session only (admins also list `?all=1` and revoke any token) |
 | `GET /api/audit` | admin |
+| `GET /metrics` | API token with role viewer or higher (session cookies refused), see `pm2go-metrics-endpoint.md` |
 
 "Session only" routes refuse API tokens, so a stolen token cannot mint more tokens, change passwords or create users. `TestRouteMatrixCoversEveryRoute` fails when a route in `api.go` is missing from the matrix, and `TestRoleMatrix` runs every route as no user, viewer, operator and admin, by session and by token.
 

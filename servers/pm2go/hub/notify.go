@@ -360,6 +360,7 @@ func (d *Dispatcher) deliver(j job) (int, error) {
 
 // record stores one delivery result and updates the alert history row.
 func (d *Dispatcher) record(hist int64, x Destination, status string, attempts int, msg string) {
+	hubStats.delivery(x.Kind, status)
 	msg = clip(redactAll(msg, x.secrets()...), 300)
 	_, err := d.store.db.Exec(`INSERT INTO alert_deliveries(ts,history_id,destination_id,destination,kind,status,attempts,error) VALUES(?,?,?,?,?,?,?,?)`,
 		time.Now().UnixMilli(), hist, x.ID, x.Name, x.Kind, status, attempts, msg)

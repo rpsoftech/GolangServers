@@ -30,6 +30,7 @@ type API struct {
 	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
+	mcol      *Collector     // Prometheus collector (api_metrics.go), built on first use
 
 	limitClock func() time.Time // clock of the rate limits (ratelimit.go), nil = time.Now
 	limitCfg   *rateConfig      // tests set limits here; nil = from the environment
@@ -84,6 +85,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /api/alerts/history", viewer(a.history))
 
 	mux.HandleFunc("GET /api/settings/info", viewer(a.info)) // agent_key only in the admin view
+	a.ackRoutes(mux, viewer, operator, admin)                // acknowledge, flapping, workflow settings: api_ack.go
 	a.channelRoutes(mux, viewer, operator, admin)            // channels, silences, deliveries: api_channels.go
 
 	mux.HandleFunc("GET /api/users", admin(a.listUsers))
@@ -100,8 +102,9 @@ func (a *API) Handler() http.Handler {
 	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
+	a.metricsRoutes(mux)                                                                 // GET /metrics, API token only (api_metrics.go)
 	mux.HandleFunc("GET /api/csrf", a.auth.guard(roleViewer, true, true, a.csrfHandler)) // csrf.go
-	return a.observe(secureHeaders(a.auth.trust, rateLimit(a.rates(), a.auth.trust, a.limitClock, csrfProtect(a.cfg.SessionSecret, mux))))
+	return a.observe(secureHeaders(a.auth.trust, rateLimit(a.rates(), a.auth.trust, a.limitClock, csrfProtect(a.cfg.SessionSecret, httpMetrics(mux)))))
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
@@ -241,6 +244,10 @@ type serverSummary struct {
 	// UpdateAvailable is set when a newer pm2go release exists for the host's channel.
 	UpdateAvailable bool   `json:"update_available,omitempty"`
 	UpdateState     string `json:"update_state,omitempty"`
+	// Protocol is the agent protocol; Skew is "older", "newer" or empty (version_skew.go).
+	Protocol int    `json:"protocol,omitempty"`
+	Skew     string `json:"skew,omitempty"`
+	SkewText string `json:"skew_text,omitempty"`
 }
 
 func (a *API) servers(w http.ResponseWriter, r *http.Request) {
@@ -256,6 +263,7 @@ func (a *API) servers(w http.ResponseWriter, r *http.Request) {
 		sum := serverSummary{Name: s.Name, Online: s.Online, Hostname: s.Hello.Hostname, LastSeen: s.LastSeen, AlertsMax: worst[s.Name]}
 		uv := a.reg.updateViewOf(s)
 		sum.Version, sum.UpdateAvailable, sum.UpdateState = uv.Version, uv.Available, uv.State
+		sum.Protocol, sum.Skew, sum.SkewText = ProtocolOf(s.Hello), skewOf(s.Hello), skewText(s.Hello)
 		if s.Snapshot != nil {
 			sy := s.Snapshot.System
 			sum.System = &sy

@@ -11,9 +11,12 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go.md](pm2go.md) | `servers/pm2go`: process manager, agent, hub, dashboard, alerts (behaviour and design) |
 | [pm2go-dev-guide.md](pm2go-dev-guide.md) | pm2go code map, how to add things, rules for contributors and parallel sessions |
 | [pm2go-deploy.md](pm2go-deploy.md) | pm2go hub with Docker and Caddy, hosts with systemd, TLS options |
+| [pm2go-alert-ack.md](pm2go-alert-ack.md) | pm2go alert acknowledge (API, reminders, audit), rule runbook links and description, flapping detection (thresholds, held messages, critical hourly reminder) |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
+| [pm2go-protocol.md](pm2go-protocol.md) | pm2go agent and hub wire protocol version in `Hello`, compatibility rule, version skew badge and alert |
 | [pm2go-cgroups.md](pm2go-cgroups.md) | pm2go cgroup v2 limits per app (`memory_limit`, `cpu_limit`, `pids_limit`), delegation, limit events |
+| [pm2go-metrics-endpoint.md](pm2go-metrics-endpoint.md) | pm2go Prometheus metrics: hub `/metrics` (API token or loopback listener), daemon `--metrics-listen`, families, cardinality caps, Grafana and alert examples |
 | [pm2go-runbook.md](pm2go-runbook.md) | pm2go troubleshooting runbook: agent not connecting, alerts not arriving, high hub CPU, database too big, disk full, restore, key rotation, upgrade and rollback (commands run against a real hub) |
 | [pm2go-operator-guide.md](pm2go-operator-guide.md) | pm2go operator guide: dashboard tour with screenshots (`img/`), roles, alerts setup, Telegram setup |
 | [pm2go-project-report.md](pm2go-project-report.md) | whole-project report: target, done, not verified, pending, known bugs, ideas |
