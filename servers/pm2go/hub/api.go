@@ -30,6 +30,9 @@ type API struct {
 	profiles  *Profiles      // remote profiling storage, nil in tests that do not need it
 	backup    *BackupManager // backups (backup_sched.go), nil in tests that do not need it
 	ops       *Heartbeat     // dead man's switch (heartbeat.go), nil in tests that do not need it
+
+	limitClock func() time.Time // clock of the rate limits (ratelimit.go), nil = time.Now
+	limitCfg   *rateConfig      // tests set limits here; nil = from the environment
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -94,20 +97,11 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/tokens/{id}", a.auth.requireSession(roleViewer, a.deleteToken))
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
 	mux.HandleFunc("GET /api/audit", admin(a.auditLog))
-	a.agentKeyRoutes(mux, viewer) // per-host agent keys (api_agentkeys.go)
-	a.opsRoutes(mux, admin)       // hub name and heartbeat settings (api_ops.go)
-	a.backupRoutes(mux, admin)    // backups (api_backup.go)
-	return a.observe(secureHeaders(mux))
-}
-
-func secureHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("X-Frame-Options", "DENY")
-		w.Header().Set("Referrer-Policy", "same-origin")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:")
-		next.ServeHTTP(w, r)
-	})
+	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
+	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
+	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
+	mux.HandleFunc("GET /api/csrf", a.auth.guard(roleViewer, true, true, a.csrfHandler)) // csrf.go
+	return a.observe(secureHeaders(a.auth.trust, rateLimit(a.rates(), a.auth.trust, a.limitClock, csrfProtect(a.cfg.SessionSecret, mux))))
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

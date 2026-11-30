@@ -48,7 +48,7 @@ argon2id (`golang.org/x/crypto/argon2`, m=64 MiB, t=1, p=4, 16-byte salt), store
 
 ## Sessions (decision: server-side)
 
-The cookie `pm2go_session` holds 32 random bytes; the `sessions` table stores only their SHA-256, with expiry (7 days), IP and user agent. Logout deletes the row, disabling a user deletes all their rows, password change and reset delete the others. Cookie flags are unchanged (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS). `session_secret` in `config.json` is no longer used. Expired rows are pruned hourly.
+The cookie `pm2go_session` holds 32 random bytes; the `sessions` table stores only their SHA-256, with expiry (7 days), IP and user agent. Logout deletes the row, disabling a user deletes all their rows, password change and reset delete the others. Cookie flags are unchanged (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS). `session_secret` in `config.json` no longer signs sessions; it keys the CSRF token (see [pm2go-security.md](pm2go-security.md)). Expired rows are pruned hourly.
 
 ## API tokens
 

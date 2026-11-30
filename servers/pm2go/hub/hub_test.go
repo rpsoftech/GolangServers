@@ -366,7 +366,7 @@ func newAPI(t *testing.T) (*httptest.Server, *API, Config) {
 }
 
 func TestAPIAuthAndAgentFlow(t *testing.T) {
-	srv, _, _ := newAPI(t)
+	srv, _, cfg := newAPI(t)
 	if r, err := http.Get(srv.URL + "/api/servers"); err != nil || r.StatusCode != 401 {
 		t.Fatalf("unauthenticated request: err=%v response=%v", err, r)
 	}
@@ -408,7 +408,7 @@ func TestAPIAuthAndAgentFlow(t *testing.T) {
 	}()
 
 	jar, _ := cookiejar.New(nil)
-	cl := &http.Client{Jar: jar}
+	cl := &http.Client{Jar: jar, Transport: csrfTransport{secret: cfg.SessionSecret, jar: jar, next: http.DefaultTransport}}
 	post := func(path, body string) *http.Response {
 		r, err := cl.Post(srv.URL+path, "application/json", strings.NewReader(body))
 		if err != nil {

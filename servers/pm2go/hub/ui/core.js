@@ -16,11 +16,30 @@ function h(tag, attrs, ...kids) {
   }
   return e;
 }
+let csrfToken = null; // fetched from /api/csrf on the first state-changing call, see pm2go-security.md
+async function fetchCsrf() {
+  const r = await fetch('/api/csrf', { credentials: 'same-origin' });
+  csrfToken = r.ok ? (await r.json()).token : null;
+}
 async function api(path, opts = {}) {
-  const res = await fetch(path, { credentials: 'same-origin', ...opts,
-    headers: opts.body ? { 'Content-Type': 'application/json' } : undefined,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
-  if (res.status === 401 && path !== '/api/login') { showLogin(); throw new Error('unauthorized'); }
+  const write = opts.method && !['GET', 'HEAD', 'OPTIONS'].includes(opts.method.toUpperCase()) && path !== '/api/login' && path !== '/api/logout';
+  if (write && !csrfToken) await fetchCsrf();
+  for (let attempt = 0; ; attempt++) {
+    const headers = { ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(write && csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) };
+    const res = await fetch(path, { credentials: 'same-origin', ...opts,
+      headers: Object.keys(headers).length ? headers : undefined,
+      body: opts.body ? JSON.stringify(opts.body) : undefined });
+    if (res.status === 403 && write && attempt === 0 && (await res.clone().text()).includes('csrf')) { await fetchCsrf(); continue; } // session changed: one retry with a fresh token
+    return apiResult(res, path);
+  }
+}
+async function apiResult(res, path) {
+  if (path === '/api/login' || path === '/api/logout') csrfToken = null; // a new session needs a new token
+  if (res.status === 401 && path !== '/api/login') { csrfToken = null; showLogin(); throw new Error('unauthorized'); }
+  if (res.status === 429) {
+    const wait = res.headers.get('Retry-After');
+    throw new Error('Too many requests' + (wait ? `, retry in ${wait} s` : '') + (res.headers.get('X-Request-Id') ? ` (request ${res.headers.get('X-Request-Id')})` : ''));
+  }
   if (!res.ok) {
     // API errors are {"error": "...", "request_id": "..."}; older or proxy errors are plain text.
     const raw = (await res.text()).trim();
@@ -109,4 +128,4 @@ async function route() {
     if (m) return await m.fn(...m.args);
   } catch (e) { if (e.message !== 'unauthorized') toast(e.message, true); }
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { fmtBytes, fmtRate, fmtDur, level, statusCls, registerPage, matchPage, PAGES };
+if (typeof module !== 'undefined' && module.exports) module.exports = { fmtBytes, fmtRate, fmtDur, level, statusCls, registerPage, matchPage, PAGES, api };
