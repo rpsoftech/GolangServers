@@ -1,6 +1,14 @@
-# Next working session (starts 07:00)
+# Next working session plan (waves A and B done, wave C next)
 
 Plan so work can start the moment the limit resets, with nothing to decide first. Read [orchestration-playbook.md](orchestration-playbook.md) for the rules every worker prompt must carry. Report of the project so far: [pm2go-project-report.md](pm2go-project-report.md).
+
+## Progress
+
+- Wave A merged 2026-11-30: #145, #131, #170, #171, #168.
+- Wave B merged 2026-11-30: #136, #134, #164, #162, #163.
+- Wave C (next): #135, #137, #165, #169, #167. Exact prompts in [pm2go-wave-c.md](pm2go-wave-c.md).
+- Wave D (after C merges): #166 soak, chaos and fuzz; then #143 OpenAPI last.
+- Migrations used so far: 1 to 4, 6 to 10, 14 (backup runs), 15 (secret key check). Reserved: 11 #135, 13 #137, 16 #165, 17 spare. #136 and #164 used none.
 
 ## Pre-flight (5 minutes, coordinator)
 
