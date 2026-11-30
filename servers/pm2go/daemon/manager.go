@@ -534,35 +534,13 @@ func (m *Manager) Save() (int, error) {
 }
 
 // Resurrect starts every app from the dump file that is not already known.
+// Entries that cannot be used are logged and skipped, see ResurrectReport.
 func (m *Manager) Resurrect() ([]common.ProcessInfo, error) {
-	b, err := os.ReadFile(common.DumpFile())
-	if err != nil {
-		return nil, fmt.Errorf("read dump: %w (run save first)", err)
+	infos, problems, err := m.ResurrectReport()
+	for _, p := range problems {
+		fmt.Fprintln(os.Stderr, "pm2go: resurrect:", p)
 	}
-	var cfgs []common.AppConfig
-	if err := json.Unmarshal(b, &cfgs); err != nil {
-		return nil, fmt.Errorf("parse dump: %w", err)
-	}
-	var out []common.ProcessInfo
-	if ordered, err := common.StartOrder(cfgs); err == nil { // dependencies first; a bad dump keeps the file order
-		cfgs = ordered
-	} else {
-		fmt.Fprintln(os.Stderr, "pm2go: resurrect:", err)
-	}
-	for _, c := range cfgs {
-		m.mu.Lock()
-		exists := len(m.byName(c.Name)) > 0
-		m.mu.Unlock()
-		if exists {
-			continue
-		}
-		infos, err := m.Start(common.StartParams{Config: c})
-		if err != nil {
-			return out, err
-		}
-		out = append(out, infos...)
-	}
-	return out, nil
+	return infos, err
 }
 
 // StopAll stops every process; used on daemon shutdown.

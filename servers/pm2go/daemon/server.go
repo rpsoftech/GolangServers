@@ -273,7 +273,19 @@ func (s *server) handle(req common.Request) common.Response {
 		}
 		return ok(map[string]int{"saved": n})
 	case common.MethodResurrect:
-		infos, err := s.m.Resurrect()
+		infos, problems, err := s.m.ResurrectReport()
+		if err != nil {
+			return fail(err)
+		}
+		r := ok(infos)
+		r.Warnings = problems
+		return r
+	case common.MethodStartBatch:
+		var sp common.StartBatchParams
+		if err := json.Unmarshal(req.Params, &sp); err != nil {
+			return fail(err)
+		}
+		infos, err := s.m.StartBatch(sp)
 		if err != nil {
 			return fail(err)
 		}
