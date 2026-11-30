@@ -23,15 +23,28 @@ type telegramChannel struct {
 	d      Destination
 	client *http.Client
 	base   string
+	// buttons adds the inline keyboard to firing alerts; nil = none.
+	buttons keyboardIssuer
+}
+
+// keyboardIssuer returns the reply_markup for an alert message, or nil.
+type keyboardIssuer interface {
+	Keyboard(d Destination, m Message) any
 }
 
 func (c *telegramChannel) ID() string   { return c.d.ID }
 func (c *telegramChannel) Kind() string { return KindTelegram }
 
 func (c *telegramChannel) Send(ctx context.Context, m Message) error {
-	body, _ := json.Marshal(map[string]any{
-		"chat_id": c.d.ChatID, "text": telegramText(m), "parse_mode": "HTML", "disable_web_page_preview": true})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/bot"+c.d.BotToken+"/sendMessage", bytes.NewReader(body))
+	body := map[string]any{
+		"chat_id": c.d.ChatID, "text": telegramText(m), "parse_mode": "HTML", "disable_web_page_preview": true}
+	if c.buttons != nil {
+		if kb := c.buttons.Keyboard(c.d, m); kb != nil {
+			body["reply_markup"] = kb
+		}
+	}
+	raw, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/bot"+c.d.BotToken+"/sendMessage", bytes.NewReader(raw))
 	if err != nil {
 		return errors.New(cleanErr(err, c.d.BotToken))
 	}

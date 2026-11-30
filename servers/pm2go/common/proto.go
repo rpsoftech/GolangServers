@@ -24,6 +24,9 @@ type SystemSample struct {
 	NetTxBps   float64 `json:"net_tx_bps"`
 	UptimeS    int64   `json:"uptime_s"`
 	CPUCount   int     `json:"cpu_count"`
+	// Mounts and Nets are the per-mount and per-interface detail (hostmetrics.go), at most MaxMounts and MaxIfaces entries.
+	Mounts []MountUsage `json:"mounts,omitempty"`
+	Nets   []NetIface   `json:"nets,omitempty"`
 }
 
 // Agent <-> hub wire protocol: JSON messages over one WebSocket.

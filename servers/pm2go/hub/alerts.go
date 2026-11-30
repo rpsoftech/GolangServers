@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -21,6 +22,8 @@ const (
 	TypeSystemMemory  = "system_memory"  // percent
 	TypeSystemDisk    = "system_disk"    // percent
 	TypeSystemLoad    = "system_load"    // load1 per CPU core x100 (100 = one runnable task per core)
+	TypeSystemMount   = "system_mount"   // percent used of one mount point (Rule.Mount, glob, empty = every mount)
+	TypeProcFDs       = "proc_fds"       // open file descriptors of the busiest instance (hostmetrics.go)
 	TypeProcCPU       = "proc_cpu"       // percent of one core, summed over instances
 	TypeProcMemory    = "proc_memory"    // MB, summed over instances
 	TypeProcStatus    = "proc_status"    // an instance is errored (crash loop gave up)
@@ -56,6 +59,7 @@ type Rule struct {
 	Metric         string   `json:"metric,omitempty"`     // custom_metric: metric name
 	Comparison     string   `json:"comparison,omitempty"` // custom_metric: ">" or "<"
 	Route          string   `json:"route,omitempty"`      // route_latency, route_error_rate: route label, "" or "*" = every route
+	Mount          string   `json:"mount,omitempty"`      // system_mount: mount point glob, "" or "*" = every mount
 	RepeatS        int      `json:"repeat_s"`             // remind while still firing; 0 = never
 	NotifyResolved bool     `json:"notify_resolved"`
 	Chats          []string `json:"chats"` // Telegram chat ids (rules from before destinations); see Destinations
@@ -79,9 +83,14 @@ func (r *Rule) Validate() error {
 		return fmt.Errorf("level must be info, warning or critical")
 	}
 	switch r.Type {
-	case TypeSystemCPU, TypeSystemMemory, TypeSystemDisk, TypeSystemLoad, TypeProcCPU, TypeProcMemory:
+	case TypeSystemCPU, TypeSystemMemory, TypeSystemDisk, TypeSystemLoad, TypeProcCPU, TypeProcMemory, TypeSystemMount, TypeProcFDs:
 		if r.Threshold <= 0 {
 			return errors.New("threshold must be > 0")
+		}
+		if r.Type == TypeSystemMount {
+			if _, err := path.Match(r.Mount, "/"); err != nil {
+				return fmt.Errorf("mount: %w", err)
+			}
 		}
 	case TypeRestartLoop, TypeLogErrors:
 		if r.Count <= 0 || r.WindowS <= 0 {
@@ -439,7 +448,9 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			per := sy.Load1 / float64(max(1, sy.CPUCount)) * 100
 			out = append(out, observation{server: sv.Name, hit: per > r.Threshold, value: per,
 				detail: fmt.Sprintf("load1 %.2f on %d cores (%.0f%% per core, threshold %.0f%%)", sy.Load1, sy.CPUCount, per, r.Threshold)})
-		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeProcUnhealthy, TypeRestartLoop, TypeLogErrors:
+		case TypeSystemMount:
+			out = append(out, observeMounts(r, sv)...)
+		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeProcUnhealthy, TypeRestartLoop, TypeLogErrors, TypeProcFDs:
 			out = append(out, e.observeProcs(r, sv, now)...)
 		case TypeDeployment:
 			out = append(out, e.observeDeployments(r, sv.Name, now)...)
@@ -459,6 +470,7 @@ type agg struct {
 	mem        int64
 	errored    int
 	unhealthy  int
+	fds        int
 	lastDetail string
 	count      int
 }
@@ -476,6 +488,7 @@ func (e *Engine) observeProcs(r *Rule, sv ServerState, now time.Time) []observat
 		}
 		a.cpu += p.CPU
 		a.mem += p.MemoryB
+		a.fds = max(a.fds, p.Fds)
 		a.count++
 		if p.Status == common.StatusErrored {
 			a.errored++
@@ -502,6 +515,9 @@ func (e *Engine) observeProcs(r *Rule, sv ServerState, now time.Time) []observat
 			mb := float64(a.mem) / (1 << 20)
 			o.hit, o.value = mb > r.Threshold, mb
 			o.detail = fmt.Sprintf("memory %.0f MB across %d instance(s) (threshold %.0f MB)", mb, a.count, r.Threshold)
+		case TypeProcFDs:
+			o.hit, o.value = float64(a.fds) > r.Threshold, float64(a.fds)
+			o.detail = fmt.Sprintf("%d open file descriptors in the busiest of %d instance(s) (threshold %.0f)", a.fds, a.count, r.Threshold)
 		case TypeProcStatus:
 			o.hit, o.value = a.errored > 0, float64(a.errored)
 			o.detail = fmt.Sprintf("%d of %d instance(s) errored", a.errored, a.count)
@@ -676,7 +692,7 @@ func (e *Engine) markSuppression() {
 			e.mu.Unlock()
 		}
 		e.notif.Notify(Message{State: StateFiring, Level: x.s.Level, Rule: x.s.RuleName, Server: x.s.Server, Process: x.s.Process,
-			Detail: detail, Time: now, Runbook: safeRunbook(x.rule.RunbookURL), Description: x.rule.Description},
+			Detail: detail, Time: now, Runbook: safeRunbook(x.rule.RunbookURL), Description: x.rule.Description, AlertKey: x.s.Key},
 			Route{Destinations: x.rule.Destinations, Chats: x.rule.Chats, HistoryID: hist})
 	}
 }

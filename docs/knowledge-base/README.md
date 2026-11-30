@@ -12,13 +12,16 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-dev-guide.md](pm2go-dev-guide.md) | pm2go code map, how to add things, rules for contributors and parallel sessions |
 | [pm2go-deploy.md](pm2go-deploy.md) | pm2go hub with Docker and Caddy, hosts with systemd, TLS options |
 | [pm2go-alert-ack.md](pm2go-alert-ack.md) | pm2go alert acknowledge (API, reminders, audit), rule runbook links and description, flapping detection (thresholds, held messages, critical hourly reminder) |
+| [pm2go-telegram-bot.md](pm2go-telegram-bot.md) | pm2go Telegram inline buttons on alerts: acknowledge, silence 1 h, restart; polling, user mapping, roles, expiry, replay, audit |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
 | [pm2go-secrets.md](pm2go-secrets.md) | pm2go hub encryption of stored secrets at rest (AES-256-GCM): key sources, first-run decision, rotation, backup and restore with the key |
+| [pm2go-sso.md](pm2go-sso.md) | pm2go hub single sign-on with OpenID Connect (code flow, PKCE): setup per provider, settings, provisioning and role mapping, disable-password-login lockout rules, ID token security checklist |
 | [pm2go-protocol.md](pm2go-protocol.md) | pm2go agent and hub wire protocol version in `Hello`, compatibility rule, version skew badge and alert |
 | [pm2go-cgroups.md](pm2go-cgroups.md) | pm2go cgroup v2 limits per app (`memory_limit`, `cpu_limit`, `pids_limit`), delegation, limit events |
 | [pm2go-metrics-endpoint.md](pm2go-metrics-endpoint.md) | pm2go Prometheus metrics: hub `/metrics` (API token or loopback listener), daemon `--metrics-listen`, families, cardinality caps, Grafana and alert examples |
 | [pm2go-packaging.md](pm2go-packaging.md) | pm2go deb and rpm packages (nfpm), checksum-verifying `install.sh`, release notes from PR titles, CI artifacts |
+| [pm2go-host-metrics.md](pm2go-host-metrics.md) | pm2go disk per mount, network per interface, per-process fds, threads and IO: fields, mount allow and ignore lists, sample and storage interval, caps and retention, `system_mount` and `proc_fds` alerts |
 | [pm2go-runbook.md](pm2go-runbook.md) | pm2go troubleshooting runbook: agent not connecting, alerts not arriving, high hub CPU, database too big, disk full, restore, key rotation, upgrade and rollback (commands run against a real hub) |
 | [pm2go-operator-guide.md](pm2go-operator-guide.md) | pm2go operator guide: dashboard tour with screenshots (`img/`), roles, alerts setup, Telegram setup |
 | [pm2go-project-report.md](pm2go-project-report.md) | whole-project report: target, done, not verified, pending, known bugs, ideas |

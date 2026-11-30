@@ -16,7 +16,7 @@ async function pageUsers() {
       users.map(u => h('tr', {}, h('td', {}, u.username, u.id === ME.id ? h('span', { class: 'sub', style: 'margin:0 0 0 6px' }, '(you)') : null),
         h('td', {}, h('select', { on: { change: e => act(() => api('/api/users/' + u.id, { method: 'PUT', body: { role: e.target.value } }), 'Role updated') } },
           ['viewer', 'operator', 'admin'].map(r => h('option', { value: r, selected: r === u.role }, r)))),
-        h('td', {}, u.disabled ? badge('disabled') : badge('active', 'online'), u.must_change_password ? badge('must change password', 'waiting') : null),
+        h('td', {}, u.disabled ? badge('disabled') : badge('active', 'online'), u.source === 'oidc' ? badge('SSO') : null, u.must_change_password ? badge('must change password', 'waiting') : null),
         h('td', {}, u.last_login_at ? ago(u.last_login_at) : 'never'), h('td', {}, dt(u.created_at)),
         h('td', { class: 'row' },
           h('button', { class: 'sm', on: { click: () => act(() => api('/api/users/' + u.id, { method: 'PUT', body: { disabled: !u.disabled } }), u.disabled ? 'Enabled' : 'Disabled, sessions ended') } }, u.disabled ? 'Enable' : 'Disable'),

@@ -10,6 +10,8 @@ async function pageSettings() {
       keyCreator(), info.legacy_agent_key_enabled ? h('div', { class: 'sub', style: 'margin-top:12px' }, 'The legacy shared key is still accepted; disable it under Agent keys once every host has its own key.') : null)]),
     ...(!admin ? [] : [h('h2', {}, 'Alert notifications'), h('div', { class: 'card' }, 'Telegram, Slack, webhook and email destinations, quiet hours and maintenance silences moved to ', h('a', { href: '#/channels' }, 'Channels'), ' and ', h('a', { href: '#/alerts' }, 'Alerts'), '.')]),
     ...(!admin ? [] : [h('h2', {}, 'Operations'), await opsCard()]),
+    ...(!admin ? [] : [h('h2', {}, 'Single sign-on'), await ssoCard()]), // sso.js
+    ...(!admin ? [] : [h('h2', {}, 'Host metrics'), await hostMetricsCard()]), // host-metrics.js
     ...(!admin ? [] : [backupSection()]), // backup.js
     h('div', { class: 'sub', style: 'margin-top:12px' }, `Metrics, events and alert history are kept for ${info.retention_days} days.`));
 }

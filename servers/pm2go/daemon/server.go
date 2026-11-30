@@ -32,6 +32,10 @@ type Options struct {
 	// MetricsListen is the optional Prometheus endpoint (metrics.go): a loopback
 	// address or unix:/path. Empty = off.
 	MetricsListen string
+	// SampleInterval is how often host and process usage is sampled (0 = 2 s).
+	SampleInterval time.Duration
+	// Mounts chooses the mount points reported in the host metrics (hostmetrics_proc.go).
+	Mounts MountFilter
 }
 
 // Run starts the daemon and blocks until shutdown.
@@ -84,7 +88,8 @@ func Run(opts Options) error {
 		s.onLink, onStop = opts.OnReady(m)
 	}
 	monCtx, monCancel := context.WithCancel(context.Background())
-	go m.RunMonitor(monCtx, 2*time.Second)
+	m.sampler.SetMountFilter(opts.Mounts)
+	go m.RunMonitor(monCtx, ClampSampleInterval(opts.SampleInterval))
 	if opts.MetricsListen != "" {
 		stopMetrics, err := m.ServeMetrics(opts.MetricsListen, opts.Version)
 		if err != nil {
