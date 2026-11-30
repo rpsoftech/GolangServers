@@ -227,6 +227,52 @@ func TestRenderUnit(t *testing.T) {
 	}
 }
 
+func TestRenderUnitDelegate(t *testing.T) {
+	plain := renderUnit("daemon", "/usr/bin/pm2go", "alice", "/h", nil)
+	if strings.Contains(plain, "Delegate") {
+		t.Error("no Delegate line unless limits need it")
+	}
+	d := renderUnitDelegate("daemon", "/usr/bin/pm2go", "alice", "/h", nil, false, true)
+	contains(t, d, "Delegate=yes\n", "KillMode=process", "[Install]")
+	if strings.Replace(d, "Delegate=yes\n", "", 1) != plain {
+		t.Error("Delegate=yes must be the only difference")
+	}
+	u := renderUnitDelegate("daemon", "/usr/bin/pm2go", "alice", "/home/alice", nil, true, true)
+	contains(t, u, "Delegate=yes\n", "WantedBy=default.target")
+	if strings.Contains(renderUnitMode("daemon", "/x", "a", "/h", nil, true), "Delegate") {
+		t.Error("user unit without delegate")
+	}
+}
+
+func TestNeedDelegate(t *testing.T) {
+	t.Setenv("PMGO_HOME", t.TempDir())
+	if needDelegate("daemon", false) {
+		t.Fatal("empty home needs no delegation")
+	}
+	if !needDelegate("daemon", true) {
+		t.Fatal("--delegate forces it")
+	}
+	if needDelegate("hub", true) {
+		t.Fatal("the hub runs no apps")
+	}
+	if err := os.WriteFile(common.DumpFile(), []byte(`[{"name":"a","script":"x"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if needDelegate("daemon", false) {
+		t.Fatal("apps without limits need no delegation")
+	}
+	if err := os.WriteFile(common.DumpFile(), []byte(`[{"name":"a","script":"x"},{"name":"b","script":"y","memory_limit":"256M"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !needDelegate("daemon", false) {
+		t.Fatal("saved app with a limit needs delegation")
+	}
+	args, forced := stripDelegateFlag([]string{"daemon", "--delegate"})
+	if !forced || len(args) != 1 || args[0] != "daemon" {
+		t.Fatalf("%v %v", args, forced)
+	}
+}
+
 func TestCmdStartup(t *testing.T) {
 	if err := cmdStartup([]string{"bogus"}, true); err == nil || !strings.Contains(err.Error(), "unknown target") {
 		t.Fatalf("err = %v", err)

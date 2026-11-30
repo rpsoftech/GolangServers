@@ -22,7 +22,9 @@ func unitName(kind string) string { return "pm2go-" + kind + ".service" }
 // cmdStartup installs (install=true) or removes a systemd unit. kind is
 // "daemon" (default) or "hub".
 func cmdStartup(args []string, install bool) error {
+	args, forceDelegate := stripDelegateFlag(args)
 	if opts, rest, ok := parseUserFlags(args, install); ok {
+		opts.forceDelegate = forceDelegate
 		return cmdStartupUser(opts, rest, install)
 	}
 	kind := "daemon"
@@ -52,7 +54,7 @@ func cmdStartup(args []string, install bool) error {
 	if err != nil {
 		return err
 	}
-	unit := renderUnit(kind, exe, u.Username, common.Home(), extra)
+	unit := renderUnitDelegate(kind, exe, u.Username, common.Home(), extra, false, needDelegate(kind, forceDelegate))
 	if os.Geteuid() != 0 {
 		fmt.Printf("Not root. Save this as %s, then run:\n  systemctl daemon-reload && systemctl enable --now %s\n\n%s", path, name, unit)
 		return errors.New("rerun with sudo to install automatically")
@@ -76,8 +78,14 @@ func renderUnit(kind, exe, username, home string, extra []string) string {
 // renderUnitMode renders a system unit, or a user unit when userMode is set
 // (see startup_user.go: no User= line, WantedBy=default.target).
 func renderUnitMode(kind, exe, username, home string, extra []string, userMode bool) string {
+	return renderUnitDelegate(kind, exe, username, home, extra, userMode, false)
+}
+
+// renderUnitDelegate is renderUnitMode with an optional Delegate=yes line, which
+// lets the daemon manage the cgroup subtree it puts limited apps in.
+func renderUnitDelegate(kind, exe, username, home string, extra []string, userMode, delegate bool) string {
 	if userMode {
-		return renderUserUnit(kind, exe, home, extra)
+		return renderUserUnit(kind, exe, home, extra, delegate)
 	}
 	args := "daemon --resurrect"
 	if kind == "hub" {
@@ -106,8 +114,8 @@ RestartSec=3
 KillMode=%s
 TimeoutStopSec=30
 LimitNOFILE=65536
-
+%s
 [Install]
 WantedBy=multi-user.target
-`, kind, username, home, exe, args, killMode)
+`, kind, username, home, exe, args, killMode, delegateLine(delegate))
 }

@@ -89,6 +89,20 @@ func printDescribe(w io.Writer, i common.ProcessInfo) {
 		}
 	}
 	row("pid", i.PID)
+	if l := i.Limits; l != nil {
+		var parts []string
+		if i.Config.MemoryLimit != "" {
+			parts = append(parts, "memory "+string(i.Config.MemoryLimit))
+		}
+		if i.Config.CPULimit > 0 {
+			parts = append(parts, fmt.Sprintf("cpu %g cores", i.Config.CPULimit))
+		}
+		if i.Config.PidsLimit > 0 {
+			parts = append(parts, fmt.Sprintf("pids %d", i.Config.PidsLimit))
+		}
+		row("limits", strings.Join(parts, ", "))
+		row("limit hits", fmt.Sprintf("oom kills %d, cpu throttled %dx (%d ms)", l.OOMKills, l.Throttled, l.ThrottledMs))
+	}
 	row("restarts", i.Restarts)
 	row("unstable restarts", i.Unstable)
 	row("uptime", humanDuration(i.UptimeMs))

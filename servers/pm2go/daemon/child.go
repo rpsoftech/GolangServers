@@ -26,6 +26,9 @@ type child struct {
 	cmdline string
 	adopted bool // found again after a daemon restart: no exec.Cmd, exit code unknown
 
+	cg   *cgroup  // cgroup of the app, nil without limits (cgroup_proc.go)
+	exit exitHook // runs when the process ended, before waitCh fires
+
 	waitReady bool
 	ready     chan struct{} // closed when the app signalled ready; nil without wait_ready
 	rdPipe    *os.File
@@ -54,10 +57,15 @@ func (p *Proc) spawn() (*child, error) {
 	if err != nil {
 		return nil, err
 	}
+	cg, err := p.cgroupFor()
+	if err != nil {
+		return nil, err
+	}
 	var files []*os.File
 	if p.cfg.Listen != "" {
 		sl, err := p.m.lns.acquire(p.cfg)
 		if err != nil {
+			p.cgroupReleased(cg)
 			return nil, err
 		}
 		files = append(files, sl.file)
@@ -67,11 +75,12 @@ func (p *Proc) spawn() (*child, error) {
 			common.EnvListen+"="+p.cfg.Listen,
 		)
 	}
-	c := &child{cmd: cmd, waitReady: p.cfg.WaitReady}
+	c := &child{cmd: cmd, waitReady: p.cfg.WaitReady, cg: cg}
 	var wr *os.File
 	if c.waitReady {
 		var rd *os.File
 		if rd, wr, err = os.Pipe(); err != nil {
+			p.cgroupReleased(cg)
 			return nil, err
 		}
 		c.rdPipe = rd
@@ -79,12 +88,13 @@ func (p *Proc) spawn() (*child, error) {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("%s=%d", common.EnvReadyFD, 2+len(files)))
 	}
 	cmd.ExtraFiles = files
-	err = cmd.Start()
+	err = p.startInCgroup(cmd, cg)
 	if wr != nil {
 		_ = wr.Close() // the child holds its own copy
 	}
 	if err != nil {
 		c.closeReadPipe()
+		p.cgroupReleased(cg)
 		return nil, err
 	}
 	c.pid = cmd.Process.Pid
@@ -92,12 +102,48 @@ func (p *Proc) spawn() (*child, error) {
 	c.start, _ = procStartTime(c.pid)
 	c.cmdline = settledCmdline(c.pid)
 	c.waitCh = make(chan error, 1)
-	go func() { c.waitCh <- cmd.Wait() }()
+	if cg != nil {
+		c.exit.set(func() { p.cgroupReleased(cg) })
+	}
+	go func() {
+		err := cmd.Wait()
+		c.exit.run()
+		c.waitCh <- err
+	}()
 	if c.waitReady {
 		c.ready = make(chan struct{})
 		go readReady(c.rdPipe, c.ready)
 	}
 	return c, nil
+}
+
+// startInCgroup starts cmd inside the app's cgroup: with CLONE_INTO_CGROUP
+// when the kernel allows it (no moment outside the limits), else by moving
+// the new pid right after the start.
+func (p *Proc) startInCgroup(cmd *exec.Cmd, cg *cgroup) error {
+	if cg == nil {
+		return cmd.Start()
+	}
+	if cg.env.useFD {
+		done, err := cgroupAttach(cmd, cg.dir)
+		if err == nil {
+			err = cmd.Start()
+			done()
+			if err == nil {
+				return nil
+			}
+		}
+		cgroupDetach(cmd) // old kernel or no support: fall back to a move
+	}
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	if err := cg.addPID(cmd.Process.Pid); err != nil {
+		signalGroup(cmd.Process.Pid, true)
+		_ = cmd.Wait()
+		return fmt.Errorf("move into cgroup %s: %w", cg.dir, err)
+	}
+	return nil
 }
 
 // readReady closes ready when the pipe delivers a "ready" line.

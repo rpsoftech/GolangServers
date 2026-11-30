@@ -19,8 +19,9 @@ import (
 // nothing runs systemctl outside Linux.
 
 type userStartupOpts struct {
-	user         bool
-	enableLinger bool
+	user          bool
+	enableLinger  bool
+	forceDelegate bool // --delegate, see startup_delegate.go
 }
 
 var (
@@ -93,7 +94,7 @@ func nonPersistentPath(exe string) bool {
 	return strings.Contains(exe, "/go-build")
 }
 
-func renderUserUnit(kind, exe, home string, extra []string) string {
+func renderUserUnit(kind, exe, home string, extra []string, delegate bool) string {
 	args := "daemon --resurrect"
 	if kind == "hub" {
 		args = strings.TrimSpace("hub " + strings.Join(extra, " "))
@@ -117,10 +118,10 @@ RestartSec=3
 KillMode=%s
 TimeoutStopSec=30
 LimitNOFILE=65536
-
+%s
 [Install]
 WantedBy=default.target
-`, kind, workingDir(home), common.Home(), exe, args, killMode)
+`, kind, workingDir(home), common.Home(), exe, args, killMode, delegateLine(delegate))
 }
 
 // workingDir is the unit's WorkingDirectory: the user's home directory.
@@ -193,7 +194,7 @@ func cmdStartupUser(opts userStartupOpts, args []string, install bool) error {
 	if nonPersistentPath(exe) {
 		fmt.Printf("warning: %s looks temporary or non-persistent; the unit stops working when it is removed. Install pm2go under ~/.local/bin and rerun.\n", exe)
 	}
-	unit := renderUnitMode(kind, exe, username, home, extra, true)
+	unit := renderUnitDelegate(kind, exe, username, home, extra, true, needDelegate(kind, opts.forceDelegate))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
