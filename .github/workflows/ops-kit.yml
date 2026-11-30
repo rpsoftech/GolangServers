@@ -36,7 +36,7 @@ permissions:
 jobs:
   scripts:
     name: shellcheck and shell tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
@@ -66,7 +66,7 @@ jobs:
 
   compose:
     name: compose files validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       PM2GO_DOMAIN: hub.example.test
@@ -92,7 +92,7 @@ jobs:
 
   hardened:
     name: hub runs hardened (build and smoke test)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5

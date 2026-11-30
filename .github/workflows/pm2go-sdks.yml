@@ -110,3 +110,25 @@ jobs:
             echo "$go_files" >&2
             exit 1
           fi
+
+  # Aggregate check for this workflow, so one required status covers it (next to
+  # ci-ok and pm2go-ok). The workflow only runs when SDK paths change, so on other
+  # pull requests this check is absent: do not require it in branch protection
+  # unless the workflow gets an always-run trigger (see ci-hygiene.md).
+  sdks-ok:
+    name: sdks-ok
+    if: always()
+    needs: [node, python, conformance, hygiene]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::failed or cancelled: $bad"
+            exit 1
+          fi

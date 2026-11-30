@@ -50,4 +50,4 @@ Go side (`hub/ui_test.go`, `hub/ui_scripts_test.go`): every script in `index.htm
 
 ## Windows
 
-Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-latest` (no `-race`: it needs cgo). It is `continue-on-error: true` until it has been green for a few runs; then remove that line to make it blocking (and say so in the PR). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.
+Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-latest` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.

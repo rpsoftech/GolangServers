@@ -61,7 +61,7 @@ env:
 jobs:
   params:
     name: resolve channel
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       env: ${{ steps.p.outputs.env }}
       version: ${{ steps.p.outputs.version }}
@@ -101,7 +101,7 @@ jobs:
     name: build and publish staging image
     needs: params
     if: needs.params.outputs.env == 'STAGING'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -180,7 +180,7 @@ jobs:
     name: promote image to production
     needs: params
     if: needs.params.outputs.env == 'PRODUCTION'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Same environment as release.yml: protection rules and approvals set there
     # apply to production releases of the image as well.
     environment: Production

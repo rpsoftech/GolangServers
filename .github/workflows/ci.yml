@@ -19,7 +19,7 @@ jobs:
   # job counts as fine for ci-ok. See docs/knowledge-base/ci-hygiene.md.
   changes:
     name: detect changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       docs_only: ${{ steps.c.outputs.docs_only }}
       pm2go: ${{ steps.c.outputs.pm2go }}
@@ -38,7 +38,7 @@ jobs:
     name: repo (vet and test ./...)
     needs: changes
     if: needs.changes.outputs.repo_wide == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -63,7 +63,7 @@ jobs:
     name: mysql-backup-exe (test, MySQL ${{ matrix.mysql }})
     needs: changes
     if: needs.changes.outputs.utility == 'true' || needs.changes.outputs.servers_other == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -113,7 +113,7 @@ jobs:
     name: mysql-backup-exe (windows build and test)
     needs: changes
     if: needs.changes.outputs.utility == 'true' || needs.changes.outputs.servers_other == 'true'
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v5
 
@@ -147,7 +147,7 @@ jobs:
   # Tests for the change detector itself, with fixture file lists.
   detector-tests:
     name: change detector tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - run: bash ops-kit/ci/test_changes.sh
@@ -158,7 +158,7 @@ jobs:
     name: govulncheck
     needs: changes
     if: needs.changes.outputs.repo_wide == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -180,7 +180,7 @@ jobs:
         run: bash ops-kit/ci/govulncheck.sh
   actionlint:
     name: actionlint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       ACTIONLINT_VERSION: "1.7.12"
       # From actionlint_1.7.12_checksums.txt in the release; update both together.
@@ -204,7 +204,7 @@ jobs:
 
   shellcheck:
     name: shellcheck
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -221,7 +221,7 @@ jobs:
 
   compose:
     name: compose validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -260,7 +260,7 @@ jobs:
       - actionlint
       - shellcheck
       - compose
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check needed jobs
         env:
