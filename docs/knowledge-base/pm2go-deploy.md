@@ -161,7 +161,7 @@ Machine names must be unique per hub. A second host with the same name replaces 
 - `curl -s https://<domain>/healthz` prints `ok`.
 - `docker compose ps` shows `pm2go-hub` as healthy.
 - The host appears under Servers within a few seconds of `pm2go link`.
-- Kill a managed process twice quickly (`kill -9 <pid>`) and confirm a restart event, then trigger a test Telegram message from Settings.
+- Kill a managed process twice quickly (`kill -9 <pid>`) and confirm a restart event, then send a test message from the Channels page ("Send test") or with `pm2go hub test-alert`.
 - Stop the daemon on a host (`pm2go kill`) and confirm the "Server offline" alert fires after about a minute.
 
 ## Image channels (STAGING and PRODUCTION)
