@@ -69,6 +69,8 @@ type Dispatcher struct {
 	smtpTLS *tls.Config // nil = verify normally; tests trust their own certificate
 	// hubName returns the hub_name prefix for notifications (ops_settings.go); nil = none.
 	hubName func() string
+	// buttons adds Telegram inline buttons to firing alerts (telegram_bot.go); nil = none.
+	buttons keyboardIssuer
 	// interval is the minimum gap between two sends to one destination.
 	interval func(kind string) time.Duration
 	// backoff is the wait before retry number attempt (1 = first retry).
@@ -114,7 +116,7 @@ func NewNotifier(store *Store) *Dispatcher { return NewDispatcher(store) }
 func (d *Dispatcher) Pending() int { return int(d.pending.Load()) }
 
 func (d *Dispatcher) opts() chanOpts {
-	return chanOpts{client: d.client, telegramBase: d.apiBase, smtpTLS: d.smtpTLS}
+	return chanOpts{client: d.client, telegramBase: d.apiBase, smtpTLS: d.smtpTLS, buttons: d.buttons}
 }
 
 // ---- destination CRUD ----

@@ -49,6 +49,8 @@ type Message struct {
 	// Runbook (http or https only) and Description come from the rule and are appended to the message.
 	Runbook     string `json:"runbook_url,omitempty"`
 	Description string `json:"description,omitempty"`
+	// AlertKey identifies the alert of a firing message; the Telegram buttons act on it (telegram_bot.go).
+	AlertKey string `json:"-"`
 }
 
 // Channel delivers a Message to one destination. Each implementation formats
@@ -327,7 +329,7 @@ func (d Destination) view() destView {
 func (d Destination) build(o chanOpts) Channel {
 	switch d.Kind {
 	case KindTelegram:
-		return &telegramChannel{d: d, client: o.client, base: o.telegramBase}
+		return &telegramChannel{d: d, client: o.client, base: o.telegramBase, buttons: o.buttons}
 	case KindSlack:
 		return &slackChannel{d: d, client: o.client}
 	case KindWebhook:
@@ -342,6 +344,7 @@ type chanOpts struct {
 	client       *http.Client
 	telegramBase string
 	smtpTLS      *tls.Config // nil = default verification
+	buttons      keyboardIssuer
 }
 
 func levelLabel(l string) string {
