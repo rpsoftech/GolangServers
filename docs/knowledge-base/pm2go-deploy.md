@@ -69,7 +69,7 @@ docker compose exec hub pm2go hub --show-keys
 
 ### Option A: Caddy already runs on the host (your case)
 
-The compose file binds the hub to `127.0.0.1:8080` only, so nothing is exposed until Caddy proxies it. Add the block from `Caddyfile.host` to the host Caddyfile (usually `/etc/caddy/Caddyfile`), change the domain, and reload:
+The compose file binds the hub to `127.0.0.1:8080` only (change the host port with `PM2GO_HOST_PORT` in `.env` when 8080 is taken, and point Caddy and `OPSKIT_HEALTH_URL` at it), so nothing is exposed until Caddy proxies it. Add the block from `Caddyfile.host` to the host Caddyfile (usually `/etc/caddy/Caddyfile`), change the domain, and reload:
 
 ```bash
 sudo caddy validate --config /etc/caddy/Caddyfile

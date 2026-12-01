@@ -1,7 +1,7 @@
 # pm2go hub. Two ways to publish it, pick one (see docs/knowledge-base/pm2go-deploy.md):
 #
 #  A) Caddy already runs on the host:   docker compose up -d
-#     The hub listens on 127.0.0.1:8080 only; point the host Caddy at it
+#     The hub listens on 127.0.0.1:${PM2GO_HOST_PORT:-8080} only; point the host Caddy at it
 #     (deploy/Caddyfile.host).
 #
 #  B) No Caddy on the host:             docker compose --profile caddy up -d
@@ -39,7 +39,7 @@ services:
     volumes:
       - hub-data:/data
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${PM2GO_HOST_PORT:-8080}:8080"
     networks: [pm2go]
 
   caddy:

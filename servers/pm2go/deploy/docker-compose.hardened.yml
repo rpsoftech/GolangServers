@@ -7,7 +7,7 @@
 # - no Linux capabilities, no privilege gain, non-root user (the image user)
 # - process, memory and log limits
 # - a health check that turns healthy quickly, so `up --wait` returns fast
-# The hub listens on 127.0.0.1:8080 only (docker-compose.yml).
+# The hub listens on 127.0.0.1:${PM2GO_HOST_PORT:-8080} only (docker-compose.yml).
 services:
   hub:
     read_only: true
