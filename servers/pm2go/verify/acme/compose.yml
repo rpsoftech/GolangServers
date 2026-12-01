@@ -21,7 +21,7 @@ services:
       SSL_CERT_FILE: /pebble-ca.pem
     volumes:
       - ../bin/pm2go:/usr/local/bin/pm2go:ro
-      - ${PEBBLE_CA}:/pebble-ca.pem:ro
+      - ${PEBBLE_CA:-./minica.pem}:/pebble-ca.pem:ro
       - hubdata:/data
     depends_on: [pebble]
     networks:
