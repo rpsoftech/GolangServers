@@ -5,11 +5,15 @@
 #   curl -fsSL <url>/install.sh | sh
 #   sh install.sh [--version pm2go-v1.2.3] [--dir /usr/local/bin]
 #                 [--startup [daemon|hub]] [--base-url URL] [--dry-run]
+#   curl -fsSL <hub>/install.sh | sudo sh -s -- --hub <hub> --key <key> --name <machine>
 #
 # Without --version the newest pm2go-v* release is used. The checksum file and
 # the binary come from the same release; a missing entry or a mismatch stops
 # the install before anything is written to the target directory.
 # --startup runs "pm2go startup [daemon|hub]" afterwards (needs root).
+# --hub URL --key KEY [--name MACHINE] (the add-server command of the hub dashboard)
+# installs, then runs "pm2go startup daemon" and "pm2go link" (needs root). The key
+# goes to link on standard input, never on its command line.
 # Environment: PM2GO_VERSION, PM2GO_DIR, PM2GO_BASE_URL, PM2GO_REPO
 # (default rpsoftech/GolangServers).
 set -eu
@@ -19,6 +23,9 @@ version=${PM2GO_VERSION:-}
 dir=${PM2GO_DIR:-/usr/local/bin}
 base=${PM2GO_BASE_URL:-}
 startup=
+hub=
+key=
+machine=
 dry=0
 
 die() {
@@ -27,7 +34,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -57,6 +64,21 @@ while [ $# -gt 0 ]; do
 			;;
 		esac
 		;;
+	--hub)
+		[ $# -ge 2 ] || die "--hub needs a value"
+		hub=$2
+		shift 2
+		;;
+	--key)
+		[ $# -ge 2 ] || die "--key needs a value"
+		key=$2
+		shift 2
+		;;
+	--name)
+		[ $# -ge 2 ] || die "--name needs a value"
+		machine=$2
+		shift 2
+		;;
 	--dry-run)
 		dry=1
 		shift
@@ -69,6 +91,18 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
+
+if [ -n "$hub" ] || [ -n "$key" ]; then
+	if [ -z "$hub" ] || [ -z "$key" ]; then die "--hub and --key go together"; fi
+	case $hub in
+	http://* | https://*) ;;
+	*) die "--hub must be an http:// or https:// address" ;;
+	esac
+	[ -z "$startup" ] || die "--startup and --hub cannot be combined (--hub installs the agent service itself)"
+	if [ "$dry" -eq 0 ] && [ "${PM2GO_SKIP_ROOT_CHECK:-0}" != 1 ] && [ "$(id -u)" -ne 0 ]; then
+		die "linking a host installs a system service: run as root (curl ... | sudo sh -s -- ...)"
+	fi
+fi
 [ "$(uname -s)" = Linux ] || die "only Linux is supported (got $(uname -s))"
 case $(uname -m) in
 x86_64 | amd64) arch=amd64 ;;
@@ -141,4 +175,15 @@ echo "installed $dir/pm2go"
 if [ -n "$startup" ]; then
 	echo "running: pm2go startup $startup"
 	"$dir/pm2go" startup "$startup"
+fi
+
+if [ -n "$hub" ]; then
+	echo "running: pm2go startup daemon"
+	"$dir/pm2go" startup daemon || die "could not install the agent service"
+	n=0
+	until printf '%s\n' "$key" | "$dir/pm2go" link --hub "$hub" --key-stdin ${machine:+--name "$machine"}; do
+		n=$((n + 1))
+		[ "$n" -lt 20 ] || die "pm2go link failed; the binary is installed, run pm2go link yourself"
+		sleep 1
+	done
 fi

@@ -56,6 +56,7 @@ On start the hub opens `logs.db`, then `Registry.AttachLogStore` loads the newes
 
 ## Not done
 
+- Log text alert rules (`log_pattern`, see `pm2go-log-pattern-alerts.md`) read the ring too.
 - Alert rules do not fall back to `logs.db` after a restart (the preloaded ring covers it).
 - No export, no regular-expression search, no saved searches.
 - Search results cannot be sorted oldest first through the API (the UI reverses a page).

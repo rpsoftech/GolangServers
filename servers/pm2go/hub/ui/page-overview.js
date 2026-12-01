@@ -7,11 +7,11 @@ async function pageOverview() {
   const search = h('input', { type: 'search', placeholder: 'Filter servers, groups, tags', 'aria-label': 'Filter servers', value: view.q, on: { input: () => { view = { ...view, q: search.value }; sync(); } } });
   const bar = tagFilterBar(v => { view = v; sync(); });
   function sync() { setHashQuery(viewQuery(view)); if (search.value !== view.q) search.value = view.q; bar.update(labels, view); draw(); }
-  main.append(h('h1', {}, 'Servers'), h('div', { class: 'sub' }, 'Hosts reporting to this hub'), strip, h('div', { class: 'filterbar' }, search), bar.el, body);
+  main.append(h('div', { class: 'row spread' }, h('h1', {}, 'Servers'), typeof addServerButton === 'function' ? addServerButton() : null), h('div', { class: 'sub' }, 'Hosts reporting to this hub'), strip, h('div', { class: 'filterbar' }, search), bar.el, body);
   function toggleTag(t) { view = { ...view, tags: view.tags.includes(t) ? view.tags.filter(x => x !== t) : [...view.tags, t] }; sync(); }
   function draw() {
     if (!loaded) return;
-    if (!servers.length) { body.replaceChildren(h('div', { class: 'empty card' }, 'No servers yet. Run  pm2go link --hub <this url> --key-file <file with the agent key>  on a host (create a key under Agent keys).')); return; }
+    if (!servers.length) { body.replaceChildren(h('div', { class: 'empty card' }, 'No servers yet. Use "Add server" (admin) for a one-line install command, or run  pm2go link --hub <this url> --key-file <file with the agent key>  on a host (create a key under Agent keys).')); return; }
     const list = filterServers(servers, labels, view);
     if (!list.length) { body.replaceChildren(h('div', { class: 'empty card' }, 'No server matches the filter')); return; }
     const groups = groupServers(list, labels);

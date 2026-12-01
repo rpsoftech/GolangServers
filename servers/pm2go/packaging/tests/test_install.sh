@@ -14,6 +14,10 @@ seed_release() {
 		cat >"$FAKE_DIR/remote/pm2go-linux-$a" <<EOF
 #!/bin/sh
 echo "pm2go \$*" >>"$T/ran.log"
+if [ "\$1" = link ]; then
+	cat >"$T/link.stdin"
+	if [ -f "$T/link.fail" ] && [ ! -f "$T/link.failed" ]; then : >"$T/link.failed"; exit 1; fi
+fi
 echo "pm2go test-$a"
 EOF
 	done
@@ -151,6 +155,51 @@ run_install --dir "$T/bin"
 assert_fails "must fail" $RC
 assert_has "message" "$T/err" "no pm2go-v* release"
 
+
+PM2GO_SKIP_ROOT_CHECK=1
+export PM2GO_SKIP_ROOT_CHECK
+new_case "--hub and --key install, start the service and link with the key on stdin"
+seed_release
+run_install --base-url "$BASE" --dir "$T/bin" --hub https://hub.example --key pm2go_ak_SECRET --name web-1
+assert_rc "exit" 0 $RC
+assert_has "startup daemon" "$T/ran.log" "pm2go startup daemon"
+assert_has "link with hub and name" "$T/ran.log" "pm2go link --hub https://hub.example --key-stdin --name web-1"
+assert_eq "key on stdin" "pm2go_ak_SECRET" "$(cat "$T/link.stdin")"
+assert_lacks "key not on any command line" "$T/ran.log" "pm2go_ak_SECRET"
+assert_lacks "key not printed" "$T/out" "pm2go_ak_SECRET"
+
+new_case "--hub retries link until the daemon answers"
+seed_release
+: >"$T/link.fail"
+run_install --base-url "$BASE" --dir "$T/bin" --hub https://hub.example --key k1 --name web-1
+assert_rc "exit" 0 $RC
+assert_file "failed once" "$T/link.failed"
+
+new_case "--hub without --key is refused before any download"
+seed_release
+run_install --base-url "$BASE" --dir "$T/bin" --hub https://hub.example
+assert_fails "must fail" $RC
+assert_has "message" "$T/err" "--hub and --key go together"
+assert_no_file "nothing installed" "$T/bin/pm2go"
+
+new_case "--hub must be http or https"
+seed_release
+run_install --base-url "$BASE" --dir "$T/bin" --hub 'hub.example;rm' --key k
+assert_fails "must fail" $RC
+assert_has "message" "$T/err" "http:// or https://"
+
+PM2GO_SKIP_ROOT_CHECK=0
+export PM2GO_SKIP_ROOT_CHECK
+new_case "--hub is refused for a non-root user"
+seed_release
+if [ "$(id -u)" -ne 0 ]; then
+	run_install --base-url "$BASE" --dir "$T/bin" --hub https://hub.example --key k
+	assert_fails "must fail" $RC
+	assert_has "message" "$T/err" "run as root"
+else
+	pass
+	pass
+fi
 new_case "bad arguments and help"
 run_install --bogus
 assert_fails "must fail" $RC

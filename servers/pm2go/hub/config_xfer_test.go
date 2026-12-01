@@ -40,6 +40,7 @@ func seedSource(t *testing.T) (*Store, *Dispatcher, *Engine) {
 	rules := []Rule{
 		{Name: "cpu", Enabled: true, Level: "warning", Type: TypeProcCPU, Threshold: 80, DurationS: 60, Destinations: []string{tg.ID}, RunbookURL: "https://wiki.example.com/cpu"},
 		{Name: "metric", Enabled: true, Level: "critical", Type: TypeCustomMetric, Metric: "queue", Comparison: ">", Threshold: 5, Server: "web-*"},
+		{Name: "oom", Enabled: true, Level: "critical", Type: TypeLogPattern, Pattern: "out of memory", MatchMode: MatchContains, Count: 1, WindowS: 60, Destinations: []string{tg.ID}},
 		{Name: "offline", Enabled: false, Level: "critical", Type: TypeServerOffl, DurationS: 30, NotifyResolved: true},
 	}
 	for _, r := range rules {
@@ -55,6 +56,7 @@ func seedSource(t *testing.T) (*Store, *Dispatcher, *Engine) {
 		t.Fatal(err)
 	}
 	for k, v := range map[string]any{"host_metrics": HostMetricsSettings{IntervalS: 30}, logRetentionKey: logRetention{Days: 9, MaxMB: 50},
+		settingStatusPage: StatusPageSettings{Enabled: true, Title: "Status", Items: []StatusItemConfig{{Kind: statusKindProcess, Server: "web1", Name: "api", Label: "API"}}},
 		setBackupSchedule: "daily 03:00", setBackupKeepHours: 48, settingOIDC: OIDCSettings{Enabled: true, Issuer: "https://idp.example.com", ClientID: "cid", ClientSecret: "oidc-client-secret-!!", DefaultRole: "viewer", Scopes: "openid"},
 		settingOps: OpsSettings{HubName: "SOURCE-HUB", HeartbeatURL: "https://hb.example.com/SECRETPING", HeartbeatInterval: 120}} {
 		if err := e.store.PutSetting(k, v); err != nil {
@@ -306,7 +308,7 @@ func TestReplaceRemovesAndMergeKeeps(t *testing.T) {
 			removes++
 		}
 	}
-	if removes != 2 { // metric and offline; the other sections are absent from this file and untouched
+	if removes != 3 { // metric, oom and offline; the other sections are absent from this file and untouched
 		t.Fatalf("replace plan: %+v", p.Changes)
 	}
 	for _, c := range p.Changes {

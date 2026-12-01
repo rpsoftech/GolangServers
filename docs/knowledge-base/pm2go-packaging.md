@@ -32,3 +32,7 @@ deb and rpm packages, a checksum-verifying install script and generated release 
 ## Verification status
 
 Verified locally: all shell tests with sh, dash and bash, shellcheck clean. Verified in CI only: nfpm install and real package builds, `dpkg-deb` and `rpm` inspection, `dpkg -i` and the install script against a served directory. Not verified: installing the rpm on a real RPM-based distribution, the release job (tag), release notes from real merge history, `install.sh --startup` as root on a real host, arm64 binaries run.
+
+## Agent install flags (issue #195)
+
+`install.sh --hub URL --key KEY [--name MACHINE]` installs, runs `pm2go startup daemon` and `pm2go link --key-stdin` (root needed, checked before the download). The hub serves the script at `/install.sh` from an embedded copy (`hub/installscript/install.sh`, kept identical by `TestInstallScriptCopyMatches`: edit this file, then copy it). See [pm2go-add-server.md](pm2go-add-server.md).

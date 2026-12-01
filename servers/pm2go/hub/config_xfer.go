@@ -150,6 +150,7 @@ var settingSpecs = []settingSpec{
 	{key: settingFlow, zero: func() any { return &WorkflowSettings{} }},
 	{key: settingTelegramBot, zero: func() any { return &BotSettings{} }},
 	{key: settingOps, zero: func() any { return &OpsSettings{} }, local: []string{"hub_name", "heartbeat_url"}},
+	{key: settingStatusPage, zero: func() any { return &StatusPageSettings{} }},
 	{key: settingOIDC, zero: func() any { return &OIDCSettings{} }, secrets: []string{"client_secret"}},
 	{key: setBackupSchedule, zero: func() any { return new(string) }, check: func(v any) error {
 		if s := *v.(*string); s != "" {

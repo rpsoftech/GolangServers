@@ -47,6 +47,10 @@ Cookie sessions are `SameSite=Strict`; the token is a second layer. It applies t
 On every response: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb, interest-cohort off), `Cross-Origin-Opener-Policy: same-origin`, and the CSP (`default-src 'self'`, inline styles allowed, `connect-src 'self' ws: wss:`, `img-src 'self' data:`, plus `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'self'`).
 `Strict-Transport-Security: max-age=31536000` when the request is HTTPS (built-in TLS, or `X-Forwarded-Proto: https` with trust-proxy). The TLS wrapper in `tls.go` sets it too. Responses under `/api/` also get `Cache-Control: no-store`.
 
+## Public status page
+
+`/status...` is the one public, unauthenticated surface besides `/healthz`. It has its own limiter (`PMGO_STATUS_RATE_LIMIT`), its own stricter CSP and a fixed payload; see [pm2go-status-page.md](pm2go-status-page.md).
+
 ## Decisions and lessons
 
 - Token derived from the cookie instead of stored in the database: no migration (versions are reserved for other issues), no extra state to expire.
