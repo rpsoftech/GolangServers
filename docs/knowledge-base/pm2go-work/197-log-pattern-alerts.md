@@ -1,6 +1,6 @@
 # #197: pm2go alerts: rules that match log text patterns
 
-Status: in review
+Status: done, merged (PR #205)
 Branch: feat/log-pattern-alerts
 PR: (see GitHub)
 Issue: https://github.com/rpsoftech/GolangServers/issues/197

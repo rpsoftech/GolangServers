@@ -1,4 +1,4 @@
-# Next working session plan (waves A to D done, wave E next)
+# Next working session plan (waves A to E done; nothing left for sessions except the items below)
 
 Plan so work can start the moment the limit resets, with nothing to decide first. Read [orchestration-playbook.md](orchestration-playbook.md) for the rules every worker prompt must carry. Report of the project so far: [pm2go-project-report.md](pm2go-project-report.md).
 
@@ -8,7 +8,8 @@ Plan so work can start the moment the limit resets, with nothing to decide first
 - Wave B merged 2026-11-30: #136, #134, #164, #162, #163.
 - Wave C merged 2026-11-30: #135, #137, #165, #169, #167 (PRs #190, #191, #188, #189, #187). Prompts used: [pm2go-wave-c.md](pm2go-wave-c.md).
 - Wave D merged 2026-12-01: #175 Help link (PR #200), #166 soak, chaos and fuzz (PR #202), #199 Linux Docker verification (PR #203).
-- Wave E (new issues): #195 add-server install command, #196 config export and import, #197 log-text alert rules, #198 public status page; then #143 OpenAPI last, because it must describe the final routes. #201 (backup upload to the owner's file server through a file queue) is deferred until pm2go is on `main` and the file server contract exists.
+- Wave E merged 2026-12-01: #195 add-server install command (PR #207), #196 config export and import (PR #208), #197 log-text alert rules (PR #205), #198 public status page (PR #206), #143 OpenAPI spec, Postman collection and route check (PR #210). Also merged: three review fixes (Telegram bot lock, install.sh release lookup, portable CLI tests) in PR #209.
+- Open for sessions: #211 flaky `TestEndToEnd` restart check. Deferred: #201 backup upload to the owner's file server through a file queue (until pm2go is on `main` and the file server contract exists). For the owner: #106 manual verification, review and merge of PR #88.
 - Migrations used so far: 1 to 4, 6 to 10, 14 (backup runs), 15 (secret key check). Wave C used 11 (#135), 13 (#137), 16 (#165); 17 spare. #136 and #164 used none.
 
 ## Pre-flight (5 minutes, coordinator)

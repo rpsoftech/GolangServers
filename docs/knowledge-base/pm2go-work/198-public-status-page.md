@@ -1,6 +1,6 @@
 # #198: Public read-only status page
 
-Status: in review
+Status: done, merged (PR #206)
 Branch: feat/public-status-page
 PR: (see PR list)
 Issue: https://github.com/rpsoftech/GolangServers/issues/198

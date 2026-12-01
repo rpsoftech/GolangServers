@@ -1,6 +1,6 @@
 # #195: pm2go dashboard: add-server dialog with a one-line agent install command
 
-Status: PR open (see PR line)
+Status: done, merged (PR #207)
 Branch: feat/add-server-install
 PR: (set when opened)
 Issue: https://github.com/rpsoftech/GolangServers/issues/195
