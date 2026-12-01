@@ -98,10 +98,18 @@ func TestEndToEnd(t *testing.T) {
 	}
 	contains(t, o, "e2e", "stopped")
 
-	if c, o, _ = run("restart", "e2e"); c != 0 {
+	// like start, restart returns while the child is still launching, so
+	// wait for the state instead of reading the output of the command once
+	if c, _, _ = run("restart", "e2e"); c != 0 {
 		t.Fatalf("restart: %d", c)
-	} else {
-		contains(t, o, "online")
+	}
+	for end := time.Now().Add(30 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if _, o, _ = run("ls"); strings.Contains(o, "online") {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("e2e never came online after restart:\n%s", o)
+		}
 	}
 	if c, _, e = run("scale", "e2e", "2"); c != 0 {
 		t.Fatalf("scale: %d %q", c, e)
