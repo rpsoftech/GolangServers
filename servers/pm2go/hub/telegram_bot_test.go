@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -514,3 +515,118 @@ func TestBotKeyboardMemoryIsBounded(t *testing.T) {
 
 // silencesNow lists the silences in effect, for tests.
 func (s *Store) silencesNow(now time.Time) []Silence { return NewSilences(s).Current(now) }
+
+// pressUpdate builds a callback update the way Telegram delivers it.
+func pressUpdate(t *testing.T, id, tgUser, chat int64, data string) tgUpdate {
+	t.Helper()
+	raw := fmt.Sprintf(`{"update_id":%d,"callback_query":{"id":"cb%d","from":{"id":%d},"data":%q,"message":{"message_id":77,"chat":{"id":%d}}}}`,
+		id, id, tgUser, data, chat)
+	var u tgUpdate
+	if err := json.Unmarshal([]byte(raw), &u); err != nil {
+		t.Fatal(err)
+	}
+	return u
+}
+
+func TestBotKeyboardNotBlockedBySlowAction(t *testing.T) {
+	b := newBotEnv(t, 0)
+	b.fire(t)
+	started, release := make(chan struct{}), make(chan struct{})
+	b.bot.command = func(string, common.Command) error {
+		close(started)
+		<-release
+		return nil
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		b.bot.handleCallback(context.Background(), LoadBotSettings(b.store), b.dest, pressUpdate(t, 1, tgCarol, botChat, b.data[actRestart]))
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("slow restart never started")
+	}
+	kbDone := make(chan any, 1)
+	go func() {
+		kbDone <- b.bot.Keyboard(b.dest, Message{AlertKey: "k2", Rule: "cpu", Server: "s1", State: StateFiring})
+	}()
+	select {
+	case kb := <-kbDone:
+		if kb == nil {
+			t.Fatal("want a keyboard while the action runs")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Keyboard blocked while a slow action runs")
+	}
+	close(release)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("callback did not finish")
+	}
+	if got := b.api.byMethod("answerCallbackQuery"); len(got) != 1 || got[0].body["text"] != "Restart sent." {
+		t.Fatalf("answers: %v", got)
+	}
+}
+
+func TestBotSimultaneousPressesRunActionOnce(t *testing.T) {
+	b := newBotEnv(t, 0)
+	b.fire(t)
+	var runs int32
+	release := make(chan struct{})
+	b.bot.command = func(string, common.Command) error {
+		atomic.AddInt32(&runs, 1)
+		<-release
+		return nil
+	}
+	s := LoadBotSettings(b.store)
+	var wg sync.WaitGroup
+	for i := int64(1); i <= 4; i++ {
+		wg.Add(1)
+		go func(i int64) {
+			defer wg.Done()
+			b.bot.handleCallback(context.Background(), s, b.dest, pressUpdate(t, i, tgCarol, botChat, b.data[actRestart]))
+		}(i)
+	}
+	// Three presses are refused while the first one still runs.
+	deadline := time.Now().Add(5 * time.Second)
+	for len(b.api.byMethod("answerCallbackQuery")) < 3 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	close(release)
+	wg.Wait()
+	if n := atomic.LoadInt32(&runs); n != 1 {
+		t.Fatalf("restart ran %d times, want 1", n)
+	}
+	done, replay := 0, 0
+	for _, c := range b.api.byMethod("answerCallbackQuery") {
+		switch c.body["text"] {
+		case "Restart sent.":
+			done++
+		case "Already done.":
+			replay++
+		}
+	}
+	if done != 1 || replay != 3 {
+		t.Fatalf("done=%d replay=%d", done, replay)
+	}
+}
+
+func TestBotFailedActionClearsInFlightMark(t *testing.T) {
+	b := newBotEnv(t, 0)
+	b.fire(t)
+	b.cmu.Lock()
+	b.cmdE = errors.New("agent offline")
+	b.cmu.Unlock()
+	if got := b.pressPoll(t, 1, tgCarol, botChat, b.data[actRestart]); got != "Failed: agent offline" {
+		t.Fatalf("answer: %q", got)
+	}
+	b.bot.mu.Lock()
+	defer b.bot.mu.Unlock()
+	for _, g := range b.bot.groups {
+		if len(g.busy) != 0 || g.used[actRestart] {
+			t.Fatalf("busy=%v used=%v", g.busy, g.used)
+		}
+	}
+}

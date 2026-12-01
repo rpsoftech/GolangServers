@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -197,6 +198,7 @@ func TestResolveStartTargets(t *testing.T) {
 }
 
 func TestResolveStartTargetsCommand(t *testing.T) {
+	commandOnPath(t, "sleep")
 	o, target, rest := parseStart(t, "sleep", "--name", "z", "--", "5")
 	cfgs, err := resolveStartTargets(o, target, rest)
 	if err != nil || len(cfgs) != 1 || cfgs[0].Name != "z" || !reflect.DeepEqual(cfgs[0].Args, []string{"5"}) {
@@ -524,6 +526,7 @@ func TestMainExitCodes(t *testing.T) {
 
 func TestCommandsAgainstFake(t *testing.T) {
 	shortHome(t)
+	commandOnPath(t, "sleep")
 	f := useFake(t, func(r common.Request) common.Response {
 		switch r.Method {
 		case common.MethodSave:
@@ -759,6 +762,9 @@ func TestConnectSpawn(t *testing.T) {
 }
 
 func TestDefaultDial(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("dialing a unix socket path from the temp dir fails on Windows")
+	}
 	home := shortHome(t)
 	if _, err := defaultDial(); err == nil {
 		t.Fatal("want error without a socket")

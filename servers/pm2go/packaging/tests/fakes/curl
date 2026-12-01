@@ -15,7 +15,18 @@ if [ -f "$FAKE_DIR/fail_urls" ] && grep -qF -- "$(basename "$url")" "$FAKE_DIR/f
 	exit 22
 fi
 case $url in
-*/releases\?*) src=$FAKE_DIR/remote/releases.json ;;
+*/releases\?*)
+	# page=1 (or none) is releases.json, page=N is releases-pN.json; later pages are empty.
+	page=$(printf '%s' "$url" | sed -n 's/.*[?&]page=\([0-9][0-9]*\).*/\1/p')
+	case ${page:-1} in
+	1) src=$FAKE_DIR/remote/releases.json ;;
+	*) src=$FAKE_DIR/remote/releases-p$page.json ;;
+	esac
+	[ -f "$src" ] || {
+		echo '[]' >"$out"
+		exit 0
+	}
+	;;
 *) src=$FAKE_DIR/remote/$(basename "$url") ;;
 esac
 [ -f "$src" ] || {

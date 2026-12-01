@@ -125,14 +125,23 @@ fetch() { # URL DEST
 
 if [ -z "$base" ]; then
 	if [ -z "$version" ]; then
+		# The repo shares releases with other components, so the newest pm2go-v*
+		# release can be many pages down. Walk the pages, newest first, until one
+		# shows up; stop at an empty page or after MAX_PAGES.
 		list=$(mktemp)
-		if ! curl -fsSL -o "$list" "https://api.github.com/repos/$REPO/releases?per_page=50"; then
-			rm -f "$list"
-			die "cannot list releases of $REPO (pass --version)"
-		fi
-		version=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(pm2go-v[^"]*\)".*/\1/p' "$list" | head -n 1)
+		page=1
+		max_pages=10
+		while [ -z "$version" ] && [ "$page" -le "$max_pages" ]; do
+			if ! curl -fsSL -o "$list" "https://api.github.com/repos/$REPO/releases?per_page=100&page=$page"; then
+				rm -f "$list"
+				die "cannot list releases of $REPO (pass --version)"
+			fi
+			grep -q '"tag_name"' "$list" || break
+			version=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(pm2go-v[^"]*\)".*/\1/p' "$list" | head -n 1)
+			page=$((page + 1))
+		done
 		rm -f "$list"
-		[ -n "$version" ] || die "no pm2go-v* release found in $REPO (pass --version)"
+		[ -n "$version" ] || die "no pm2go-v* release found in the newest $((page - 1)) page(s) of releases of $REPO (pass --version)"
 	fi
 	case $version in
 	pm2go-v*) ;;

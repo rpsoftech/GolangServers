@@ -45,3 +45,7 @@ Features tested only with fakes or on a Mac passed here too once run for real (`
 ## 2026-12 A hub started for a manual check writes to the real home
 
 `pm2go hub` keeps its state in `~/.pm2go-hub` unless `PMGO_HUB_HOME` is set (`PMGO_HOME` is the daemon's directory, a different variable). A manual run with only `PMGO_HOME` created a hub database and secret key in the user's real home. Set `PMGO_HUB_HOME` to a temp directory before every manual hub run.
+
+## 2026-12 Tests must not assume sh or sleep in PATH on Windows
+
+`go test ./servers/pm2go/...` failed on Windows machines without Git Bash in PATH, because CLI and validation tests used `sleep` and `sh` as commands that must exist. The tests now copy the test binary into a temp directory under the wanted name and put that directory first in PATH (`commandOnPath` in `cli` and `common`), so they behave the same on every OS and need no external tool. `TestDefaultDial` skips on Windows (dialing a unix socket in the temp dir fails there).
