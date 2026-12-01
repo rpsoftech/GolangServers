@@ -11,6 +11,7 @@ header nav{display:flex;gap:4px;flex:1}
 header nav a{color:var(--dim);padding:6px 12px;border-radius:6px}
 header nav a.on,header nav a:hover{color:var(--text);background:var(--panel2);text-decoration:none}
 main{padding:20px;max-width:1400px;margin:0 auto}
+footer.api-foot{max-width:1400px;margin:0 auto;padding:8px 20px 20px;font-size:12px;color:var(--dim)}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 10px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
 .sub{color:var(--dim);margin-bottom:16px}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}

@@ -1,0 +1,3423 @@
+{
+  "auth": {
+    "bearer": [
+      {
+        "key": "token",
+        "type": "string",
+        "value": "{{token}}"
+      }
+    ],
+    "type": "bearer"
+  },
+  "info": {
+    "description": "HTTP API of the pm2go hub (dashboard backend). This file is the source of truth:\n`hub/openapi_test.go` fails when a registered route is missing here, when this file\nlists a route the hub does not register, when a role differs from the one used in\n`Handler()`, or when a path parameter is undeclared. The Postman collection in\n`hub/postman/` is generated from it. See docs/knowledge-base/pm2go-api.md.\n\nErrors are JSON `{\"error\": \"...\", \"request_id\": \"...\"}`; the request id is also the\n`X-Request-Id` response header and appears in the access log.\n\nRoles are ordered viewer < operator < admin. `x-pm2go-role` is the minimum role of an\noperation. An API token carries a role cap and can never exceed the role of its user.\n`x-pm2go-session-only: true` marks operations that refuse API tokens (they hold or mint\nsecrets). Unsafe methods sent with a session cookie need the `X-CSRF-Token` header\n(`GET /api/csrf`); bearer requests do not.",
+    "name": "pm2go hub API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "description": "Health",
+      "item": [
+        {
+          "name": "This specification",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "openapi.yaml"
+              ],
+              "raw": "{{baseUrl}}/api/openapi.yaml"
+            }
+          }
+        },
+        {
+          "name": "Liveness probe",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "healthz"
+              ],
+              "raw": "{{baseUrl}}/healthz"
+            }
+          }
+        },
+        {
+          "name": "Checksum-verifying install script for the agent (add-server flow)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public\n\nPublic on purpose: it is the same script as in the repository and holds no secret; the agent key travels in the command line.",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "install.sh"
+              ],
+              "raw": "{{baseUrl}}/install.sh"
+            }
+          }
+        },
+        {
+          "name": "Prometheus metrics of the hub",
+          "request": {
+            "description": "Role: viewer\n\nNeeds an API token (a session is refused with 403). Use a token with role cap viewer for the scraper.",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metrics"
+              ],
+              "raw": "{{baseUrl}}/metrics"
+            }
+          }
+        },
+        {
+          "name": "Public read-only status page (HTML)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public\n\nAnswers 404 while the page is disabled in the settings. Own rate limit and headers.",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "status"
+              ],
+              "raw": "{{baseUrl}}/status"
+            }
+          }
+        },
+        {
+          "name": "Static file of the status page (status.js, status.css)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "status",
+                ":file"
+              ],
+              "raw": "{{baseUrl}}/status/:file",
+              "variable": [
+                {
+                  "key": "file",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "meta"
+    },
+    {
+      "description": "Sign in",
+      "item": [
+        {
+          "name": "Sign-in methods the login page offers (password, single sign-on)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "options"
+              ],
+              "raw": "{{baseUrl}}/api/auth/options"
+            }
+          }
+        },
+        {
+          "name": "CSRF token for a session (send it as X-CSRF-Token on unsafe methods)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "csrf"
+              ],
+              "raw": "{{baseUrl}}/api/csrf"
+            }
+          }
+        },
+        {
+          "name": "Sign in with username and password (sets the session cookie)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"password\": \"change-me\",\n  \"username\": \"admin\"\n}"
+            },
+            "description": "Role: public",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ],
+              "raw": "{{baseUrl}}/api/login"
+            }
+          }
+        },
+        {
+          "name": "Sign out and clear the session cookie",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logout"
+              ],
+              "raw": "{{baseUrl}}/api/logout"
+            }
+          }
+        },
+        {
+          "name": "The signed-in user, also while the password must still be changed",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ],
+              "raw": "{{baseUrl}}/api/me"
+            }
+          }
+        },
+        {
+          "name": "Change the own password",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"current\": \"old-password\",\n  \"new\": \"a-longer-new-password\"\n}"
+            },
+            "description": "Role: viewer",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "password"
+              ],
+              "raw": "{{baseUrl}}/api/password"
+            }
+          }
+        },
+        {
+          "name": "Identity provider callback (sets the session cookie, redirects)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "oidc",
+                "callback"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "state",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "code",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "error",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "iss",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/auth/oidc/callback"
+            }
+          }
+        },
+        {
+          "name": "Start single sign-on (redirects to the identity provider)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "oidc",
+                "login"
+              ],
+              "query": [
+                {
+                  "description": "Dashboard path to open after sign-in",
+                  "disabled": true,
+                  "key": "next",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/auth/oidc/login"
+            }
+          }
+        }
+      ],
+      "name": "auth"
+    },
+    {
+      "description": "Hosts",
+      "item": [
+        {
+          "name": "WebSocket of a host agent",
+          "request": {
+            "auth": {
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{agentKey}}"
+                }
+              ],
+              "type": "bearer"
+            },
+            "description": "Role: agent\n\nUpgrade request. The agent key is sent as `Authorization Bearer` and the first message is a hello envelope. Not for scripts.",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "ws"
+              ],
+              "raw": "{{baseUrl}}/agent/ws"
+            }
+          }
+        },
+        {
+          "name": "All known hosts with their processes",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers"
+              ],
+              "raw": "{{baseUrl}}/api/servers"
+            }
+          }
+        },
+        {
+          "name": "One host",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Call an action the app registered through the SDK",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"args\": {},\n  \"name\": \"clear-cache\",\n  \"target\": \"api\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "action"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/action",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send a process command to a host (restart, stop, reload, scale, flush, save, ...)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"action\": \"restart\",\n  \"target\": \"api\"\n}"
+            },
+            "description": "Role: operator\n\nOperators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator).",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "command"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/command",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Custom metrics history reported by an app through the SDK",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "custom"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "description": "Time range",
+                  "disabled": true,
+                  "key": "range",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/custom",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mounts, network interfaces and file descriptor history of a host",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "host-metrics"
+              ],
+              "query": [
+                {
+                  "description": "Time range",
+                  "disabled": true,
+                  "key": "range",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/host-metrics",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CPU and memory history of a host (JSON, or CSV with format=csv)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "metrics"
+              ],
+              "query": [
+                {
+                  "description": "Time range",
+                  "disabled": true,
+                  "key": "range",
+                  "value": ""
+                },
+                {
+                  "description": "csv for a CSV download",
+                  "disabled": true,
+                  "key": "format",
+                  "value": ""
+                },
+                {
+                  "description": "procs = one series per process (CSV)",
+                  "disabled": true,
+                  "key": "series",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/metrics",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set the group and tags of a host",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"group\": \"production\",\n  \"tags\": [\n    \"web\",\n    \"eu\"\n  ]\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "tags"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/tags",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the group and tags of a host",
+          "request": {
+            "description": "Role: operator",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "tags"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/tags",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Groups and tags of every host",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tags"
+              ],
+              "raw": "{{baseUrl}}/api/tags"
+            }
+          }
+        }
+      ],
+      "name": "servers"
+    },
+    {
+      "description": "Live logs",
+      "item": [
+        {
+          "name": "Delete stored logs",
+          "request": {
+            "description": "Role: admin\n\nGive server, proc or before, or all=1 to delete everything.",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "description": "Unix ms",
+                  "disabled": true,
+                  "key": "before",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "all",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/logs"
+            }
+          }
+        },
+        {
+          "name": "Lines around one stored log line",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "context"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "id",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "n",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/logs/context"
+            }
+          }
+        },
+        {
+          "name": "Set how many days stored logs are kept",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"days\": 14\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "retention"
+              ],
+              "raw": "{{baseUrl}}/api/logs/retention"
+            }
+          }
+        },
+        {
+          "name": "Search the stored logs",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "search"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "description": "Search text",
+                  "disabled": true,
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "stream",
+                  "value": ""
+                },
+                {
+                  "description": "Fingerprint of an error group",
+                  "disabled": true,
+                  "key": "fp",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "errors",
+                  "value": ""
+                },
+                {
+                  "description": "Unix ms",
+                  "disabled": true,
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "description": "Unix ms",
+                  "disabled": true,
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "before_id",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/logs/search"
+            }
+          }
+        },
+        {
+          "name": "Size and retention of the stored logs",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "stats"
+              ],
+              "raw": "{{baseUrl}}/api/logs/stats"
+            }
+          }
+        },
+        {
+          "name": "WebSocket with live log lines",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logs",
+                "ws"
+              ],
+              "raw": "{{baseUrl}}/api/logs/ws"
+            }
+          }
+        },
+        {
+          "name": "Most recent log lines of a host held in memory",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "logs"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "description": "Number of lines",
+                  "disabled": true,
+                  "key": "n",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/logs",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "logs"
+    },
+    {
+      "description": "Events",
+      "item": [
+        {
+          "name": "Deployments (JSON, or CSV with format=csv)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "deployments"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "name",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "since",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                },
+                {
+                  "description": "csv for a CSV download",
+                  "disabled": true,
+                  "key": "format",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/deployments"
+            }
+          }
+        },
+        {
+          "name": "Recent events (starts, crashes, commands)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/events"
+            }
+          }
+        },
+        {
+          "name": "Errors apps reported, grouped by fingerprint (JSON, or CSV)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "description": "csv for a CSV download",
+                  "disabled": true,
+                  "key": "format",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/issues"
+            }
+          }
+        },
+        {
+          "name": "Resolve or reopen an issue",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"id\": 12,\n  \"status\": \"resolved\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "issues",
+                "status"
+              ],
+              "raw": "{{baseUrl}}/api/issues/status"
+            }
+          }
+        }
+      ],
+      "name": "events"
+    },
+    {
+      "description": "Alert rules",
+      "item": [
+        {
+          "name": "Alerts that are pending or firing now",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "active"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/active"
+            }
+          }
+        },
+        {
+          "name": "Rules that fire and resolve too often",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "flapping"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/flapping"
+            }
+          }
+        },
+        {
+          "name": "Fired and resolved alerts (JSON, or CSV with format=csv)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "history"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                },
+                {
+                  "description": "csv for a CSV download",
+                  "disabled": true,
+                  "key": "format",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/alerts/history"
+            }
+          }
+        },
+        {
+          "name": "Alert rules",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "rules"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/rules"
+            }
+          }
+        },
+        {
+          "name": "Create an alert rule",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"duration_s\": 300,\n  \"enabled\": true,\n  \"level\": \"warning\",\n  \"name\": \"High CPU\",\n  \"threshold\": 90,\n  \"type\": \"cpu\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "rules"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/rules"
+            }
+          }
+        },
+        {
+          "name": "Replace an alert rule",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "rules",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/rules/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete an alert rule",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "rules",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/rules/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Acknowledge workflow settings",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "workflow"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/workflow"
+            }
+          }
+        },
+        {
+          "name": "Change acknowledge workflow settings",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"ack_notify\": true\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "workflow"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/workflow"
+            }
+          }
+        },
+        {
+          "name": "Acknowledge an alert",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"ack_for_s\": 3600,\n  \"note\": \"looking into it\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                ":key",
+                "ack"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/:key/ack",
+              "variable": [
+                {
+                  "description": "Alert key (rule id",
+                  "key": "key",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove the acknowledgement of an alert",
+          "request": {
+            "description": "Role: operator",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                ":key",
+                "unack"
+              ],
+              "raw": "{{baseUrl}}/api/alerts/:key/unack",
+              "variable": [
+                {
+                  "description": "Alert key (rule id",
+                  "key": "key",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "alerts"
+    },
+    {
+      "description": "Notification channels",
+      "item": [
+        {
+          "name": "Delivery attempts of alert notifications",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "alerts",
+                "deliveries"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "history_id",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/alerts/deliveries"
+            }
+          }
+        },
+        {
+          "name": "Notification channels (secrets are masked)",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "channels"
+              ],
+              "raw": "{{baseUrl}}/api/channels"
+            }
+          }
+        },
+        {
+          "name": "Create a notification channel",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"config\": {\n    \"chat_id\": \"-1001234\"\n  },\n  \"enabled\": true,\n  \"min_level\": \"warning\",\n  \"name\": \"Ops chat\",\n  \"type\": \"telegram\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "channels"
+              ],
+              "raw": "{{baseUrl}}/api/channels"
+            }
+          }
+        },
+        {
+          "name": "Replace a notification channel",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "channels",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/channels/:id",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete a notification channel",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "channels",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/channels/:id",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send a test notification through a channel",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "channels",
+                ":id",
+                "test"
+              ],
+              "raw": "{{baseUrl}}/api/channels/:id/test",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Silences (active ones, or also ended ones with ended=1)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "silences"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "ended",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/silences"
+            }
+          }
+        },
+        {
+          "name": "Silence alerts that match a server, process or rule for a time",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"comment\": \"maintenance\",\n  \"duration_s\": 3600,\n  \"server\": \"web-1\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "silences"
+              ],
+              "raw": "{{baseUrl}}/api/silences"
+            }
+          }
+        },
+        {
+          "name": "End a silence",
+          "request": {
+            "description": "Role: operator",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "silences",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/silences/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Telegram inline button settings (token masked)",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "telegram-bot"
+              ],
+              "raw": "{{baseUrl}}/api/telegram-bot"
+            }
+          }
+        },
+        {
+          "name": "Change the Telegram inline button settings",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"enabled\": true\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "telegram-bot"
+              ],
+              "raw": "{{baseUrl}}/api/telegram-bot"
+            }
+          }
+        }
+      ],
+      "name": "channels"
+    },
+    {
+      "description": "Users",
+      "item": [
+        {
+          "name": "Audit log (JSON, or CSV with format=csv)",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "audit"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "user",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "action",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "failed",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "before",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                },
+                {
+                  "description": "csv for a CSV download",
+                  "disabled": true,
+                  "key": "format",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/audit"
+            }
+          }
+        },
+        {
+          "name": "Sign the own user out everywhere",
+          "request": {
+            "description": "Role: viewer (session only: API tokens are refused)",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "sessions",
+                "revoke-all"
+              ],
+              "raw": "{{baseUrl}}/api/sessions/revoke-all"
+            }
+          }
+        },
+        {
+          "name": "Own API tokens (an admin sees all with all=1)",
+          "request": {
+            "description": "Role: viewer (session only: API tokens are refused)",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tokens"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "all",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/tokens"
+            }
+          }
+        },
+        {
+          "name": "Create an API token (the secret is shown once)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"expires_days\": 90,\n  \"name\": \"ci\",\n  \"role_cap\": \"viewer\"\n}"
+            },
+            "description": "Role: viewer (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tokens"
+              ],
+              "raw": "{{baseUrl}}/api/tokens"
+            }
+          }
+        },
+        {
+          "name": "Revoke an API token",
+          "request": {
+            "description": "Role: viewer (session only: API tokens are refused)",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tokens",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/tokens/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Users",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "raw": "{{baseUrl}}/api/users"
+            }
+          }
+        },
+        {
+          "name": "Create a user",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"password\": \"a-long-first-password\",\n  \"role\": \"operator\",\n  \"username\": \"alice\"\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "raw": "{{baseUrl}}/api/users"
+            }
+          }
+        },
+        {
+          "name": "Change the role or the disabled flag of a user",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"disabled\": false,\n  \"role\": \"viewer\"\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/users/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete a user",
+          "request": {
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/users/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set a new password for a user (the user must change it at the next sign-in)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"password\": \"a-long-temporary-password\"\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":id",
+                "password"
+              ],
+              "raw": "{{baseUrl}}/api/users/:id/password",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sign a user out everywhere (sessions and API tokens)",
+          "request": {
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                ":id",
+                "revoke-sessions"
+              ],
+              "raw": "{{baseUrl}}/api/users/:id/revoke-sessions",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "users"
+    },
+    {
+      "description": "Per-host agent keys and the add-server command",
+      "item": [
+        {
+          "name": "Agent keys (names and state only, never the secret)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent-keys"
+              ],
+              "raw": "{{baseUrl}}/api/agent-keys"
+            }
+          }
+        },
+        {
+          "name": "Create an agent key (the secret is shown once)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"bound_machine\": \"web-1\",\n  \"expires_days\": 365,\n  \"name\": \"web-1\"\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent-keys"
+              ],
+              "raw": "{{baseUrl}}/api/agent-keys"
+            }
+          }
+        },
+        {
+          "name": "Turn the shared agent key from the hub config on or off",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"enabled\": false\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent-keys",
+                "legacy"
+              ],
+              "raw": "{{baseUrl}}/api/agent-keys/legacy"
+            }
+          }
+        },
+        {
+          "name": "Revoke an agent key",
+          "request": {
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent-keys",
+                ":id",
+                "revoke"
+              ],
+              "raw": "{{baseUrl}}/api/agent-keys/:id/revoke",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replace an agent key; the old one works for the grace period",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"grace_minutes\": 60\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "agent-keys",
+                ":id",
+                "rotate"
+              ],
+              "raw": "{{baseUrl}}/api/agent-keys/:id/rotate",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mint an agent key for a new host and return the one-line install command",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"expires_days\": 7,\n  \"machine\": \"web-1\",\n  \"sudo\": true\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                "add"
+              ],
+              "raw": "{{baseUrl}}/api/servers/add"
+            }
+          }
+        }
+      ],
+      "name": "agent-keys"
+    },
+    {
+      "description": "Over-the-air updates and rollouts",
+      "item": [
+        {
+          "name": "Ask a host to install an update",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"version\": \"pm2go-v1.2.3\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "update",
+                "apply"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/update/apply",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ask a host to check for an update",
+          "request": {
+            "description": "Role: operator",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "update",
+                "check"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/update/check",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set the update policy of a host",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"channel\": \"production\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "update",
+                "policy"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/update/policy",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ask a host to return to the previous version",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "update",
+                "rollback"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/update/rollback",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Version and update state of every host",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates"
+              ],
+              "raw": "{{baseUrl}}/api/updates"
+            }
+          }
+        },
+        {
+          "name": "Look for new releases now",
+          "request": {
+            "description": "Role: operator",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates",
+                "refresh"
+              ],
+              "raw": "{{baseUrl}}/api/updates/refresh"
+            }
+          }
+        },
+        {
+          "name": "Rollouts",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates",
+                "rollouts"
+              ],
+              "raw": "{{baseUrl}}/api/updates/rollouts"
+            }
+          }
+        },
+        {
+          "name": "Start a staged rollout of a version to a set of hosts",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"servers\": [\n    \"web-1\",\n    \"web-2\"\n  ],\n  \"version\": \"pm2go-v1.2.3\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates",
+                "rollouts"
+              ],
+              "raw": "{{baseUrl}}/api/updates/rollouts"
+            }
+          }
+        },
+        {
+          "name": "One rollout",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates",
+                "rollouts",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/updates/rollouts/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Abort a rollout",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updates",
+                "rollouts",
+                ":id",
+                "abort"
+              ],
+              "raw": "{{baseUrl}}/api/updates/rollouts/:id/abort",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "updates"
+    },
+    {
+      "description": "Remote profiling and request traces",
+      "item": [
+        {
+          "name": "Agent uploads a captured profile",
+          "request": {
+            "auth": {
+              "bearer": [
+                {
+                  "key": "token",
+                  "type": "string",
+                  "value": "{{agentKey}}"
+                }
+              ],
+              "type": "bearer"
+            },
+            "description": "Role: agent\n\nQuery parameters job, machine, proc, kind and pid identify the capture job the hub started. Body is the raw profile.",
+            "header": [],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "job",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "machine",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "kind",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "pid",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/agent/profiles"
+            }
+          }
+        },
+        {
+          "name": "Stored profiles",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/profiles"
+            }
+          }
+        },
+        {
+          "name": "Capture jobs in progress or recently finished",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "jobs"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/profiles/jobs"
+            }
+          }
+        },
+        {
+          "name": "A profile as a tree for the flame graph",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                ":id"
+              ],
+              "query": [
+                {
+                  "description": "Sample type of the profile",
+                  "disabled": true,
+                  "key": "sample",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/profiles/:id",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete a stored profile",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/profiles/:id",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "The raw pprof file",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                ":id",
+                "download"
+              ],
+              "raw": "{{baseUrl}}/api/profiles/:id/download",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Capture a CPU, heap, goroutine, mutex or block profile of a process",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"kind\": \"cpu\",\n  \"seconds\": 30,\n  \"target\": \"api\"\n}"
+            },
+            "description": "Role: operator",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "profile"
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/profile",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request statistics per route of an app (SDK tracing)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "servers",
+                ":name",
+                "routes"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "route",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "method",
+                  "value": ""
+                },
+                {
+                  "description": "Time range",
+                  "disabled": true,
+                  "key": "range",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/servers/:name/routes",
+              "variable": [
+                {
+                  "description": "Host (machine) name",
+                  "key": "name",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Request traces reported by apps",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "traces"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "key": "server",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "proc",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "route",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "method",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "min_ms",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "before",
+                  "value": ""
+                },
+                {
+                  "disabled": true,
+                  "key": "limit",
+                  "value": ""
+                },
+                {
+                  "description": "Time range",
+                  "disabled": true,
+                  "key": "range",
+                  "value": ""
+                }
+              ],
+              "raw": "{{baseUrl}}/api/traces"
+            }
+          }
+        },
+        {
+          "name": "One trace with its spans",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "traces",
+                ":id"
+              ],
+              "raw": "{{baseUrl}}/api/traces/:id",
+              "variable": [
+                {
+                  "description": "Numeric id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "profiling"
+    },
+    {
+      "description": "Hub backups",
+      "item": [
+        {
+          "name": "Backups and the backup settings",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "backups"
+              ],
+              "raw": "{{baseUrl}}/api/backups"
+            }
+          }
+        },
+        {
+          "name": "Make a backup now",
+          "request": {
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "backups"
+              ],
+              "raw": "{{baseUrl}}/api/backups"
+            }
+          }
+        },
+        {
+          "name": "Change the backup schedule and retention",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"keep_hours\": 168,\n  \"schedule\": \"24h\"\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "backups",
+                "settings"
+              ],
+              "raw": "{{baseUrl}}/api/backups/settings"
+            }
+          }
+        },
+        {
+          "name": "Download a backup file",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "backups",
+                ":id",
+                "download"
+              ],
+              "raw": "{{baseUrl}}/api/backups/:id/download",
+              "variable": [
+                {
+                  "description": "Id",
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "name": "backups"
+    },
+    {
+      "description": "Hub settings and configuration export or import",
+      "item": [
+        {
+          "name": "Export the hub configuration as a JSON or YAML file",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"format\": \"yaml\"\n}"
+            },
+            "description": "Role: admin\n\nSecrets are placeholders, or sealed with a passphrase when one is given. The response is an attachment.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "export"
+              ],
+              "raw": "{{baseUrl}}/api/config/export"
+            }
+          }
+        },
+        {
+          "name": "Import a configuration file (dry run first)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"data\": \"version: 1\",\n  \"dry_run\": true\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "config",
+                "import"
+              ],
+              "raw": "{{baseUrl}}/api/config/import"
+            }
+          }
+        },
+        {
+          "name": "Storing interval of host metrics",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "host-metrics"
+              ],
+              "raw": "{{baseUrl}}/api/settings/host-metrics"
+            }
+          }
+        },
+        {
+          "name": "Change the storing interval of host metrics",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"interval_s\": 60\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "host-metrics"
+              ],
+              "raw": "{{baseUrl}}/api/settings/host-metrics"
+            }
+          }
+        },
+        {
+          "name": "Hub version, address and settings (the agent key only in the admin view)",
+          "request": {
+            "description": "Role: viewer",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "info"
+              ],
+              "raw": "{{baseUrl}}/api/settings/info"
+            }
+          }
+        },
+        {
+          "name": "Single sign-on settings (client secret masked)",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "oidc"
+              ],
+              "raw": "{{baseUrl}}/api/settings/oidc"
+            }
+          }
+        },
+        {
+          "name": "Change single sign-on settings (holds a secret, so no API tokens)",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"enabled\": false\n}"
+            },
+            "description": "Role: admin (session only: API tokens are refused)",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "oidc"
+              ],
+              "raw": "{{baseUrl}}/api/settings/oidc"
+            }
+          }
+        },
+        {
+          "name": "Hub name and dead man's switch (heartbeat) settings",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "ops"
+              ],
+              "raw": "{{baseUrl}}/api/settings/ops"
+            }
+          }
+        },
+        {
+          "name": "Change hub name and heartbeat settings",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"hub_name\": \"production hub\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "ops"
+              ],
+              "raw": "{{baseUrl}}/api/settings/ops"
+            }
+          }
+        },
+        {
+          "name": "Settings of the public status page",
+          "request": {
+            "description": "Role: admin",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "status-page"
+              ],
+              "raw": "{{baseUrl}}/api/settings/status-page"
+            }
+          }
+        },
+        {
+          "name": "Change the settings of the public status page",
+          "request": {
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"enabled\": true,\n  \"incident\": \"\",\n  \"items\": [],\n  \"title\": \"Service status\"\n}"
+            },
+            "description": "Role: admin",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "settings",
+                "status-page"
+              ],
+              "raw": "{{baseUrl}}/api/settings/status-page"
+            }
+          }
+        }
+      ],
+      "name": "settings"
+    }
+  ],
+  "variable": [
+    {
+      "description": "Hub address, scheme and port included",
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "description": "API token from POST /api/tokens (its role cap limits what it may do)",
+      "key": "token",
+      "value": ""
+    },
+    {
+      "description": "Agent key, only for /agent/* requests",
+      "key": "agentKey",
+      "value": ""
+    }
+  ]
+}

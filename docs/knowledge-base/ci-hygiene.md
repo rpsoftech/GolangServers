@@ -4,7 +4,7 @@ How the workflows decide what to run, and what they check besides tests. Issue #
 
 ## Change detector
 
-`ops-kit/ci/changes.sh` prints `docs_only`, `pm2go`, `utility`, `servers_other`, `workflows`, `pm2go_runtime`, `repo_wide` as `name=true|false` lines. It reads `git diff --name-only <base>...<head>` or, with `--stdin`, a list of paths (used by the tests). The local composite action `.github/actions/changes` wraps it: on pull requests it diffs against the base branch; on every other event (push to `main`, tag, manual run) all code flags are true, so nothing is skipped on `main`.
+`ops-kit/ci/changes.sh` prints `docs_only`, `pm2go`, `utility`, `servers_other`, `workflows`, `pm2go_runtime`, `repo_wide`, `pm2go_api` as `name=true|false` lines. It reads `git diff --name-only <base>...<head>` or, with `--stdin`, a list of paths (used by the tests). The local composite action `.github/actions/changes` wraps it: on pull requests it diffs against the base branch; on every other event (push to `main`, tag, manual run) all code flags are true, so nothing is skipped on `main`.
 
 Rules (the tests in `ops-kit/ci/test_changes.sh` pin them):
 
@@ -14,6 +14,7 @@ Rules (the tests in `ops-kit/ci/test_changes.sh` pin them):
 - `pm2go_runtime` is code that ships in the binary or image: `servers/pm2go/{agent,cli,common,daemon,deploy,e2e,hub}/` and `main.go`. `sdk/` and pm2go docs set `pm2go` only.
 - `repo_wide` is any non-docs change outside `servers/pm2go`, `ops-kit/` and `.github/` (including a top-level file nobody mapped). A pm2go-only change cannot break other packages, so it leaves `repo_wide` false.
 - An empty list counts as everything (when in doubt, run all).
+- `pm2go_api` is the OpenAPI spec, the Postman collection or its generator under `servers/pm2go/hub/` (`openapi.yaml`, `postman/`, `tools/postmangen/`), or everything. It gates only the step `Postman collection is current` of `pm2go.yml` (regenerate, fail when `git status` shows a change); the route check is a normal Go test. A docs-only change, even to `pm2go-api.md`, leaves it false, so the step is skipped. `test_changes.sh` reads the first seven lines in its table and checks `pm2go_api` in separate cases (issue #143).
 - `ops-kit/` scripts and other `.github` files set no flag: the lint jobs below always run.
 
 The detector is a plain script on purpose: no third-party action to trust or update. The detector tests run in CI as the job `change detector tests`.
