@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -40,7 +41,7 @@ func TestParseInterspersed(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			fs, o := newStartFlagSet()
-			fs.SetOutput(os.NewFile(0, os.DevNull))
+			fs.SetOutput(io.Discard) // not os.NewFile(0, ...): its finalizer would close the real fd 0
 			pos, rest, err := parseInterspersed(fs, c.args)
 			if c.wantFail {
 				if err == nil {
