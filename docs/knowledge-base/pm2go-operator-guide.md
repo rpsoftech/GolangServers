@@ -91,6 +91,7 @@ One key per host, shown once at creation, stored as a hash, bound to the machine
 
 - **Connect a server**: create a key and see the exact `pm2go link` command for it.
 - **Alert notifications**: only a pointer to Channels and Alerts (Telegram and silences moved there).
+- **Public status page**: off by default. Opt in processes or server groups, give each a public name, optional title and incident message. `/status` then shows only name, up or down, 30-day uptime and last incident time, without login. See `pm2go-status-page.md`.
 - **Operations**: hub name (put in front of every notification, so staging and production can share a chat), heartbeat URL (a push monitor such as Uptime Kuma on another server; the hub pings it while healthy and the monitor alerts you when pings stop), interval and "ping when" (`healthy` or `always`).
 
 ![Settings page, backups](img/settings-backups.png)

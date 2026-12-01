@@ -38,6 +38,9 @@ type API struct {
 
 	limitClock func() time.Time // clock of the rate limits (ratelimit.go), nil = time.Now
 	limitCfg   *rateConfig      // tests set limits here; nil = from the environment
+
+	status     *statusPage // public status page (statuspage.go), built on first use
+	statusOnce sync.Once
 }
 
 func (a *API) role(min string) func(http.HandlerFunc) http.HandlerFunc {
@@ -109,6 +112,7 @@ func (a *API) Handler() http.Handler {
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
 	a.oidcRoutes(mux, admin)                                                             // single sign-on (api_oidc.go)
 	a.hostMetricRoutes(mux, viewer, admin)                                               // mounts, interfaces, fds history and the storing interval (hostmetrics.go)
+	a.statusRoutes(mux, admin)                                                           // public status page and its settings (statuspage.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
 	a.metricsRoutes(mux)                                                                 // GET /metrics, API token only (api_metrics.go)
 	mux.HandleFunc("GET /api/csrf", a.auth.guard(roleViewer, true, true, a.csrfHandler)) // csrf.go

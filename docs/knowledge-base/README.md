@@ -15,6 +15,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-telegram-bot.md](pm2go-telegram-bot.md) | pm2go Telegram inline buttons on alerts: acknowledge, silence 1 h, restart; polling, user mapping, roles, expiry, replay, audit |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
+| [pm2go-status-page.md](pm2go-status-page.md) | pm2go hub public read-only status page (/status): opt-in items, privacy, uptime from events, cache, own rate limit, strict CSP, framing decision |
 | [pm2go-secrets.md](pm2go-secrets.md) | pm2go hub encryption of stored secrets at rest (AES-256-GCM): key sources, first-run decision, rotation, backup and restore with the key |
 | [pm2go-sso.md](pm2go-sso.md) | pm2go hub single sign-on with OpenID Connect (code flow, PKCE): setup per provider, settings, provisioning and role mapping, disable-password-login lockout rules, ID token security checklist |
 | [pm2go-protocol.md](pm2go-protocol.md) | pm2go agent and hub wire protocol version in `Hello`, compatibility rule, version skew badge and alert |
