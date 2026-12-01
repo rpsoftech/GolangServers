@@ -60,3 +60,7 @@ Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 .
 - Load check before opening a PR for a timing fix: build the test binary (`go test -race -c`), start 8 `yes >/dev/null` burners and run 8 copies of the binary with `-test.run <regex> -test.count=7` in parallel (56 runs), then kill the burners. Run it before and after the fix.
 - Audit result (#170): remaining `time.Sleep` calls in tests are polling loops with a 60 s deadline, absence checks, or waits for a distinct wall-clock second (`cli/deploy_test.go`, `hub/hub_test.go` lockout window). Known leftover: `hub/hub_test.go` sleeps 100 ms after opening a log WebSocket before sending a line (needs a subscribe hook in the product code to wait on).
 
+
+## Soak, chaos and fuzz (#166)
+
+Layers outside the normal run: soak and load test, chaos tests (build tag `soak`, `e2e/soak*_test.go`, `e2e/chaos_test.go`) and fuzz targets (`fuzz_test.go` in `cli`, `common`, `hub`). Soak and chaos run only from `.github/workflows/pm2go-soak.yml` (weekly, manual, or when those files change). The fuzz seeds run in every normal `go test`. Numbers, limits and how to run them: `pm2go-load.md`. Rules for these tests: generous deadlines, poll the hub API no faster than every 250 ms (rate limiter), no dependence on socket buffers or the clock, temp data directories only.

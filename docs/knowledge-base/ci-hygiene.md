@@ -66,3 +66,7 @@ Findings in existing code are fixed. An allow-list entry needs a narrow scope (o
 ## Dependabot and PR template
 
 `.github/dependabot.yml`: `gomod` grouped (minor and patch in one monthly PR, majors separate), `github-actions` grouped, `docker` and `docker-compose` for `servers/pm2go/deploy`. The config is checked by GitHub itself when it is pushed (the Dependabot tab reports a schema error). `.github/pull_request_template.md` has a required "Not tested locally" section.
+
+## Soak, chaos and fuzz workflow (#166)
+
+`pm2go-soak.yml` runs the soak and load test, the chaos tests and the fuzz targets. Triggers: weekly schedule, manual dispatch, and pull requests whose changed paths are the soak and chaos test files, `fuzz_test.go` files, fuzz corpora or the workflow itself (a `paths` filter, like `pm2go-sdks.yml`). It has no aggregate job and is not part of `pm2go-ok` or `ci-ok`; do not require its checks in branch protection. Details: `pm2go-load.md`.
