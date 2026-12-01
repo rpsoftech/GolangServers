@@ -320,3 +320,27 @@ func TestLogPatternRuleJSONShapeAndUpdate(t *testing.T) {
 		t.Fatalf("updated rule kept old matches: %+v", e.eng.Active())
 	}
 }
+
+// A long line is cut at a rune boundary: a split rune would read as U+FFFD
+// and match a rule that looks for it.
+func TestLogPatternCutKeepsRunesWhole(t *testing.T) {
+	r := Rule{Name: "x", Level: "info", Type: TypeLogPattern, MatchMode: MatchRegex, Pattern: `\x{FFFD}`, Count: 1, WindowS: 60}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	compileRule(&r)
+	// the two byte rune starts at byte 4095 and would be cut in half at 4096
+	line := strings.Repeat("a", logScanMaxBytes-1) + "é" + "tail"
+	if r.lineMatches(line) {
+		t.Fatal("the cut split a rune")
+	}
+	// text before the cut still matches
+	c := Rule{Name: "y", Level: "info", Type: TypeLogPattern, Pattern: "needle", Count: 1, WindowS: 60}
+	if err := c.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	compileRule(&c)
+	if !c.lineMatches("needle" + strings.Repeat("é", logScanMaxBytes)) {
+		t.Fatal("match before the cut was lost")
+	}
+}

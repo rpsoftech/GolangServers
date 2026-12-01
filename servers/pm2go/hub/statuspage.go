@@ -420,11 +420,12 @@ func (a *API) loadUptimeEvents(it StatusItemConfig, groups map[string]map[string
 	fromMs := from.UnixMilli()
 	q := `SELECT ts,server,name,inst,type,manual FROM events WHERE ` + where + ` AND ` + types + ` AND ts>=?
 UNION ALL
-SELECT ts,server,name,inst,type,manual FROM events e WHERE ` + where + ` AND ` + types + ` AND ts<? AND id=(
-  SELECT MAX(id) FROM events x WHERE x.server=e.server AND x.name=e.name AND x.inst=e.inst AND ` + types + ` AND x.ts<?)
+SELECT e.ts,e.server,e.name,e.inst,e.type,e.manual FROM events e JOIN (
+  SELECT MAX(id) AS mid FROM events WHERE ` + where + ` AND ` + types + ` AND ts<? GROUP BY server,name,inst) m ON e.id=m.mid
 ORDER BY 1`
+	// one grouped pass finds the newest event per instance, not one subquery per row
 	a2 := append(append(append([]any{}, args...), fromMs), args...)
-	a2 = append(a2, fromMs, fromMs)
+	a2 = append(a2, fromMs)
 	rows, err := a.store.db.Query(q, a2...)
 	if err != nil {
 		return nil
