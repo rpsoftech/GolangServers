@@ -250,6 +250,9 @@ func (p *Proc) ensureLogs(writers bool) error {
 
 // touchLog creates the log file when it is missing, with the mode the writers use.
 func touchLog(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
