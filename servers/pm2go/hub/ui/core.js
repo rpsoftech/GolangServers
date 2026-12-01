@@ -104,6 +104,7 @@ function shell(active) {
   hdr.append(h('span', { class: 'brand' }, 'pm2go'), menu, nav, searchBox(),
     h('div', { class: 'right-box' },
       h('a', { href: '#/account', class: 'who' + (active === '#/account' ? ' on' : ''), title: 'Account, password and API tokens' }, ME ? `${ME.username} (${ME.effective_role})` : ''),
+      typeof helpLink === 'function' ? helpLink() : null,
       themeButton(),
       h('button', { class: 'sm', on: { click: async () => { await api('/api/logout', { method: 'POST' }); ME = null; showLogin(); } } }, 'Sign out')));
   root.replaceChildren(hdr, main);

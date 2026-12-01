@@ -58,3 +58,7 @@ The pages show "Export CSV" links (server page: host and process CSV for the cho
 - Tags are not in the `/api/servers` summary; the overview makes a second small request. Why: `api.go` is a hot file and the labels change rarely.
 - Search over processes needs one request per server (cached). A hub with hundreds of servers would want a server side search route; not needed at the sizes pm2go targets.
 - Not visually checked: flame graph colours in the light theme (they read variables but no profile was captured in the browser check).
+
+## Help link
+
+`hub/ui/help.js` adds a "Help" link to the top bar, next to the account link, for every role. It opens `pm2go-operator-guide.md` on GitHub in a new tab (`rel="noopener noreferrer"`); the tooltip names the troubleshooting runbook, which the guide links to. The URL is the constant `HELP_URL` in `help.js` (branch `main`). The docs are not embedded in the binary, so a hub without internet access shows a link that does not open; that was a deliberate choice for issue #175. `core.js` `shell()` calls `helpLink()` when it is defined. Test: `hub/uitest/help.test.js`.

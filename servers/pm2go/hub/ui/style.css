@@ -147,3 +147,5 @@ main,.card{min-width:0}
   .check{min-height:36px}
 }
 
+
+.help-link { padding: 4px 8px; white-space: nowrap; }
