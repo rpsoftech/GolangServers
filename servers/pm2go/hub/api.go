@@ -110,6 +110,7 @@ func (a *API) Handler() http.Handler {
 	a.oidcRoutes(mux, admin)                                                             // single sign-on (api_oidc.go)
 	a.hostMetricRoutes(mux, viewer, admin)                                               // mounts, interfaces, fds history and the storing interval (hostmetrics.go)
 	a.backupRoutes(mux, admin)                                                           // backups (api_backup.go)
+	a.configRoutes(mux, admin)                                                           // export and import of the configuration (api_config.go)
 	a.metricsRoutes(mux)                                                                 // GET /metrics, API token only (api_metrics.go)
 	mux.HandleFunc("GET /api/csrf", a.auth.guard(roleViewer, true, true, a.csrfHandler)) // csrf.go
 	return a.observe(secureHeaders(a.auth.trust, rateLimit(a.rates(), a.auth.trust, a.limitClock, csrfProtect(a.cfg.SessionSecret, httpMetrics(mux)))))
