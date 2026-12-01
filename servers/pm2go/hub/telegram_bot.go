@@ -80,6 +80,7 @@ type group struct {
 	expires                        time.Time
 	created                        time.Time
 	used                           map[string]bool
+	busy                           map[string]bool // actions running right now
 }
 
 // TelegramBot issues the keyboards and handles the button presses.
@@ -94,7 +95,7 @@ type TelegramBot struct {
 	pollS int
 	idle  time.Duration
 
-	mu     sync.Mutex // guards groups and serialises presses, so a double tap cannot run an action twice
+	mu     sync.Mutex // guards groups, used and busy; never held across network or agent calls
 	groups map[string]*group
 	offset int64
 }
@@ -168,7 +169,7 @@ func (b *TelegramBot) Keyboard(d Destination, m Message) any {
 	}
 	now := b.now()
 	g := &group{key: m.AlertKey, rule: m.Rule, server: m.Server, proc: m.Process, level: m.Level, chat: d.ChatID,
-		created: now, expires: now.Add(s.ttl()), used: map[string]bool{}}
+		created: now, expires: now.Add(s.ttl()), used: map[string]bool{}, busy: map[string]bool{}}
 	id := randHex(8)
 	b.mu.Lock()
 	b.purge(now)
@@ -213,6 +214,14 @@ func (b *TelegramBot) purge(now time.Time) {
 
 // ---- Bot API ----
 
+// tgMessage is the part of a Telegram message the bot reads.
+type tgMessage struct {
+	MessageID int64 `json:"message_id"`
+	Chat      struct {
+		ID int64 `json:"id"`
+	} `json:"chat"`
+}
+
 // tgUpdate is the part of a Telegram update the bot reads.
 type tgUpdate struct {
 	UpdateID      int64 `json:"update_id"`
@@ -221,13 +230,8 @@ type tgUpdate struct {
 		From struct {
 			ID int64 `json:"id"`
 		} `json:"from"`
-		Data    string `json:"data"`
-		Message *struct {
-			MessageID int64 `json:"message_id"`
-			Chat      struct {
-				ID int64 `json:"id"`
-			} `json:"chat"`
-		} `json:"message"`
+		Data    string     `json:"data"`
+		Message *tgMessage `json:"message"`
 	} `json:"callback_query"`
 }
 
@@ -355,45 +359,64 @@ func (b *TelegramBot) handleCallback(ctx context.Context, s BotSettings, d Desti
 		return
 	}
 	now := b.now()
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	g := b.groups[id]
-	if g == nil || !now.Before(g.expires) {
-		delete(b.groups, id)
-		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), "", "button expired", false)
-		reply("This button has expired. Use the dashboard.")
+	// Validate and claim the action under the lock; the slow parts (agent
+	// command, Telegram HTTP calls) run unlocked so Keyboard is never blocked.
+	deny, g := b.claim(id, act, user, cq.From.ID, cq.Message, now)
+	if g == nil {
+		deny(reply)
 		return
 	}
 	target := g.server + procSuffix(g.proc)
-	if cq.Message == nil || strconv.FormatInt(cq.Message.Chat.ID, 10) != strings.TrimSpace(g.chat) {
-		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, "press from another chat", false)
-		reply("Not allowed from this chat.")
+	msg, err := b.perform(act, g, user.Username, now)
+	b.mu.Lock()
+	delete(g.busy, act)
+	if err == nil {
+		g.used[act] = true
+	}
+	b.mu.Unlock()
+	if err != nil {
+		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, "failed: "+err.Error(), false)
+		reply("Failed: " + err.Error())
 		return
+	}
+	b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, g.rule+": "+msg, true)
+	reply(msg)
+	b.refresh(ctx, d, id, g, cq.Message.MessageID)
+}
+
+// claim runs the checks that need the group and marks the action in flight.
+// It returns the group on success; otherwise a nil group and a function that
+// audits the denial and sends the reply (called by the caller, unlocked).
+func (b *TelegramBot) claim(id, act string, user User, tgID int64, m *tgMessage, now time.Time) (func(func(string)), *group) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	denied := func(target, detail, text string) (func(func(string)), *group) {
+		return func(reply func(string)) {
+			b.audit(user.Username, tgID, "telegram."+actName(act), target, detail, false)
+			reply(text)
+		}, nil
+	}
+	g := b.groups[id]
+	if g == nil || !now.Before(g.expires) {
+		delete(b.groups, id)
+		return denied("", "button expired", "This button has expired. Use the dashboard.")
+	}
+	target := g.server + procSuffix(g.proc)
+	if m == nil || strconv.FormatInt(m.Chat.ID, 10) != strings.TrimSpace(g.chat) {
+		return denied(target, "press from another chat", "Not allowed from this chat.")
 	}
 	need := roleOperator
 	if act == actRestart {
 		need = roleAdmin
 	}
 	if roleRank[user.Role] < roleRank[need] {
-		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, "denied: requires "+need, false)
-		reply("Not allowed: this needs the " + need + " role.")
-		return
+		return denied(target, "denied: requires "+need, "Not allowed: this needs the "+need+" role.")
 	}
-	if g.used[act] {
-		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, "replay: button already used", false)
-		reply("Already done.")
-		return
+	if g.used[act] || g.busy[act] {
+		return denied(target, "replay: button already used", "Already done.")
 	}
-	msg, err := b.perform(act, g, user.Username, now)
-	if err != nil {
-		b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, "failed: "+err.Error(), false)
-		reply("Failed: " + err.Error())
-		return
-	}
-	g.used[act] = true
-	b.audit(user.Username, cq.From.ID, "telegram."+actName(act), target, g.rule+": "+msg, true)
-	reply(msg)
-	b.refresh(ctx, d, id, g, cq.Message.MessageID)
+	g.busy[act] = true
+	return nil, g
 }
 
 func actName(act string) string {
@@ -435,7 +458,10 @@ func (b *TelegramBot) refresh(ctx context.Context, d Destination, id string, g *
 	}
 	rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	kb := map[string]any{"inline_keyboard": [][]map[string]string{b.row(id, g)}}
+	b.mu.Lock()
+	row := b.row(id, g)
+	b.mu.Unlock()
+	kb := map[string]any{"inline_keyboard": [][]map[string]string{row}}
 	if err := b.call(rctx, d, "editMessageReplyMarkup", map[string]any{"chat_id": chat, "message_id": msgID, "reply_markup": kb}, nil); err != nil {
 		log.Printf("telegram bot: %v", err)
 	}

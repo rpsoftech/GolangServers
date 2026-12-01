@@ -214,6 +214,7 @@ func TestCheckEcosystemDeployBlock(t *testing.T) {
 
 func TestScriptResolution(t *testing.T) {
 	dir := t.TempDir()
+	commandOnPath(t, "pm2go-test-cmd")
 	writeFile(t, dir, "run.sh", "")
 	cases := []struct {
 		name string
@@ -221,7 +222,7 @@ func TestScriptResolution(t *testing.T) {
 		ok   bool
 	}{
 		{"file in cwd", AppConfig{Name: "a", Script: "run.sh", Cwd: dir}, true},
-		{"command in PATH", AppConfig{Name: "a", Script: "sh", Cwd: dir}, true},
+		{"command in PATH", AppConfig{Name: "a", Script: "pm2go-test-cmd", Cwd: dir}, true},
 		{"shell line", AppConfig{Name: "a", Script: "cd /nowhere && run", Cwd: dir}, true},
 		{"missing", AppConfig{Name: "a", Script: "nothere.sh", Cwd: dir}, false},
 		{"missing interpreter", AppConfig{Name: "a", Script: "run.sh", Interpreter: "no-such-interp", Cwd: dir}, false},

@@ -148,6 +148,16 @@ run_install --dir "$T/bin"
 assert_rc "exit" 0 $RC
 assert_has "newest pm2go tag" "$FAKE_LOG" "releases/download/pm2go-v0.4.0/pm2go-linux-amd64"
 
+new_case "pm2go release is on a later page"
+seed_release
+echo '[ { "tag_name": "bullion-v9.0.0" }, { "tag_name": "bullion-v8.0.0" } ]' >"$FAKE_DIR/remote/releases.json"
+echo '[ { "tag_name": "soham-v1.0.0" } ]' >"$FAKE_DIR/remote/releases-p2.json"
+echo '[ { "tag_name": "pm2go-v0.2.0" } ]' >"$FAKE_DIR/remote/releases-p3.json"
+run_install --dir "$T/bin"
+assert_rc "exit" 0 $RC
+assert_has "paged" "$FAKE_LOG" "page=3"
+assert_has "pm2go tag from page 3" "$FAKE_LOG" "releases/download/pm2go-v0.2.0/pm2go-linux-amd64"
+
 new_case "no pm2go release in list"
 seed_release
 echo '[ { "tag_name": "bullion-v1.0.0" } ]' >"$FAKE_DIR/remote/releases.json"
