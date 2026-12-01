@@ -93,7 +93,7 @@ done
 
 
 if [ -n "$hub" ] || [ -n "$key" ]; then
-	[ -n "$hub" ] && [ -n "$key" ] || die "--hub and --key go together"
+	if [ -z "$hub" ] || [ -z "$key" ]; then die "--hub and --key go together"; fi
 	case $hub in
 	http://* | https://*) ;;
 	*) die "--hub must be an http:// or https:// address" ;;

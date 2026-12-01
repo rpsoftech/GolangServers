@@ -106,7 +106,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("POST /api/sessions/revoke-all", a.auth.requireSession(roleViewer, a.revokeMySessions))
 	mux.HandleFunc("GET /api/audit", admin(csvOr(a.auditLog, a.auditCSV)))
 	a.agentKeyRoutes(mux, viewer)                                                        // per-host agent keys (api_agentkeys.go)
-	a.installRoutes(mux) // add-server dialog backend and /install.sh (api_install.go)
+	a.installRoutes(mux)                                                                 // add-server dialog backend and /install.sh (api_install.go)
 	a.opsRoutes(mux, admin)                                                              // hub name and heartbeat settings (api_ops.go)
 	a.oidcRoutes(mux, admin)                                                             // single sign-on (api_oidc.go)
 	a.hostMetricRoutes(mux, viewer, admin)                                               // mounts, interfaces, fds history and the storing interval (hostmetrics.go)
