@@ -10,6 +10,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +29,19 @@ func TestMain(m *testing.M) {
 		for i := 0; ; i++ {
 			fmt.Printf("e2e-line %d\n", i)
 			time.Sleep(50 * time.Millisecond)
+		}
+	case "chatty": // soak: a numbered line every E2E_PERIOD_MS, every 50th one an error
+		period := 20 * time.Millisecond
+		if ms, err := strconv.Atoi(os.Getenv("E2E_PERIOD_MS")); err == nil && ms > 0 {
+			period = time.Duration(ms) * time.Millisecond
+		}
+		for i := 0; ; i++ {
+			if i%50 == 49 {
+				fmt.Fprintf(os.Stderr, "ERROR soak-boom %d code %d\n", i, i%7)
+			} else {
+				fmt.Printf("soak-line %d payload 0123456789abcdef0123456789abcdef\n", i)
+			}
+			time.Sleep(period)
 		}
 	case "crash":
 		fmt.Fprintln(os.Stderr, "ERROR e2e-boom")
