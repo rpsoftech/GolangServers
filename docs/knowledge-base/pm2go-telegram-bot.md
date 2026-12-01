@@ -33,6 +33,7 @@ Firing alert messages that go to the bot's Telegram channel carry one row of but
 ## Audit
 
 Every press writes one audit row: user = hub username (empty for an unknown Telegram user), ip = `telegram`, target `<server> / <process>`, detail ends with `(telegram user <id>)`. Actions: `telegram.ack`, `telegram.silence`, `telegram.restart` (success, `failed: ...`, `replay: ...`, `expired`, `denied: requires <role>`, `press from another chat`), `telegram.denied` (unknown user, disabled account, bad data) and `telegram.bot.update` for settings changes.
+Locking: `b.mu` guards `groups`, `used` and `busy` only and is never held across the agent command or a Telegram HTTP call, so `Keyboard` (alert delivery) is not stalled by a slow press. A press validates and marks the action `busy` under the lock (`claim`), runs it unlocked, then re-locks to set `used` on success or clear `busy` on failure. A second press of an action that is `busy` or `used` gets "Already done." and runs nothing. Tests: `TestBotKeyboardNotBlockedBySlowAction`, `TestBotSimultaneousPressesRunActionOnce`, `TestBotFailedActionClearsInFlightMark`.
 
 ## Settings API (admin only)
 
