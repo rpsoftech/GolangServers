@@ -1,6 +1,6 @@
 # #196: export and import hub configuration
 
-Status: in progress (PR open)
+Status: done, merged (PR #208)
 Branch: feat/config-export-import
 PR:
 Issue: https://github.com/rpsoftech/GolangServers/issues/196

@@ -1,6 +1,6 @@
 # #143: OpenAPI spec as the source, generated Postman collection, CI route check
 
-Status: open
+Status: done, merged (PR #210)
 Branch:
 PR:
 Issue: https://github.com/rpsoftech/GolangServers/issues/143

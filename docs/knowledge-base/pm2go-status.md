@@ -82,7 +82,8 @@ The roadmap with checkboxes is issue #146. Every open item below is tracked as a
 - [x] #100 #101 #102 alert channels, log search, accounts; #122 OTA updates; #128 PM2 CLI parity; #129 process options; #130 health checks and start order; #132 per-host agent keys; #133 backup and restore; #138 user-level systemd; #139 test layers; #140 Node.js and Python SDKs; #141 ops kit; #142 JSON logs, request ids, heartbeat; #144 CI hygiene; scoped CI jobs (#160)
 - [x] wave C merged 2026-11-30: #135 SSO with OIDC (PR #190), #137 dashboard tags, groups, search, mobile, light theme, CSV (PR #191), #165 disk, network, fds, threads and IO metrics (PR #188), #167 deb and rpm packages with install script (PR #187), #169 Telegram inline buttons (PR #189); see the notes per issue in `pm2go-work/`
 - [x] wave D merged 2026-12-01: #175 (PR #200), #166 (PR #202), #199 (PR #203, checks run in Docker on Linux)
-- [ ] still open: #106 manual verification (real Telegram, reboot), wave E #195 #196 #197 #198, then #143; #201 deferred (see `pm2go-next-wave.md`)
+- [x] wave E merged 2026-12-01: #195 (PR #207), #196 (PR #208), #197 (PR #205), #198 (PR #206), #143 (PR #210); review fixes in PR #209
+- [ ] still open: #106 manual verification (real Telegram, reboot), #211 flaky e2e test, #201 deferred (see `pm2go-next-wave.md`), PR #88 review
 
 ### Also tracked
 - [x] hub schema migrations (#89)
