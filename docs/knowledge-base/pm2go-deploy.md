@@ -216,3 +216,7 @@ The overlay `docker-compose.hardened.yml` runs the hub with a read-only root fil
 ## Logs, config check, heartbeat
 
 The hub writes JSON logs with a request id per request; `pm2go hub --check-config` validates before a start; a push monitor on another server (Uptime Kuma) can watch the hub with `heartbeat_url`. The compose files pass `PMGO_HUB_NAME`, `PMGO_HEARTBEAT_URL`, `PMGO_LOG_LEVEL` and `PMGO_LOG_FORMAT` from `.env` (see `.env.example`). The image sets `PMGO_TRUST_PROXY_ACK=1`: with trust proxy on and a non-loopback listener the hub refuses to start without it. Details: `pm2go-ops-logging.md`.
+
+### Testing the ACME path
+
+`PMGO_ACME_DIRECTORY` (environment of the hub) replaces the Let's Encrypt production directory, for example with the staging directory `https://acme-staging-v02.api.letsencrypt.org/directory` to avoid rate limits, or with a local Pebble. The CA of that directory is trusted through `SSL_CERT_FILE`. The compose file in `servers/pm2go/verify/acme/` is a working example (see `pm2go-linux-verify.md`). Leave it unset in production.

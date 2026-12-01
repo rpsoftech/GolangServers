@@ -1,0 +1,33 @@
+# Hub TLS with automatic certificates against a local Pebble ACME test server.
+# Not for production: Pebble issues certificates from a throw-away CA. Started
+# by run.sh, which supplies the pebble test CA in ${PEBBLE_CA}.
+name: pm2go-verify-acme
+services:
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:2.7.0@sha256:c156cabea562e43ed0060bddc03539c07de40e311b52c6b0e5ea710a496e56b8
+    command: ["-config", "/config/pebble-config.json"]
+    environment:
+      PEBBLE_VA_NOSLEEP: "1"
+    volumes:
+      - ./pebble-config.json:/config/pebble-config.json:ro
+    networks: [acme]
+  hub:
+    image: alpine:3.21
+    # the hub runs as root here so it can bind 80 and 443 like a real install
+    entrypoint: ["/usr/local/bin/pm2go", "hub", "--listen", ":443", "--acme-domain", "hub.test"]
+    environment:
+      PMGO_HUB_HOME: /data
+      PMGO_ACME_DIRECTORY: https://pebble:14000/dir
+      SSL_CERT_FILE: /pebble-ca.pem
+    volumes:
+      - ../bin/pm2go:/usr/local/bin/pm2go:ro
+      - ${PEBBLE_CA}:/pebble-ca.pem:ro
+      - hubdata:/data
+    depends_on: [pebble]
+    networks:
+      acme:
+        aliases: [hub.test]
+volumes:
+  hubdata:
+networks:
+  acme:
