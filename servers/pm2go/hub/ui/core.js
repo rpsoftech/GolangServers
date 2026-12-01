@@ -107,7 +107,8 @@ function shell(active) {
       typeof helpLink === 'function' ? helpLink() : null,
       themeButton(),
       h('button', { class: 'sm', on: { click: async () => { await api('/api/logout', { method: 'POST' }); ME = null; showLogin(); } } }, 'Sign out')));
-  root.replaceChildren(hdr, main);
+  const foot = h('footer', { class: 'api-foot' }, h('a', { href: '/api/openapi.yaml', target: '_blank', rel: 'noopener', title: 'OpenAPI description of the hub API' }, 'API spec (OpenAPI)'));
+  root.replaceChildren(hdr, main, foot);
   return main;
 }
 // themeButton cycles system, light and dark; the page is drawn again so charts pick up the new colours.

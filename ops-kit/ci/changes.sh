@@ -16,6 +16,8 @@
 #                  daemon, deploy, e2e, hub, main.go), not sdk/ and not docs
 #   repo_wide      any change outside pm2go-only paths, docs, ops-kit and non-workflow
 #                  .github files: the repo-wide vet, test and govulncheck jobs need it
+#   pm2go_api      the OpenAPI spec, the Postman collection or its generator changed (or everything):
+#                  the stale-collection check of pm2go.yml needs it
 #   everything     go.mod, go.sum, utility/deploy/ or a workflow changed: all other
 #                  code flags are forced to true (a go.mod change releases every component)
 #
@@ -40,6 +42,7 @@ servers_other=false
 workflows=false
 pm2go_runtime=false
 repo_wide=false
+pm2go_api=false
 everything=false
 seen=false
 
@@ -53,6 +56,9 @@ while IFS= read -r f; do
   case "$f" in
     docs/* | *.md | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
     *) docs_only=false ;;
+  esac
+  case "$f" in
+    servers/pm2go/hub/openapi.yaml | servers/pm2go/hub/postman/* | servers/pm2go/hub/tools/postmangen/*) pm2go_api=true ;;
   esac
   case "$f" in
     servers/pm2go/agent/* | servers/pm2go/cli/* | servers/pm2go/common/* | servers/pm2go/daemon/* | servers/pm2go/deploy/* | servers/pm2go/e2e/* | servers/pm2go/hub/* | servers/pm2go/main.go)
@@ -85,6 +91,7 @@ if [ "$everything" = true ]; then
   servers_other=true
   pm2go_runtime=true
   repo_wide=true
+  pm2go_api=true
 fi
 
 # Changes under ops-kit/ and the other .github files are not Go code: they are
@@ -96,3 +103,4 @@ echo "servers_other=$servers_other"
 echo "workflows=$workflows"
 echo "pm2go_runtime=$pm2go_runtime"
 echo "repo_wide=$repo_wide"
+echo "pm2go_api=$pm2go_api"

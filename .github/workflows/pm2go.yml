@@ -49,6 +49,8 @@ jobs:
       # The Windows run and the hub image only matter when code that ships in the
       # binary or image (or a shared package) changed, not for sdk/ or docs.
       heavy: ${{ steps.c.outputs.pm2go_runtime == 'true' || steps.c.outputs.utility == 'true' }}
+      # The generated Postman collection only depends on the OpenAPI spec and its generator.
+      api: ${{ steps.c.outputs.pm2go_api }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -75,6 +77,18 @@ jobs:
           if [ -n "$out" ]; then
             echo "These files need gofmt:"
             echo "$out"
+            exit 1
+          fi
+
+      # The route check (TestOpenAPIMatchesRoutes) runs with the tests below. This step only
+      # regenerates the Postman collection when the spec, the collection or the generator changed.
+      - name: Postman collection is current
+        if: needs.changes.outputs.api == 'true'
+        run: |
+          go run ./servers/pm2go/hub/tools/postmangen
+          if [ -n "$(git status --porcelain -- servers/pm2go/hub/postman)" ]; then
+            git diff -- servers/pm2go/hub/postman | head -40
+            echo "::error::the Postman collection is stale: run go run ./servers/pm2go/hub/tools/postmangen and commit it"
             exit 1
           fi
 

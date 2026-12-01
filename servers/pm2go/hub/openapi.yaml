@@ -1,0 +1,1714 @@
+openapi: 3.1.0
+info:
+  title: pm2go hub API
+  version: "1.0"
+  description: |
+    HTTP API of the pm2go hub (dashboard backend). This file is the source of truth:
+    `hub/openapi_test.go` fails when a registered route is missing here, when this file
+    lists a route the hub does not register, when a role differs from the one used in
+    `Handler()`, or when a path parameter is undeclared. The Postman collection in
+    `hub/postman/` is generated from it. See docs/knowledge-base/pm2go-api.md.
+
+    Errors are JSON `{"error": "...", "request_id": "..."}`; the request id is also the
+    `X-Request-Id` response header and appears in the access log.
+
+    Roles are ordered viewer < operator < admin. `x-pm2go-role` is the minimum role of an
+    operation. An API token carries a role cap and can never exceed the role of its user.
+    `x-pm2go-session-only: true` marks operations that refuse API tokens (they hold or mint
+    secrets). Unsafe methods sent with a session cookie need the `X-CSRF-Token` header
+    (`GET /api/csrf`); bearer requests do not.
+servers:
+  - url: "{base}"
+    variables:
+      base: {default: "http://localhost:8080", description: Hub address, scheme and port included}
+security:
+  - sessionCookie: []
+  - bearerToken: []
+tags:
+  - {name: meta, description: Health, spec, status page and install script}
+  - {name: auth, description: Sign in, single sign-on, CSRF, own account}
+  - {name: servers, description: Hosts, processes and per-server data}
+  - {name: logs, description: Live logs, log search and retention}
+  - {name: events, description: Events, deployments and issues}
+  - {name: alerts, description: Alert rules, state, acknowledge, workflow}
+  - {name: channels, description: Notification channels, silences, deliveries, Telegram bot}
+  - {name: users, description: Users, API tokens and sessions}
+  - {name: agent-keys, description: Per-host agent keys and the add-server command}
+  - {name: updates, description: Over-the-air updates and rollouts}
+  - {name: profiling, description: Remote profiling and request traces}
+  - {name: backups, description: Hub backups}
+  - {name: settings, description: Hub settings and configuration export or import}
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      tags: [meta]
+      summary: Liveness probe
+      x-pm2go-role: public
+      security: []
+      responses:
+        "200": {description: The text ok, content: {text/plain: {schema: {type: string, example: ok}}}}
+  /install.sh:
+    get:
+      operationId: getInstallScript
+      tags: [meta]
+      summary: Checksum-verifying install script for the agent (add-server flow)
+      description: "Public on purpose: it is the same script as in the repository and holds no secret; the agent key travels in the command line."
+      x-pm2go-role: public
+      security: []
+      responses:
+        "200": {description: Shell script, content: {text/x-shellscript: {schema: {type: string}}}}
+  /status:
+    get:
+      operationId: getStatusPage
+      tags: [meta]
+      summary: Public read-only status page (HTML)
+      description: Answers 404 while the page is disabled in the settings. Own rate limit and headers.
+      x-pm2go-role: public
+      security: []
+      responses:
+        "200": {description: HTML page, content: {text/html: {schema: {type: string}}}}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /status/{file}:
+    get:
+      operationId: getStatusPageFile
+      tags: [meta]
+      summary: Static file of the status page (status.js, status.css)
+      x-pm2go-role: public
+      security: []
+      parameters:
+        - {name: file, in: path, required: true, schema: {type: string, enum: [status.js, status.css]}}
+      responses:
+        "200": {description: The file}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /metrics:
+    get:
+      operationId: getPrometheusMetrics
+      tags: [meta]
+      summary: Prometheus metrics of the hub
+      description: Needs an API token (a session is refused with 403). Use a token with role cap viewer for the scraper.
+      x-pm2go-role: viewer
+      security: [{bearerToken: []}]
+      responses:
+        "200": {description: Prometheus text format, content: {text/plain: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/openapi.yaml:
+    get:
+      operationId: getOpenAPISpec
+      tags: [meta]
+      summary: This specification
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: The OpenAPI document, content: {application/yaml: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  /agent/ws:
+    get:
+      operationId: connectAgent
+      tags: [servers]
+      summary: WebSocket of a host agent
+      description: Upgrade request. The agent key is sent as `Authorization Bearer` and the first message is a hello envelope. Not for scripts.
+      x-pm2go-role: agent
+      security: [{agentKey: []}]
+      responses:
+        "101": {description: Switching protocols}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /agent/profiles:
+    put:
+      operationId: uploadProfile
+      tags: [profiling]
+      summary: Agent uploads a captured profile
+      description: Query parameters job, machine, proc, kind and pid identify the capture job the hub started. Body is the raw profile.
+      x-pm2go-role: agent
+      security: [{agentKey: []}]
+      parameters:
+        - {name: job, in: query, required: true, schema: {type: string}}
+        - {name: machine, in: query, required: true, schema: {type: string}}
+        - {name: proc, in: query, required: true, schema: {type: string}}
+        - {name: kind, in: query, required: true, schema: {type: string}}
+        - {name: pid, in: query, schema: {type: integer}}
+      requestBody: {required: true, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+      responses:
+        "204": {description: Stored}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  # ---- auth ----
+  /api/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Sign in with username and password (sets the session cookie)
+      x-pm2go-role: public
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/LoginRequest"}
+            example: {username: admin, password: change-me}
+      responses:
+        "200": {description: Signed in, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+  /api/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Sign out and clear the session cookie
+      x-pm2go-role: public
+      security: []
+      responses:
+        "204": {description: Signed out}
+  /api/auth/options:
+    get:
+      operationId: getAuthOptions
+      tags: [auth]
+      summary: Sign-in methods the login page offers (password, single sign-on)
+      x-pm2go-role: public
+      security: []
+      responses:
+        "200": {description: Options, content: {application/json: {schema: {type: object}}}}
+  /auth/oidc/login:
+    get:
+      operationId: oidcLogin
+      tags: [auth]
+      summary: Start single sign-on (redirects to the identity provider)
+      x-pm2go-role: public
+      security: []
+      parameters:
+        - {name: next, in: query, description: Dashboard path to open after sign-in, schema: {type: string}}
+      responses:
+        "302": {description: Redirect to the identity provider}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /auth/oidc/callback:
+    get:
+      operationId: oidcCallback
+      tags: [auth]
+      summary: Identity provider callback (sets the session cookie, redirects)
+      x-pm2go-role: public
+      security: []
+      parameters:
+        - {name: state, in: query, schema: {type: string}}
+        - {name: code, in: query, schema: {type: string}}
+        - {name: error, in: query, schema: {type: string}}
+        - {name: iss, in: query, schema: {type: string}}
+      responses:
+        "302": {description: Redirect to the dashboard}
+        "400": {$ref: "#/components/responses/BadRequest"}
+  /api/csrf:
+    get:
+      operationId: getCSRFToken
+      tags: [auth]
+      summary: CSRF token for a session (send it as X-CSRF-Token on unsafe methods)
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Token, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: The signed-in user, also while the password must still be changed
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: User, content: {application/json: {schema: {$ref: "#/components/schemas/Me"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change the own password
+      x-pm2go-role: viewer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [current, new], properties: {current: {type: string}, new: {type: string}}}
+            example: {current: old-password, new: a-longer-new-password}
+      responses:
+        "204": {description: Changed}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  # ---- servers ----
+  /api/servers:
+    get:
+      operationId: listServers
+      tags: [servers]
+      summary: All known hosts with their processes
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Hosts, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/ServerState"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/add:
+    post:
+      operationId: addServer
+      tags: [agent-keys]
+      summary: Mint an agent key for a new host and return the one-line install command
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/AddServerRequest"}
+            example: {machine: web-1, expires_days: 7, sudo: true}
+      responses:
+        "200": {description: The command and the key, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/servers/{name}:
+    get:
+      operationId: getServer
+      tags: [servers]
+      summary: One host
+      x-pm2go-role: viewer
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      responses:
+        "200": {description: Host, content: {application/json: {schema: {$ref: "#/components/schemas/ServerState"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/servers/{name}/metrics:
+    get:
+      operationId: getServerMetrics
+      tags: [servers]
+      summary: CPU and memory history of a host (JSON, or CSV with format=csv)
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/ServerName"}
+        - {$ref: "#/components/parameters/Range"}
+        - {$ref: "#/components/parameters/Format"}
+        - {name: series, in: query, description: "procs = one series per process (CSV)", schema: {type: string, enum: [procs]}}
+      responses:
+        "200": {description: Series, content: {application/json: {schema: {type: object}}, text/csv: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/{name}/host-metrics:
+    get:
+      operationId: getServerHostMetrics
+      tags: [servers]
+      summary: Mounts, network interfaces and file descriptor history of a host
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/ServerName"}
+        - {$ref: "#/components/parameters/Range"}
+        - {name: proc, in: query, schema: {type: string}}
+      responses:
+        "200": {description: History, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/{name}/logs:
+    get:
+      operationId: getServerRecentLogs
+      tags: [logs]
+      summary: Most recent log lines of a host held in memory
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/ServerName"}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: n, in: query, description: Number of lines, schema: {type: integer}}
+      responses:
+        "200": {description: Lines, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/LogLine"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/{name}/command:
+    post:
+      operationId: sendCommand
+      tags: [servers]
+      summary: Send a process command to a host (restart, stop, reload, scale, flush, save, ...)
+      description: Operators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator).
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Command"}
+            example: {action: restart, target: api}
+      responses:
+        "200": {description: Command accepted, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/action:
+    post:
+      operationId: callAppAction
+      tags: [servers]
+      summary: Call an action the app registered through the SDK
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [target, name], properties: {target: {type: string}, name: {type: string}, args: {type: object}, instance: {type: integer}}}
+            example: {target: api, name: clear-cache, args: {}}
+      responses:
+        "200": {description: Result of the action, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/custom:
+    get:
+      operationId: getServerCustomMetrics
+      tags: [servers]
+      summary: Custom metrics history reported by an app through the SDK
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/ServerName"}
+        - {name: proc, in: query, schema: {type: string}}
+        - {$ref: "#/components/parameters/Range"}
+      responses:
+        "200": {description: Series, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/{name}/routes:
+    get:
+      operationId: getServerRouteStats
+      tags: [profiling]
+      summary: Request statistics per route of an app (SDK tracing)
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/ServerName"}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: route, in: query, schema: {type: string}}
+        - {name: method, in: query, schema: {type: string}}
+        - {$ref: "#/components/parameters/Range"}
+      responses:
+        "200": {description: Statistics, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/servers/{name}/profile:
+    post:
+      operationId: captureProfile
+      tags: [profiling]
+      summary: Capture a CPU, heap, goroutine, mutex or block profile of a process
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [target, kind], properties: {target: {type: string}, kind: {type: string, enum: [cpu, heap, goroutine, mutex, block]}, seconds: {type: integer}, instance: {type: integer}, force: {type: boolean}}}
+            example: {target: api, kind: cpu, seconds: 30}
+      responses:
+        "200": {description: Job started, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/tags:
+    put:
+      operationId: putServerTags
+      tags: [servers]
+      summary: Set the group and tags of a host
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {group: {type: string}, tags: {type: array, items: {type: string}}}}
+            example: {group: production, tags: [web, eu]}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    delete:
+      operationId: deleteServerTags
+      tags: [servers]
+      summary: Remove the group and tags of a host
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      responses:
+        "204": {description: Removed}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/tags:
+    get:
+      operationId: listTags
+      tags: [servers]
+      summary: Groups and tags of every host
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Tags, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+
+  # ---- logs ----
+  /api/logs/ws:
+    get:
+      operationId: streamLogs
+      tags: [logs]
+      summary: WebSocket with live log lines
+      x-pm2go-role: viewer
+      responses:
+        "101": {description: Switching protocols}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/logs/search:
+    get:
+      operationId: searchLogs
+      tags: [logs]
+      summary: Search the stored logs
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: q, in: query, description: Search text, schema: {type: string}}
+        - {name: stream, in: query, schema: {type: string, enum: [out, err]}}
+        - {name: fp, in: query, description: Fingerprint of an error group, schema: {type: string}}
+        - {name: errors, in: query, schema: {type: string, enum: ["1"]}}
+        - {name: from, in: query, description: Unix ms, schema: {type: integer}}
+        - {name: to, in: query, description: Unix ms, schema: {type: integer}}
+        - {name: before_id, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: A page of lines, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/logs/context:
+    get:
+      operationId: getLogContext
+      tags: [logs]
+      summary: Lines around one stored log line
+      x-pm2go-role: viewer
+      parameters:
+        - {name: id, in: query, schema: {type: integer}}
+        - {name: n, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: Lines, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/logs/stats:
+    get:
+      operationId: getLogStats
+      tags: [logs]
+      summary: Size and retention of the stored logs
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Statistics, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/logs/retention:
+    put:
+      operationId: putLogRetention
+      tags: [logs]
+      summary: Set how many days stored logs are kept
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {days: {type: integer}}}
+            example: {days: 14}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/logs:
+    delete:
+      operationId: deleteLogs
+      tags: [logs]
+      summary: Delete stored logs
+      description: Give server, proc or before, or all=1 to delete everything.
+      x-pm2go-role: admin
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: before, in: query, description: Unix ms, schema: {type: integer}}
+        - {name: all, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200": {description: Rows deleted, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  # ---- events ----
+  /api/events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: Recent events (starts, crashes, commands)
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: limit, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: Events, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/deployments:
+    get:
+      operationId: listDeployments
+      tags: [events]
+      summary: Deployments (JSON, or CSV with format=csv)
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: name, in: query, schema: {type: string}}
+        - {name: since, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+        - {$ref: "#/components/parameters/Format"}
+      responses:
+        "200": {description: Deployments, content: {application/json: {schema: {type: array, items: {type: object}}}, text/csv: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/issues:
+    get:
+      operationId: listIssues
+      tags: [events]
+      summary: Errors apps reported, grouped by fingerprint (JSON, or CSV)
+      x-pm2go-role: viewer
+      parameters:
+        - {name: status, in: query, schema: {type: string}}
+        - {$ref: "#/components/parameters/Format"}
+      responses:
+        "200": {description: Issues, content: {application/json: {schema: {type: array, items: {type: object}}}, text/csv: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/issues/status:
+    post:
+      operationId: setIssueStatus
+      tags: [events]
+      summary: Resolve or reopen an issue
+      x-pm2go-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {id: 12, status: resolved}
+      responses:
+        "200": {description: Updated, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  # ---- alerts ----
+  /api/alerts/rules:
+    get:
+      operationId: listAlertRules
+      tags: [alerts]
+      summary: Alert rules
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Rules, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Rule"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: createAlertRule
+      tags: [alerts]
+      summary: Create an alert rule
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Rule"}
+            examples:
+              cpu: {summary: CPU above 90 percent for five minutes, value: {name: High CPU, enabled: true, level: warning, type: cpu, threshold: 90, duration_s: 300}}
+              logPattern: {summary: Log text match (log_pattern), value: {name: Payment failed, enabled: true, level: critical, type: log_pattern, pattern: payment failed, match_mode: contains, ignore_case: true, stream: err, count: 3, window_s: 300, scope: process}}
+      responses:
+        "200": {description: The saved rule, content: {application/json: {schema: {$ref: "#/components/schemas/Rule"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/alerts/rules/{id}:
+    put:
+      operationId: updateAlertRule
+      tags: [alerts]
+      summary: Replace an alert rule
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Rule"}}}
+      responses:
+        "200": {description: The saved rule, content: {application/json: {schema: {$ref: "#/components/schemas/Rule"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: deleteAlertRule
+      tags: [alerts]
+      summary: Delete an alert rule
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/alerts/active:
+    get:
+      operationId: listActiveAlerts
+      tags: [alerts]
+      summary: Alerts that are pending or firing now
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Alerts, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/AlertState"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/alerts/history:
+    get:
+      operationId: listAlertHistory
+      tags: [alerts]
+      summary: Fired and resolved alerts (JSON, or CSV with format=csv)
+      x-pm2go-role: viewer
+      parameters:
+        - {name: limit, in: query, schema: {type: integer}}
+        - {$ref: "#/components/parameters/Format"}
+      responses:
+        "200": {description: History, content: {application/json: {schema: {type: array, items: {type: object}}}, text/csv: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/alerts/flapping:
+    get:
+      operationId: listFlappingAlerts
+      tags: [alerts]
+      summary: Rules that fire and resolve too often
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Flapping rules, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/alerts/workflow:
+    get:
+      operationId: getAlertWorkflow
+      tags: [alerts]
+      summary: Acknowledge workflow settings
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Settings, content: {application/json: {schema: {type: object, properties: {ack_notify: {type: boolean}}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    put:
+      operationId: putAlertWorkflow
+      tags: [alerts]
+      summary: Change acknowledge workflow settings
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {ack_notify: {type: boolean}}}
+            example: {ack_notify: true}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/alerts/deliveries:
+    get:
+      operationId: listAlertDeliveries
+      tags: [channels]
+      summary: Delivery attempts of alert notifications
+      x-pm2go-role: viewer
+      parameters:
+        - {name: history_id, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: Deliveries, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/alerts/{key}/ack:
+    post:
+      operationId: ackAlert
+      tags: [alerts]
+      summary: Acknowledge an alert
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/AlertKey"}]
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {note: {type: string}, ack_for_s: {type: integer}}}
+            example: {note: looking into it, ack_for_s: 3600}
+      responses:
+        "200": {description: Acknowledged, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/alerts/{key}/unack:
+    post:
+      operationId: unackAlert
+      tags: [alerts]
+      summary: Remove the acknowledgement of an alert
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/AlertKey"}]
+      responses:
+        "200": {description: Removed, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  # ---- channels ----
+  /api/channels:
+    get:
+      operationId: listChannels
+      tags: [channels]
+      summary: Notification channels (secrets are masked)
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Channels, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Channel"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    post:
+      operationId: createChannel
+      tags: [channels]
+      summary: Create a notification channel
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Channel"}
+            example: {name: Ops chat, type: telegram, enabled: true, min_level: warning, config: {chat_id: "-1001234"}}
+      responses:
+        "200": {description: The channel, content: {application/json: {schema: {$ref: "#/components/schemas/Channel"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/channels/{id}:
+    put:
+      operationId: updateChannel
+      tags: [channels]
+      summary: Replace a notification channel
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Channel"}}}
+      responses:
+        "200": {description: The channel, content: {application/json: {schema: {$ref: "#/components/schemas/Channel"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: deleteChannel
+      tags: [channels]
+      summary: Delete a notification channel
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/channels/{id}/test:
+    post:
+      operationId: testChannel
+      tags: [channels]
+      summary: Send a test notification through a channel
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "200": {description: Delivery result, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/silences:
+    get:
+      operationId: listSilences
+      tags: [channels]
+      summary: Silences (active ones, or also ended ones with ended=1)
+      x-pm2go-role: viewer
+      parameters:
+        - {name: ended, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200": {description: Silences, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: createSilence
+      tags: [channels]
+      summary: Silence alerts that match a server, process or rule for a time
+      x-pm2go-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {server: {type: string}, process: {type: string}, rule_id: {type: integer}, comment: {type: string}, ts_start: {type: integer}, ts_end: {type: integer}, duration_s: {type: integer}}}
+            example: {server: web-1, comment: maintenance, duration_s: 3600}
+      responses:
+        "200": {description: The silence, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/silences/{id}:
+    delete:
+      operationId: deleteSilence
+      tags: [channels]
+      summary: End a silence
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "204": {description: Ended}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/telegram-bot:
+    get:
+      operationId: getTelegramBot
+      tags: [channels]
+      summary: Telegram inline button settings (token masked)
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Settings, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      operationId: putTelegramBot
+      tags: [channels]
+      summary: Change the Telegram inline button settings
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {enabled: true}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  # ---- users ----
+  /api/users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: Users
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Users, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/User"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [username, password, role], properties: {username: {type: string}, password: {type: string}, role: {$ref: "#/components/schemas/Role"}}}
+            example: {username: alice, password: a-long-first-password, role: operator}
+      responses:
+        "200": {description: The user, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/users/{id}:
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Change the role or the disabled flag of a user
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {role: {$ref: "#/components/schemas/Role"}, disabled: {type: boolean}}}
+            example: {role: viewer, disabled: false}
+      responses:
+        "200": {description: The user, content: {application/json: {schema: {$ref: "#/components/schemas/User"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete a user
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "204": {description: Deleted}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/users/{id}/password:
+    post:
+      operationId: resetUserPassword
+      tags: [users]
+      summary: Set a new password for a user (the user must change it at the next sign-in)
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [password], properties: {password: {type: string}}}
+            example: {password: a-long-temporary-password}
+      responses:
+        "204": {description: Reset}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/users/{id}/revoke-sessions:
+    post:
+      operationId: revokeUserSessions
+      tags: [users]
+      summary: Sign a user out everywhere (sessions and API tokens)
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "204": {description: Revoked}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/tokens:
+    get:
+      operationId: listTokens
+      tags: [users]
+      summary: Own API tokens (an admin sees all with all=1)
+      x-pm2go-role: viewer
+      x-pm2go-session-only: true
+      parameters:
+        - {name: all, in: query, schema: {type: string, enum: ["1"]}}
+      responses:
+        "200": {description: Tokens, content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/Token"}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: createToken
+      tags: [users]
+      summary: Create an API token (the secret is shown once)
+      x-pm2go-role: viewer
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string, maxLength: 80}, role_cap: {$ref: "#/components/schemas/Role"}, expires_days: {type: integer, minimum: 0, maximum: 3650}}}
+            example: {name: ci, role_cap: viewer, expires_days: 90}
+      responses:
+        "200": {description: Token with its secret, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/tokens/{id}:
+    delete:
+      operationId: deleteToken
+      tags: [users]
+      summary: Revoke an API token
+      x-pm2go-role: viewer
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "204": {description: Revoked}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/sessions/revoke-all:
+    post:
+      operationId: revokeMySessions
+      tags: [users]
+      summary: Sign the own user out everywhere
+      x-pm2go-role: viewer
+      x-pm2go-session-only: true
+      responses:
+        "204": {description: Revoked}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/audit:
+    get:
+      operationId: listAudit
+      tags: [users]
+      summary: Audit log (JSON, or CSV with format=csv)
+      x-pm2go-role: admin
+      parameters:
+        - {name: user, in: query, schema: {type: string}}
+        - {name: action, in: query, schema: {type: string}}
+        - {name: failed, in: query, schema: {type: string, enum: ["1"]}}
+        - {name: before, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+        - {$ref: "#/components/parameters/Format"}
+      responses:
+        "200": {description: Entries, content: {application/json: {schema: {type: array, items: {type: object}}}, text/csv: {schema: {type: string}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+  # ---- agent keys ----
+  /api/agent-keys:
+    get:
+      operationId: listAgentKeys
+      tags: [agent-keys]
+      summary: Agent keys (names and state only, never the secret)
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Keys, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: createAgentKey
+      tags: [agent-keys]
+      summary: Create an agent key (the secret is shown once)
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name], properties: {name: {type: string}, bound_machine: {type: string}, expires_days: {type: integer}}}
+            example: {name: web-1, bound_machine: web-1, expires_days: 365}
+      responses:
+        "200": {description: Key with its secret, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/agent-keys/legacy:
+    put:
+      operationId: setLegacyAgentKey
+      tags: [agent-keys]
+      summary: Turn the shared agent key from the hub config on or off
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {enabled: {type: boolean}}}
+            example: {enabled: false}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/agent-keys/{id}/revoke:
+    post:
+      operationId: revokeAgentKey
+      tags: [agent-keys]
+      summary: Revoke an agent key
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "200": {description: Revoked, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/agent-keys/{id}/rotate:
+    post:
+      operationId: rotateAgentKey
+      tags: [agent-keys]
+      summary: Replace an agent key; the old one works for the grace period
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, properties: {grace_minutes: {type: integer}}}
+            example: {grace_minutes: 60}
+      responses:
+        "200": {description: New key with its secret, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  # ---- updates ----
+  /api/updates:
+    get:
+      operationId: getUpdatesOverview
+      tags: [updates]
+      summary: Version and update state of every host
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Overview, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/updates/refresh:
+    post:
+      operationId: refreshUpdates
+      tags: [updates]
+      summary: Look for new releases now
+      x-pm2go-role: operator
+      responses:
+        "200": {description: Refreshed, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/updates/rollouts:
+    get:
+      operationId: listRollouts
+      tags: [updates]
+      summary: Rollouts
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Rollouts, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    post:
+      operationId: startRollout
+      tags: [updates]
+      summary: Start a staged rollout of a version to a set of hosts
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {version: pm2go-v1.2.3, servers: [web-1, web-2]}
+      responses:
+        "200": {description: The rollout, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/updates/rollouts/{id}:
+    get:
+      operationId: getRollout
+      tags: [updates]
+      summary: One rollout
+      x-pm2go-role: viewer
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200": {description: The rollout, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/updates/rollouts/{id}/abort:
+    post:
+      operationId: abortRollout
+      tags: [updates]
+      summary: Abort a rollout
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200": {description: Aborted, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/servers/{name}/update/check:
+    post:
+      operationId: checkServerUpdate
+      tags: [updates]
+      summary: Ask a host to check for an update
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      responses:
+        "200": {description: Result, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/update/apply:
+    post:
+      operationId: applyServerUpdate
+      tags: [updates]
+      summary: Ask a host to install an update
+      x-pm2go-role: operator
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        content: {application/json: {schema: {type: object}, example: {version: pm2go-v1.2.3}}}
+      responses:
+        "200": {description: Result, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/update/rollback:
+    post:
+      operationId: rollbackServerUpdate
+      tags: [updates]
+      summary: Ask a host to return to the previous version
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      responses:
+        "200": {description: Result, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+  /api/servers/{name}/update/policy:
+    put:
+      operationId: putServerUpdatePolicy
+      tags: [updates]
+      summary: Set the update policy of a host
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/ServerName"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object}
+            example: {channel: production}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "502": {$ref: "#/components/responses/BadGateway"}
+
+  # ---- profiling and traces ----
+  /api/profiles:
+    get:
+      operationId: listProfiles
+      tags: [profiling]
+      summary: Stored profiles
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+      responses:
+        "200": {description: Profiles, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/profiles/jobs:
+    get:
+      operationId: listProfileJobs
+      tags: [profiling]
+      summary: Capture jobs in progress or recently finished
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+      responses:
+        "200": {description: Jobs, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/profiles/{id}:
+    get:
+      operationId: getProfile
+      tags: [profiling]
+      summary: A profile as a tree for the flame graph
+      x-pm2go-role: viewer
+      parameters:
+        - {$ref: "#/components/parameters/StringId"}
+        - {name: sample, in: query, description: Sample type of the profile, schema: {type: string}}
+      responses:
+        "200": {description: Profile view, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+    delete:
+      operationId: deleteProfile
+      tags: [profiling]
+      summary: Delete a stored profile
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "204": {description: Deleted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/profiles/{id}/download:
+    get:
+      operationId: downloadProfile
+      tags: [profiling]
+      summary: The raw pprof file
+      x-pm2go-role: viewer
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "200": {description: pprof data, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /api/traces:
+    get:
+      operationId: listTraces
+      tags: [profiling]
+      summary: Request traces reported by apps
+      x-pm2go-role: viewer
+      parameters:
+        - {name: server, in: query, schema: {type: string}}
+        - {name: proc, in: query, schema: {type: string}}
+        - {name: route, in: query, schema: {type: string}}
+        - {name: method, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: min_ms, in: query, schema: {type: integer}}
+        - {name: before, in: query, schema: {type: integer}}
+        - {name: limit, in: query, schema: {type: integer}}
+        - {$ref: "#/components/parameters/Range"}
+      responses:
+        "200": {description: Traces, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/traces/{id}:
+    get:
+      operationId: getTrace
+      tags: [profiling]
+      summary: One trace with its spans
+      x-pm2go-role: viewer
+      parameters: [{$ref: "#/components/parameters/Id"}]
+      responses:
+        "200": {description: The trace, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  # ---- backups ----
+  /api/backups:
+    get:
+      operationId: listBackups
+      tags: [backups]
+      summary: Backups and the backup settings
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Backups, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    post:
+      operationId: createBackup
+      tags: [backups]
+      summary: Make a backup now
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      responses:
+        "200": {description: The backup, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/backups/settings:
+    put:
+      operationId: putBackupSettings
+      tags: [backups]
+      summary: Change the backup schedule and retention
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {schedule: {type: string}, keep_hours: {type: integer}, max_age: {type: string}, heartbeat_url: {type: string}}}
+            example: {schedule: "24h", keep_hours: 168}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/backups/{id}/download:
+    get:
+      operationId: downloadBackup
+      tags: [backups]
+      summary: Download a backup file
+      x-pm2go-role: admin
+      parameters: [{$ref: "#/components/parameters/StringId"}]
+      responses:
+        "200": {description: The backup, content: {application/octet-stream: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+
+  # ---- settings ----
+  /api/settings/info:
+    get:
+      operationId: getHubInfo
+      tags: [settings]
+      summary: Hub version, address and settings (the agent key only in the admin view)
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Info, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+  /api/settings/host-metrics:
+    get:
+      operationId: getHostMetricsSetting
+      tags: [settings]
+      summary: Storing interval of host metrics
+      x-pm2go-role: viewer
+      responses:
+        "200": {description: Setting, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+    put:
+      operationId: putHostMetricsSetting
+      tags: [settings]
+      summary: Change the storing interval of host metrics
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object}, example: {interval_s: 60}}}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/settings/ops:
+    get:
+      operationId: getOpsSettings
+      tags: [settings]
+      summary: Hub name and dead man's switch (heartbeat) settings
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Settings, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      operationId: putOpsSettings
+      tags: [settings]
+      summary: Change hub name and heartbeat settings
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {hub_name: {type: string}, heartbeat_url: {type: string}, clear_heartbeat_url: {type: boolean}, heartbeat_interval: {type: integer}, heartbeat_when: {type: string}}}
+            example: {hub_name: production hub}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/settings/oidc:
+    get:
+      operationId: getOIDCSettings
+      tags: [settings]
+      summary: Single sign-on settings (client secret masked)
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Settings, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      operationId: putOIDCSettings
+      tags: [settings]
+      summary: Change single sign-on settings (holds a secret, so no API tokens)
+      x-pm2go-role: admin
+      x-pm2go-session-only: true
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object}, example: {enabled: false}}}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/settings/status-page:
+    get:
+      operationId: getStatusPageSettings
+      tags: [settings]
+      summary: Settings of the public status page
+      x-pm2go-role: admin
+      responses:
+        "200": {description: Settings, content: {application/json: {schema: {$ref: "#/components/schemas/StatusPageSettings"}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+    put:
+      operationId: putStatusPageSettings
+      tags: [settings]
+      summary: Change the settings of the public status page
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/StatusPageSettings"}
+            example: {enabled: true, title: Service status, incident: "", items: []}
+      responses:
+        "200": {description: Saved, content: {application/json: {schema: {$ref: "#/components/schemas/StatusPageSettings"}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/config/export:
+    post:
+      operationId: exportConfig
+      tags: [settings]
+      summary: Export the hub configuration as a JSON or YAML file
+      description: Secrets are placeholders, or sealed with a passphrase when one is given. The response is an attachment.
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, properties: {format: {type: string, enum: [json, yaml]}, passphrase: {type: string}}}
+            example: {format: yaml}
+      responses:
+        "200": {description: The file, content: {application/json: {schema: {type: string}}, application/yaml: {schema: {type: string}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+  /api/config/import:
+    post:
+      operationId: importConfig
+      tags: [settings]
+      summary: Import a configuration file (dry run first)
+      x-pm2go-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [data], properties: {data: {type: string, description: The file content}, mode: {type: string}, dry_run: {type: boolean}, passphrase: {type: string}, secrets: {type: object, additionalProperties: {type: string}}}}
+            example: {data: "version: 1", dry_run: true}
+      responses:
+        "200": {description: What was or would be changed, content: {application/json: {schema: {type: object}}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: pm2go_session
+      description: Session cookie from POST /api/login. Unsafe methods also need the X-CSRF-Token header.
+    bearerToken:
+      type: http
+      scheme: bearer
+      description: API token from POST /api/tokens. The role cap of the token limits what it may do.
+    agentKey:
+      type: http
+      scheme: bearer
+      description: Agent key (per host, or the shared one from the hub config). Only for /agent/*.
+  parameters:
+    ServerName: {name: name, in: path, required: true, description: Host (machine) name, schema: {type: string}}
+    Id: {name: id, in: path, required: true, description: Numeric id, schema: {type: integer}}
+    StringId: {name: id, in: path, required: true, description: Id, schema: {type: string}}
+    AlertKey: {name: key, in: path, required: true, description: Alert key (rule id, server and process), schema: {type: string}}
+    Range: {name: range, in: query, description: Time range, schema: {type: string, enum: [1h, 6h, 24h, 7d]}}
+    Format: {name: format, in: query, description: csv for a CSV download, schema: {type: string, enum: [csv]}}
+  responses:
+    BadRequest:
+      description: The request is invalid
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}, example: {error: bad json, request_id: 1f0c9a7e}}}
+    Unauthorized:
+      description: No valid session or token
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Forbidden:
+      description: The role is too low, or a token was used on a session-only operation
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    NotFound:
+      description: Not found
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    TooManyRequests:
+      description: Rate limit reached; see the Retry-After header
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    BadGateway:
+      description: The host is offline or did not answer
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+        request_id: {type: string, description: Same value as the X-Request-Id response header}
+    Role: {type: string, enum: [viewer, operator, admin]}
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties: {username: {type: string}, password: {type: string}}
+    User:
+      type: object
+      properties:
+        id: {type: integer}
+        username: {type: string}
+        role: {$ref: "#/components/schemas/Role"}
+        disabled: {type: boolean}
+        must_change_password: {type: boolean}
+        created_at: {type: integer}
+        last_login_at: {type: integer}
+        source: {type: string, enum: [local, oidc]}
+    Me:
+      allOf:
+        - {$ref: "#/components/schemas/User"}
+        - type: object
+          properties:
+            effective_role: {$ref: "#/components/schemas/Role"}
+    Token:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        role_cap: {$ref: "#/components/schemas/Role"}
+        created_at: {type: integer}
+        expires_at: {type: integer}
+        last_used_at: {type: integer}
+    AddServerRequest:
+      type: object
+      required: [machine]
+      properties:
+        machine: {type: string, description: "1-63 characters: letters, digits, dot, underscore, dash"}
+        expires_days: {type: integer, minimum: 0, maximum: 3650}
+        version: {type: string, description: "Release tag such as pm2go-v1.2.3; empty = latest"}
+        sudo: {type: boolean}
+    ServerState:
+      type: object
+      properties:
+        name: {type: string}
+        connected: {type: boolean}
+        processes: {type: array, items: {$ref: "#/components/schemas/ProcessInfo"}}
+    ProcessInfo:
+      type: object
+      description: One process of a host, as the agent reports it (common/types.go).
+      properties:
+        id: {type: integer}
+        instance: {type: integer}
+        name: {type: string}
+        namespace: {type: string}
+        status: {type: string}
+        pid: {type: integer}
+        restarts: {type: integer}
+        unstable_restarts: {type: integer}
+        uptime_ms: {type: integer}
+        cpu: {type: number}
+        memory: {type: integer}
+        exit_code: {type: [integer, "null"]}
+        created_at: {type: integer}
+        out_log: {type: string}
+        err_log: {type: string}
+        config: {type: object}
+        health: {type: string, enum: [healthy, unhealthy, unknown]}
+        custom: {type: object, additionalProperties: {type: number}}
+    Command:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [restart, stop, reload, delete, flush, scale, start, save]}
+        target: {type: string, description: Process name or id; not needed for save and start}
+        count: {type: integer, description: Instances for scale}
+        config: {type: object, description: App config for start}
+    LogLine:
+      type: object
+      properties: {ts: {type: integer}, proc: {type: string}, stream: {type: string}, line: {type: string}}
+    Rule:
+      type: object
+      required: [name, type]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        enabled: {type: boolean}
+        level: {type: string, enum: [info, warning, critical]}
+        type: {type: string, description: "cpu, memory, restarts, offline, log_errors, log_pattern, custom_metric, route_latency, route_error_rate, system_mount, ..."}
+        server: {type: string, description: Empty or * = all hosts}
+        process: {type: string, description: Empty or * = all processes}
+        threshold: {type: number}
+        duration_s: {type: integer}
+        window_s: {type: integer}
+        count: {type: integer}
+        pattern: {type: string, description: Text or regular expression (log_pattern, log_errors)}
+        stream: {type: string, enum: ["", out, err]}
+        metric: {type: string}
+        comparison: {type: string, enum: [">", "<"]}
+        route: {type: string}
+        mount: {type: string}
+        repeat_s: {type: integer}
+        notify_resolved: {type: boolean}
+        chats: {type: array, items: {type: string}}
+        destinations: {type: array, items: {type: string}, description: Channel ids}
+        description: {type: string}
+        runbook_url: {type: string}
+        flap_count: {type: integer}
+        flap_window_s: {type: integer}
+        flap_notify_critical: {type: boolean}
+        match_mode: {type: string, enum: [contains, regex], description: log_pattern only}
+        ignore_case: {type: boolean}
+        scope: {type: string, enum: [process, namespace, host], description: log_pattern only}
+    AlertState:
+      type: object
+      properties:
+        rule_id: {type: integer}
+        rule_name: {type: string}
+        level: {type: string}
+        type: {type: string}
+        server: {type: string}
+        process: {type: string}
+        state: {type: string, enum: [pending, firing]}
+        since: {type: integer, description: Unix ms the condition became true}
+        fired_at: {type: integer}
+        value: {type: number}
+        detail: {type: string}
+        suppressed: {type: boolean}
+    Channel:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        type: {type: string, description: "telegram, webhook, email, ..."}
+        enabled: {type: boolean}
+        min_level: {type: string}
+        config: {type: object, description: Type specific settings; secrets come back masked}
+    StatusPageSettings:
+      type: object
+      properties:
+        enabled: {type: boolean}
+        title: {type: string}
+        incident: {type: string, description: Manual message, empty = none}
+        items: {type: array, items: {type: object}}
