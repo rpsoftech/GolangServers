@@ -34,6 +34,7 @@ Agents dial out to the hub (no inbound port on hosts). The hub never connects to
 | `hub/registry.go` | connected agents, latest snapshots, per-process log rings, crash tracking, live log fan-out |
 | `hub/alerts.go` | rule model, evaluation state machine, escalation, reminders |
 | `hub/alert_ack.go`, `hub/flap.go`, `hub/alert_msg.go`, `hub/api_ack.go` | acknowledge, flapping detection, runbook links (`pm2go-alert-ack.md`) |
+| `hub/alerts_logpattern.go` | alert rules that match log text (`pm2go-log-pattern-alerts.md`) |
 | `hub/channels.go`, `hub/telegram.go`, `hub/notify.go`, `hub/silences.go` | alert channels (Telegram, Slack, webhook, email), dispatcher with queue, rate limit and retry, silences; see `pm2go-alert-channels.md` |
 | `hub/issues.go` | error-line fingerprinting and grouping |
 | `hub/api.go`, `hub/auth.go` | HTTP API, session cookie auth, agent key check |

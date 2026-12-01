@@ -5,6 +5,7 @@ const RULE_TYPES = {
   system_load: ['Server load per core ×100', 'threshold'], proc_cpu: ['Process CPU %', 'threshold'], proc_memory: ['Process memory MB', 'threshold'],
   system_mount: ['Disk usage of a mount %', 'mount'], proc_fds: ['Process open file descriptors', 'threshold'],
   proc_status: ['Process errored', ''], proc_unhealthy: ['Process unhealthy (health check)', ''], restart_loop: ['Restart loop (crashes in window)', 'count'], log_errors: ['Error lines in logs', 'log'], server_offline: ['Server offline', ''], deployment: ['Deployment (new git revision)', 'window'],
+  log_pattern: ['Log lines matching text or a regex', 'logpat'],
   custom_metric: ['Custom metric (SDK)', 'custom'],
   route_latency: ['Route latency p95 (ms, tracing SDK)', 'route'], route_error_rate: ['Route error rate (% of 5xx, tracing SDK)', 'route'],
   agent_outdated: ['pm2go version outdated (days)', 'days'], update_failed: ['pm2go update failed or rolled back', 'ufail'],
@@ -61,6 +62,7 @@ function describeRule(r) {
     case 'system_load': return `load/core > ${r.threshold}%${d}`;
     case 'restart_loop': return `${r.count} crashes in ${fmtDur(r.window_s * 1000)}`;
     case 'log_errors': return `${r.count} log lines in ${fmtDur(r.window_s * 1000)}` + (r.pattern ? ` matching /${r.pattern}/` : '') + (r.stream ? ` (${r.stream})` : '');
+    case 'log_pattern': return `${r.count} log lines ${r.match_mode === 'regex' ? 'matching /' + r.pattern + '/' : 'containing "' + r.pattern + '"'}${r.ignore_case ? ' (any case)' : ''} in ${fmtDur(r.window_s * 1000)}${r.scope && r.scope !== 'process' ? ' per ' + r.scope : ''}${r.stream ? ' (' + r.stream + ')' : ''}${d}`;
     case 'deployment': return 'new git revision' + (r.window_s ? ` (alert stays ${fmtDur(r.window_s * 1000)})` : '');
     case 'custom_metric': return `${r.metric} ${r.comparison} ${r.threshold}${d}`;
     case 'agent_outdated': return `pm2go older than the newest release for ${r.threshold} days`;
@@ -75,6 +77,20 @@ function describeRule(r) {
   }
   return r.type;
 }
+const LOG_PATTERN_MAX = 500;
+// logPatternProblem is the browser-side check of a log_pattern rule; the hub checks again and is the authority (alerts_logpattern.go).
+function logPatternProblem(b) {
+  if (!b.pattern || !b.pattern.trim()) return 'Enter the text or expression to look for';
+  if ([...b.pattern].length > LOG_PATTERN_MAX) return `The pattern is too long: at most ${LOG_PATTERN_MAX} characters`;
+  if (b.match_mode === 'regex') {
+    try { new RegExp(b.pattern); } catch (e) { return 'Not a valid regular expression: ' + e.message; }
+    if (/\\[1-9]|\(\?<?[=!]/.test(b.pattern)) return 'RE2 has no backreferences or lookaround';
+  }
+  if (!(b.count > 0) || !(b.window_s > 0)) return 'Matching lines and the window must be more than 0';
+  if (b.window_s > 86400) return 'The window can be at most one day (86400 seconds)';
+  if (b.count > 100000) return 'Matching lines can be at most 100000';
+  return '';
+}
 async function ruleForm(rule, done) {
   const r = rule || { name: '', enabled: true, level: 'warning', type: 'proc_cpu', server: '', process: '', threshold: 80, duration_s: 300, window_s: 300, count: 5, pattern: '', stream: '', repeat_s: 0, notify_resolved: true, chats: [], destinations: [], description: '', runbook_url: '', flap_count: 0, flap_window_s: 0 };
   const dests = await api('/api/channels');
@@ -84,6 +100,9 @@ async function ruleForm(rule, done) {
   f.level = h('select', {}, ['info', 'warning', 'critical'].map(l => h('option', { value: l, selected: l === r.level }, l)));
   f.type = h('select', { on: { change: sync } }, Object.entries(RULE_TYPES).map(([k, [lbl]]) => h('option', { value: k, selected: k === r.type }, lbl)));
   f.stream = h('select', {}, [['', 'both'], ['out', 'stdout'], ['err', 'stderr']].map(([v, l]) => h('option', { value: v, selected: v === r.stream }, l)));
+  f.mode = h('select', {}, [['contains', 'contains this text'], ['regex', 'matches this regular expression (RE2)']].map(([v, l]) => h('option', { value: v, selected: v === (r.match_mode || 'contains') }, l)));
+  f.scope = h('select', {}, [['process', 'each process'], ['namespace', 'each namespace (all its processes together)'], ['host', 'each server (all processes together)']].map(([v, l]) => h('option', { value: v, selected: v === (r.scope || 'process') }, l)));
+  f.ic = h('input', { type: 'checkbox', checked: !!r.ignore_case });
   f.cmp = h('select', {}, ['>', '<'].map(c => h('option', { value: c, selected: c === (r.comparison || '>') }, c)));
   f.flapOn = h('input', { type: 'checkbox', checked: (r.flap_count ?? 0) >= 0 }); f.flapCrit = h('input', { type: 'checkbox', checked: r.flap_notify_critical !== false });
   f.flapCount = h('input', { type: 'number', min: 1, value: r.flap_count > 0 ? r.flap_count : '', placeholder: '4' }); f.flapWin = h('input', { type: 'number', min: 1, value: r.flap_window_s ? Math.round(r.flap_window_s / 60) : '', placeholder: '30' });
@@ -94,6 +113,7 @@ async function ruleForm(rule, done) {
     threshold: () => [inp('threshold', 'Threshold', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number')],
     count: () => [inp('count', 'Crash count', 'number'), inp('window_s', 'Window (seconds)', 'number')],
     log: () => [inp('count', 'Matching lines', 'number'), inp('window_s', 'Window (seconds)', 'number'), inp('pattern', 'Regex (empty = error/fatal/panic/exception)'), h('div', {}, h('label', {}, 'Stream'), f.stream)],
+    logpat: () => [h('div', {}, h('label', {}, 'A log line'), f.mode), inp('pattern', `Text or expression (at most ${LOG_PATTERN_MAX} characters)`), h('div', {}, h('label', { class: 'check' }, f.ic, 'Ignore case')), inp('count', 'Matching lines', 'number'), inp('window_s', 'Within (seconds)', 'number'), inp('duration_s', 'Must hold for (seconds)', 'number'), h('div', {}, h('label', {}, 'Stream'), f.stream), h('div', {}, h('label', {}, 'Count and alert per'), f.scope), h('div', { class: 'sub full' }, 'The alert shows the last matching line with secrets masked. Regular expressions use RE2 (no backreferences or lookaround). A rule checks at most 2000 lines per second; extra lines are skipped and the alert says so.')],
     window: () => [inp('window_s', 'Stay active for (seconds, empty = 60)', 'number')],
     dur: () => [inp('duration_s', 'Must hold for (seconds)', 'number')],
     days: () => [inp('threshold', 'Days the newer version has been out before alerting', 'number')],
@@ -121,15 +141,18 @@ async function ruleForm(rule, done) {
         destBoxes.length ? destBoxes.map(({ d, box }) => h('label', { class: 'check' }, box, `${d.name} (${CHANNEL_LABEL[d.kind] || d.kind}, min ${d.min_level}${d.enabled ? '' : ', disabled'})`)) : h('div', { class: 'sub' }, 'No channels yet. Add one under Channels.'))),
     h('div', { class: 'row', style: 'margin-top:14px' }, h('button', { class: 'primary', on: { click: async () => {
       const kind = RULE_TYPES[f.type.value][1];
-      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], window: ['window_s'], custom: ['threshold', 'duration_s'], mount: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
+      const vis = { threshold: ['threshold', 'duration_s'], count: ['count', 'window_s'], log: ['count', 'window_s', 'pattern'], logpat: ['count', 'window_s', 'pattern', 'duration_s'], window: ['window_s'], custom: ['threshold', 'duration_s'], mount: ['threshold', 'duration_s'], route: ['threshold', 'duration_s', 'window_s', 'count'], days: ['threshold'], ufail: ['window_s'], '': ['duration_s'] }[kind] || [];
       const num = k => (f[k] && vis.includes(k) ? Number(f[k].value) || 0 : (k === 'repeat_s' ? Number(f[k].value) || 0 : 0));
       const body = { name: f.name.value.trim(), enabled: f.enabled.checked, level: f.level.value, type: f.type.value, server: f.server.value.trim(), process: f.process.value.trim(),
-        threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: kind === 'log' && f.pattern ? f.pattern.value : '', stream: kind === 'log' ? f.stream.value : '',
+        threshold: num('threshold'), duration_s: num('duration_s'), window_s: num('window_s'), count: num('count'), pattern: (kind === 'log' || kind === 'logpat') && f.pattern ? f.pattern.value : '', stream: kind === 'log' || kind === 'logpat' ? f.stream.value : '',
+        match_mode: kind === 'logpat' ? f.mode.value : '', ignore_case: kind === 'logpat' && f.ic.checked, scope: kind === 'logpat' ? f.scope.value : '',
         metric: kind === 'custom' ? f.metric.value.trim() : '', comparison: kind === 'custom' ? f.cmp.value : '', route: kind === 'route' ? f.route.value.trim() : '', mount: kind === 'mount' ? f.mount.value.trim() : '',
         repeat_s: num('repeat_s'), notify_resolved: f.nr.checked, destinations: destBoxes.filter(x => x.box.checked).map(x => x.d.id),
         description: f.description.value.trim(), runbook_url: f.runbook_url.value.trim(),
         flap_count: f.flapOn.checked ? Math.max(0, Math.floor(Number(f.flapCount.value) || 0)) : -1, flap_window_s: Math.max(0, Math.floor(Number(f.flapWin.value) || 0)) * 60, flap_notify_critical: f.flapCrit.checked,
         chats: (r.chats || []).filter(id => !dests.some(d => d.kind === 'telegram' && d.chat_id === id)) }; // keep only chat ids no channel covers, so the rule's reach never widens
+      const bad = kind === 'logpat' ? logPatternProblem(body) : '';
+      if (bad) { toast(bad, true); return; }
       try { await api(rule ? '/api/alerts/rules/' + rule.id : '/api/alerts/rules', { method: rule ? 'PUT' : 'POST', body }); modal.remove(); done(); }
       catch (e) { toast(e.message, true); } } } }, 'Save'), h('button', { on: { click: () => modal.remove() } }, 'Cancel'))));
   document.body.append(modal);
@@ -137,3 +160,5 @@ async function ruleForm(rule, done) {
 }
 registerNav('#/alerts', 'Alerts');
 registerPage('alerts', pageAlerts);
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { logPatternProblem, LOG_PATTERN_MAX };

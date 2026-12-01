@@ -98,3 +98,19 @@ test('alert workflow: ackText shows who, the note and the expiry', () => {
   assert.equal(ack.ackText({ acked: true, acked_by: 'alice', ack_note: 'restarting' }), 'acked by alice: restarting');
   assert.match(ack.ackText({ acked: true, acked_by: 'a', ack_until: 1700000000000 }), /^acked by a \(until .+\)$/);
 });
+
+test('logPatternProblem checks a log_pattern rule before it is sent', () => {
+  const alerts = ui('page-alerts.js');
+  const ok = { pattern: 'refused', match_mode: 'contains', count: 5, window_s: 120 };
+  assert.equal(alerts.logPatternProblem(ok), '');
+  assert.match(alerts.logPatternProblem({ ...ok, pattern: '  ' }), /Enter the text/);
+  assert.match(alerts.logPatternProblem({ ...ok, pattern: 'x'.repeat(501) }), /too long/);
+  assert.equal(alerts.logPatternProblem({ ...ok, pattern: 'x'.repeat(500) }), '');
+  assert.match(alerts.logPatternProblem({ ...ok, match_mode: 'regex', pattern: '(a' }), /Not a valid regular expression/);
+  assert.match(alerts.logPatternProblem({ ...ok, match_mode: 'regex', pattern: '(a)\\1' }), /backreferences/);
+  assert.match(alerts.logPatternProblem({ ...ok, match_mode: 'regex', pattern: 'a(?=b)' }), /lookaround/);
+  assert.equal(alerts.logPatternProblem({ ...ok, match_mode: 'regex', pattern: 'time(out|d out) \\d+' }), '');
+  assert.equal(alerts.logPatternProblem({ ...ok, pattern: '(a' }), '', 'plain text may contain any character');
+  assert.match(alerts.logPatternProblem({ ...ok, count: 0 }), /more than 0/);
+  assert.match(alerts.logPatternProblem({ ...ok, window_s: 86401 }), /one day/);
+});

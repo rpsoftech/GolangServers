@@ -72,7 +72,12 @@ type Rule struct {
 	FlapWindowS int    `json:"flap_window_s,omitempty"` // 0 = 1800
 	// FlapNotifyCritical: a critical rule sends one reminder an hour while it flaps. nil = on.
 	FlapNotifyCritical *bool `json:"flap_notify_critical,omitempty"`
-	re                 *regexp.Regexp
+	// log_pattern fields (alerts_logpattern.go). Pattern, Stream, Count and WindowS are shared with log_errors.
+	MatchMode  string `json:"match_mode,omitempty"`  // contains (default) or regex
+	IgnoreCase bool   `json:"ignore_case,omitempty"` // compare without regard to case
+	Scope      string `json:"scope,omitempty"`       // process (default), namespace or host
+	re         *regexp.Regexp
+	needle     string // compiled plain-text matcher of a log_pattern rule
 }
 
 func (r *Rule) Validate() error {
@@ -100,6 +105,10 @@ func (r *Rule) Validate() error {
 			if _, err := regexp.Compile(r.Pattern); err != nil {
 				return fmt.Errorf("pattern: %w", err)
 			}
+		}
+	case TypeLogPattern:
+		if err := r.validateLogPattern(); err != nil {
+			return err
 		}
 	case TypeCustomMetric:
 		if strings.TrimSpace(r.Metric) == "" || len(r.Metric) > 200 {
@@ -177,6 +186,11 @@ type Engine struct {
 	states map[string]*AlertState
 	flaps  map[string]*flapState // flap.go, guarded by mu
 
+	lpMu          sync.Mutex // log_pattern read positions and budgets (alerts_logpattern.go)
+	lpProcs       map[string]*lpProc
+	lpBudgets     map[string]*lpBudget
+	lpLinesPerSec int // 0 = logBudgetPerSecond; tests lower it
+
 	tick atomic.Int64 // unix nanoseconds of the last Evaluate, for the heartbeat health check
 }
 
@@ -224,6 +238,10 @@ func (e *Engine) loadRules() error {
 }
 
 func compileRule(r *Rule) {
+	if r.Type == TypeLogPattern {
+		compileLogPattern(r)
+		return
+	}
 	p := r.Pattern
 	if p == "" {
 		p = errorLine.String()
@@ -452,6 +470,8 @@ func (e *Engine) observe(r *Rule, servers []ServerState, now time.Time) []observ
 			out = append(out, observeMounts(r, sv)...)
 		case TypeProcCPU, TypeProcMemory, TypeProcStatus, TypeProcUnhealthy, TypeRestartLoop, TypeLogErrors, TypeProcFDs:
 			out = append(out, e.observeProcs(r, sv, now)...)
+		case TypeLogPattern:
+			out = append(out, e.observeLogPattern(r, sv, now)...)
 		case TypeDeployment:
 			out = append(out, e.observeDeployments(r, sv.Name, now)...)
 		case TypeCustomMetric:

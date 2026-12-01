@@ -12,6 +12,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-dev-guide.md](pm2go-dev-guide.md) | pm2go code map, how to add things, rules for contributors and parallel sessions |
 | [pm2go-deploy.md](pm2go-deploy.md) | pm2go hub with Docker and Caddy, hosts with systemd, TLS options |
 | [pm2go-alert-ack.md](pm2go-alert-ack.md) | pm2go alert acknowledge (API, reminders, audit), rule runbook links and description, flapping detection (thresholds, held messages, critical hourly reminder) |
+| [pm2go-log-pattern-alerts.md](pm2go-log-pattern-alerts.md) | pm2go alert rules that match log text (text or RE2 regex, count in a window, scopes, evaluation budget, secret masking) |
 | [pm2go-telegram-bot.md](pm2go-telegram-bot.md) | pm2go Telegram inline buttons on alerts: acknowledge, silence 1 h, restart; polling, user mapping, roles, expiry, replay, audit |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
