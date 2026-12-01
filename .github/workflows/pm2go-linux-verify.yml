@@ -1,0 +1,50 @@
+name: pm2go-linux-verify
+
+# Linux checks in Docker (servers/pm2go/verify, see docs/knowledge-base/pm2go-linux-verify.md).
+# Pull requests run the cheap ones (hub TLS against Pebble, pm2go startup in a
+# systemd container) only when files they exercise change. The load-based checks
+# (shared socket, /proc numbers, daemon restart) depend on a quiet machine and run
+# by hand: Actions, Run workflow. Not a required check.
+
+on:
+  pull_request:
+    paths:
+      - "servers/pm2go/verify/**"
+      - "servers/pm2go/hub/tls*.go"
+      - "servers/pm2go/cli/startup*.go"
+      - ".github/workflows/pm2go-linux-verify.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pm2go-linux-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  acme-systemd:
+    name: acme (Pebble) and systemd startup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Hub TLS against Pebble
+        run: servers/pm2go/verify/run.sh acme
+      - name: pm2go startup in a systemd container
+        run: servers/pm2go/verify/run.sh systemd
+
+  node:
+    name: shared socket, /proc numbers, daemon restart (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: servers/pm2go/verify/run.sh node

@@ -37,3 +37,7 @@ A job skipped by `if:` counts as success for branch protection, but a whole work
 ## 2026-11 The Go 1.22 router rejects overlapping wildcard routes at startup
 
 `DELETE /api/alerts/{key}/ack` conflicts with `DELETE /api/alerts/rules/{id}` (the path `/api/alerts/rules/ack` matches both and neither is more specific), and the hub panics while registering routes, so the first test that builds the handler fails. Put the verb in a different segment shape instead (`POST /api/alerts/{key}/unack`). Run any test that builds `API.Handler()` after adding a route with a wildcard in the second segment.
+
+## 2026-12 Run the Linux checks in Docker before trusting a fake
+
+Features tested only with fakes or on a Mac passed here too once run for real (`pm2go-linux-verify.md`), but the ACME path could not even be pointed at a test CA, and one check assumed that the kernel balances `accept` over a shared socket (it does not). Check what a real run can prove (socket inodes, not answer spread) and keep a run script (`servers/pm2go/verify/run.sh`) so the check is repeatable.

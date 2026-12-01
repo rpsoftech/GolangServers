@@ -161,6 +161,7 @@ func newTLSSetup(o TLSOptions, home, listen string) (*tlsSetup, error) {
 			Prompt:     autocert.AcceptTOS,
 			HostPolicy: autocert.HostWhitelist(o.ACMEDomain),
 			Cache:      autocert.DirCache(filepath.Join(home, "acme")),
+			Client:     acmeClient(),
 		}
 		s.config = m.TLSConfig()
 		s.config.MinVersion = tls.VersionTLS12
