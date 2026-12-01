@@ -13,6 +13,7 @@ async function pageSettings() {
     ...(!admin ? [] : [h('h2', {}, 'Single sign-on'), await ssoCard()]), // sso.js
     ...(!admin ? [] : [h('h2', {}, 'Host metrics'), await hostMetricsCard()]), // host-metrics.js
     ...(!admin ? [] : [backupSection()]), // backup.js
+    ...(!admin ? [] : [configXferSection()]), // config-xfer.js
     ...(!admin ? [] : [h('h2', {}, 'Public status page'), await statusPageCard()]), // status-page.js
     h('div', { class: 'sub', style: 'margin-top:12px' }, `Metrics, events and alert history are kept for ${info.retention_days} days.`));
 }

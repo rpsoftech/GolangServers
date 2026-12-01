@@ -30,6 +30,7 @@ A request's effective role is the user's role, lowered by the API token's `role_
 | `GET /api/tags` | viewer |
 | `PUT`/`DELETE /api/servers/{name}/tags` | operator (server tags and group, see `pm2go-dashboard-ux.md`) |
 | `POST /api/alerts/rules`, `PUT`/`DELETE /api/alerts/rules/{id}` | admin |
+| `POST /api/config/export`, `POST /api/config/import` | admin |
 | `GET`/`POST /api/channels`, `PUT`/`DELETE /api/channels/{id}`, `POST /api/channels/{id}/test` | admin |
 | `GET /api/alerts/deliveries`, `GET /api/silences` | viewer |
 | `POST /api/silences`, `DELETE /api/silences/{id}` | operator |
