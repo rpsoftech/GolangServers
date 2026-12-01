@@ -41,3 +41,7 @@ A job skipped by `if:` counts as success for branch protection, but a whole work
 ## 2026-12 Run the Linux checks in Docker before trusting a fake
 
 Features tested only with fakes or on a Mac passed here too once run for real (`pm2go-linux-verify.md`), but the ACME path could not even be pointed at a test CA, and one check assumed that the kernel balances `accept` over a shared socket (it does not). Check what a real run can prove (socket inodes, not answer spread) and keep a run script (`servers/pm2go/verify/run.sh`) so the check is repeatable.
+
+## 2026-12 A hub started for a manual check writes to the real home
+
+`pm2go hub` keeps its state in `~/.pm2go-hub` unless `PMGO_HUB_HOME` is set (`PMGO_HOME` is the daemon's directory, a different variable). A manual run with only `PMGO_HOME` created a hub database and secret key in the user's real home. Set `PMGO_HUB_HOME` to a temp directory before every manual hub run.

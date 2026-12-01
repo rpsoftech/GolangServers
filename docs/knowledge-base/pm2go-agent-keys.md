@@ -49,3 +49,7 @@ Audit actions: `agentkey.create`, `agentkey.revoke`, `agentkey.rotate`, `agentke
 - `pm2go link` stores whatever key it is given (`~/.pm2go/link.json`); it needs no format check.
 - Tests use a fake clock (`auth.clock`) for expiry, grace and back-off; the back-off and `agentKeyRecheck` are the only real-time pieces.
 - Not done: deleting revoked rows from the UI, per-key IP allow-lists.
+
+## Add server shortcut
+
+`POST /api/servers/add` (admin, session only) creates a key like `POST /api/agent-keys` and also returns the one-line install command; audit action `server.add`. See [pm2go-add-server.md](pm2go-add-server.md).

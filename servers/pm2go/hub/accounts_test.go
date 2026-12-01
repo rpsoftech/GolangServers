@@ -177,6 +177,7 @@ var routeMatrix = []route{
 	{"POST", "/api/agent-keys/9999/revoke", "", roleAdmin, true},
 	{"POST", "/api/agent-keys/9999/rotate", `{}`, roleAdmin, true},
 	{"PUT", "/api/agent-keys/legacy", `{"enabled":true}`, roleAdmin, true},
+	{"POST", "/api/servers/add", `{}`, roleAdmin, true},
 	{"GET", "/api/backups", "", roleAdmin, false},
 	{"POST", "/api/backups", "", roleAdmin, true},
 	{"PUT", "/api/backups/settings", `{}`, roleAdmin, true},
