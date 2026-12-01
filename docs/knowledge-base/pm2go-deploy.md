@@ -128,7 +128,7 @@ Open `https://<your domain>/`, sign in as `admin` with the printed initial passw
 
 1. Channels: add a Telegram channel (bot token and chat id) with a minimum level, press "Send test".
 2. Alerts: review the 13 default rules and adjust thresholds.
-3. Agent keys: create one key per host. Settings and Agent keys show the exact `pm2go link` command for it (see `pm2go-agent-keys.md`).
+3. Servers: press **Add server** for each host and run the one-line command it shows there (installs pm2go, starts the agent service, links; see `pm2go-add-server.md`). Or create keys under Agent keys, which show the exact `pm2go link` command (see `pm2go-agent-keys.md`).
 
 Change your own password under Account, or reset another user's under Users. If the `admin` password is lost, run `pm2go hub --reset-admin` (it prints a new temporary one and ends admin's sessions). Create one account per person under Users; scripts use API tokens (Account). `admin_password` in `config.json` is only read on the very first start, to create the `admin` user; changing it later has no effect. Rotate an agent key under Agent keys (the old key keeps working for a grace period you choose, so hosts can be re-linked without a gap) and revoke a key to disconnect its host at once. Upgraded installs still accept the old shared key from `config.json` until an admin disables it there (`pm2go-agent-keys.md`).
 

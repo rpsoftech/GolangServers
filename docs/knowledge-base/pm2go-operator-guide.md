@@ -89,7 +89,7 @@ One key per host, shown once at creation, stored as a hash, bound to the machine
 
 ![Settings page](img/settings.png)
 
-- **Connect a server**: create a key and see the exact `pm2go link` command for it.
+- **Connect a server**: create a key and see the exact `pm2go link` command for it. The Servers page has an **Add server** button (admin) that gives one install-and-link command instead; see [pm2go-add-server.md](pm2go-add-server.md).
 - **Alert notifications**: only a pointer to Channels and Alerts (Telegram and silences moved there).
 - **Public status page**: off by default. Opt in processes or server groups, give each a public name, optional title and incident message. `/status` then shows only name, up or down, 30-day uptime and last incident time, without login. See `pm2go-status-page.md`.
 - **Operations**: hub name (put in front of every notification, so staging and production can share a chat), heartbeat URL (a push monitor such as Uptime Kuma on another server; the hub pings it while healthy and the monitor alerts you when pings stop), interval and "ping when" (`healthy` or `always`).
@@ -134,6 +134,8 @@ sudo pm2go startup daemon                 # Linux: systemd unit that runs "pm2go
 umask 077; echo 'pm2go_ak_...' > ~/.pm2go-agent-key
 pm2go link --hub https://pm2.example.com --key-file ~/.pm2go-agent-key --name <machine>
 ```
+
+One command instead (admin): **Add server** on the Servers page creates a key and shows `curl -fsSL <hub>/install.sh | sudo sh -s -- --hub <hub> --key <key> --name <machine>`, which installs pm2go, starts the service and links the host (see [pm2go-add-server.md](pm2go-add-server.md)).
 
 Create the key under Agent keys first and use one key per host. The host appears under Servers within seconds. Machine names are unique per hub.
 
