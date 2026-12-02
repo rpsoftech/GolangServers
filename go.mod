@@ -10,7 +10,7 @@ require (
 	github.com/fasthttp/websocket v1.5.12
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/gen2brain/go-fitz v1.28.3
-	github.com/go-faker/faker/v4 v4.12.0
+	github.com/go-faker/faker/v4 v4.12.1
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/go-telegram-bot-api/telegram-bot-api/v5 v5.5.1
