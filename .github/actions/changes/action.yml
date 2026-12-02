@@ -1,0 +1,49 @@
+name: Detect changed areas
+description: >-
+  Runs ops-kit/ci/changes.sh. On pull requests it diffs against the base
+  branch; on every other event (push to main, tag, manual run) all areas
+  count as changed, so nothing is skipped by accident. The caller must have
+  checked out the repository with fetch-depth 0.
+outputs:
+  docs_only:
+    description: Only documentation changed
+    value: ${{ steps.detect.outputs.docs_only }}
+  pm2go:
+    description: servers/pm2go or its docs changed (or everything)
+    value: ${{ steps.detect.outputs.pm2go }}
+  utility:
+    description: Shared packages changed (or everything)
+    value: ${{ steps.detect.outputs.utility }}
+  servers_other:
+    description: Other servers or apps changed (or everything)
+    value: ${{ steps.detect.outputs.servers_other }}
+  workflows:
+    description: Workflow files changed
+    value: ${{ steps.detect.outputs.workflows }}
+  pm2go_runtime:
+    description: pm2go code that ships in the binary or image changed (or everything)
+    value: ${{ steps.detect.outputs.pm2go_runtime }}
+  repo_wide:
+    description: Something outside pm2go-only, docs, ops-kit and .github changed (or everything)
+    value: ${{ steps.detect.outputs.repo_wide }}
+  pm2go_api:
+    description: The pm2go OpenAPI spec, Postman collection or its generator changed (or everything)
+    value: ${{ steps.detect.outputs.pm2go_api }}
+runs:
+  using: composite
+  steps:
+    - id: detect
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BASE_REF: ${{ github.base_ref }}
+        HEAD_SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        if [ "$EVENT" = "pull_request" ]; then
+          git fetch --no-tags origin "$BASE_REF"
+          bash ops-kit/ci/changes.sh "origin/$BASE_REF" "$HEAD_SHA" | tee -a "$GITHUB_OUTPUT"
+        else
+          # Not a pull request: run everything.
+          printf '%s\n' docs_only=false pm2go=true utility=true servers_other=true workflows=false pm2go_runtime=true repo_wide=true pm2go_api=true | tee -a "$GITHUB_OUTPUT"
+        fi

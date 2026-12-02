@@ -1,0 +1,40 @@
+{
+  "title": "pm2go",
+  "uid": "pm2go-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "templating": {"list": [
+    {"name": "ds", "type": "datasource", "query": "prometheus", "label": "Data source"},
+    {"name": "server", "type": "query", "datasource": {"type": "prometheus", "uid": "${ds}"}, "query": "label_values(pm2go_server_up, server)", "includeAll": true, "multi": true, "current": {"text": "All", "value": "$__all"}}
+  ]},
+  "panels": [
+    {"id": 1, "type": "stat", "title": "Agents connected", "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "pm2go_agents_connected", "refId": "A"}]},
+    {"id": 2, "type": "stat", "title": "Alerts firing (critical)", "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "pm2go_alerts_firing{level=\"critical\"}", "refId": "A"}]},
+    {"id": 3, "type": "stat", "title": "Log lines dropped / s", "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "sum(rate(pm2go_log_lines_dropped_total[5m]))", "refId": "A"}]},
+    {"id": 4, "type": "stat", "title": "Alert evaluation (s)", "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "pm2go_alert_evaluation_duration_seconds_last", "refId": "A"}]},
+    {"id": 5, "type": "timeseries", "title": "Server up", "gridPos": {"x": 0, "y": 4, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "pm2go_server_up{server=~\"$server\"}", "legendFormat": "{{server}}", "refId": "A"}]},
+    {"id": 6, "type": "timeseries", "title": "Processes by status", "gridPos": {"x": 12, "y": 4, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "sum by (status) (pm2go_processes{server=~\"$server\"})", "legendFormat": "{{status}}", "refId": "A"}]},
+    {"id": 7, "type": "timeseries", "title": "Process CPU %", "gridPos": {"x": 0, "y": 11, "w": 12, "h": 8},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "topk(10, pm2go_process_cpu_percent{server=~\"$server\"})", "legendFormat": "{{server}} {{process}}", "refId": "A"}]},
+    {"id": 8, "type": "timeseries", "title": "Process memory", "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []}, "gridPos": {"x": 12, "y": 11, "w": 12, "h": 8},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "topk(10, pm2go_process_memory_bytes{server=~\"$server\"})", "legendFormat": "{{server}} {{process}}", "refId": "A"}]},
+    {"id": 9, "type": "timeseries", "title": "Restarts (10 m)", "gridPos": {"x": 0, "y": 19, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "topk(10, increase(pm2go_process_restarts_total{server=~\"$server\"}[10m]))", "legendFormat": "{{server}} {{process}}", "refId": "A"}]},
+    {"id": 10, "type": "timeseries", "title": "HTTP p95 by route", "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "gridPos": {"x": 12, "y": 19, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "histogram_quantile(0.95, sum by (le, route) (rate(pm2go_http_request_duration_seconds_bucket[5m])))", "legendFormat": "{{route}}", "refId": "A"}]},
+    {"id": 11, "type": "timeseries", "title": "Log queue depth and writes", "gridPos": {"x": 0, "y": 26, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [
+       {"expr": "pm2go_log_queue_depth", "legendFormat": "queue depth", "refId": "A"},
+       {"expr": "rate(pm2go_log_lines_written_total[5m])", "legendFormat": "lines written / s", "refId": "B"}]},
+    {"id": 12, "type": "timeseries", "title": "Notifications by result", "gridPos": {"x": 12, "y": 26, "w": 12, "h": 7},
+     "datasource": {"type": "prometheus", "uid": "${ds}"}, "targets": [{"expr": "sum by (kind, result) (increase(pm2go_notifications_total[1h]))", "legendFormat": "{{kind}} {{result}}", "refId": "A"}]}
+  ]
+}

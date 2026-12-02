@@ -1,0 +1,68 @@
+# pm2go hub. Two ways to publish it, pick one (see docs/knowledge-base/pm2go-deploy.md):
+#
+#  A) Caddy already runs on the host:   docker compose up -d
+#     The hub listens on 127.0.0.1:${PM2GO_HOST_PORT:-8080} only; point the host Caddy at it
+#     (deploy/Caddyfile.host).
+#
+#  B) No Caddy on the host:             docker compose --profile caddy up -d
+#     A Caddy container gets the certificate and listens on 80/443.
+#     Set PM2GO_DOMAIN to your DNS name first.
+#
+# Run from servers/pm2go/deploy.
+#
+# Hardened (read-only filesystem, no capabilities, limits, log rotation):
+#   docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d --wait
+#
+# The image comes from GHCR, published by .github/workflows/pm2go-image.yml:
+#   ghcr.io/rpsoftech/pm2go-hub:production   promoted, manual release (default)
+#   ghcr.io/rpsoftech/pm2go-hub:staging      every push to main
+#   ghcr.io/rpsoftech/pm2go-hub:<version>    a promoted production version
+# Choose with PM2GO_IMAGE_TAG in .env. To build from the checkout instead, add
+# the override file:  docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  hub:
+    # PM2GO_IMAGE is set by ops-kit/deploy/update.sh (update and rollback by
+    # image id); by hand, leave it unset and choose the channel with PM2GO_IMAGE_TAG.
+    image: ${PM2GO_IMAGE:-ghcr.io/rpsoftech/pm2go-hub:${PM2GO_IMAGE_TAG:-production}}
+    pull_policy: always
+    container_name: pm2go-hub
+    restart: unless-stopped
+    environment:
+      PMGO_TRUST_PROXY: "1"
+      # Optional, from .env (see .env.example): alert prefix, dead man's switch, log settings.
+      PMGO_HUB_NAME: ${PMGO_HUB_NAME:-}
+      PMGO_HEARTBEAT_URL: ${PMGO_HEARTBEAT_URL:-}
+      PMGO_SECRET_KEY: ${PMGO_SECRET_KEY:-}
+      PMGO_SECRET_KEY_FILE: ${PMGO_SECRET_KEY_FILE:-}
+      PMGO_LOG_LEVEL: ${PMGO_LOG_LEVEL:-}
+      PMGO_LOG_FORMAT: ${PMGO_LOG_FORMAT:-}
+    volumes:
+      - hub-data:/data
+    ports:
+      - "127.0.0.1:${PM2GO_HOST_PORT:-8080}:8080"
+    networks: [pm2go]
+
+  caddy:
+    profiles: [caddy]
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    container_name: pm2go-caddy
+    restart: unless-stopped
+    environment:
+      PM2GO_DOMAIN: ${PM2GO_DOMAIN:?set PM2GO_DOMAIN to the public DNS name}
+    volumes:
+      - ./Caddyfile.container:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on: [hub]
+    networks: [pm2go]
+
+volumes:
+  hub-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  pm2go:

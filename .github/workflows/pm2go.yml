@@ -1,0 +1,270 @@
+name: pm2go
+
+# CI for servers/pm2go, Linux release binaries and the hub Docker image.
+#
+# PR / push to main touching pm2go: format, vet, race tests, Linux build, dashboard JS
+#   unit tests, a non-blocking Windows test run, and
+#   a build of the hub image with a smoke test (image is not pushed).
+# Tag pm2go-v*: the same checks, then linux/amd64 and linux/arm64 binaries plus
+#   SHA256SUMS on a GitHub release (manual installs; hosts update themselves
+#   through the OTA channels, see pm2go-ota.md).
+#
+# The hub image is published by pm2go-image.yml (STAGING and PRODUCTION
+# channels, same model as release.yml).
+#
+# Release binaries by pushing a tag, for example: git tag pm2go-v0.1.0 && git push origin pm2go-v0.1.0
+
+on:
+  # Runs on every pull request; the "changes" job below skips the heavy jobs
+  # when nothing relevant changed (so the aggregate pm2go-ok check always reports).
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "servers/pm2go/**"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/pm2go.yml"
+    tags:
+      - "pm2go-v*"
+
+concurrency:
+  group: pm2go-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: pm2go-hub
+
+jobs:
+  changes:
+    name: detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      # pm2go imports shared packages (utility/updater and others), so a change
+      # there also counts.
+      relevant: ${{ steps.c.outputs.pm2go == 'true' || steps.c.outputs.utility == 'true' }}
+      # The Windows run and the hub image only matter when code that ships in the
+      # binary or image (or a shared package) changed, not for sdk/ or docs.
+      heavy: ${{ steps.c.outputs.pm2go_runtime == 'true' || steps.c.outputs.utility == 'true' }}
+      # The generated Postman collection only depends on the OpenAPI spec and its generator.
+      api: ${{ steps.c.outputs.pm2go_api }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: c
+        uses: ./.github/actions/changes
+
+  test:
+    name: format, vet, test, build
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt
+        run: |
+          out=$(gofmt -l servers/pm2go)
+          if [ -n "$out" ]; then
+            echo "These files need gofmt:"
+            echo "$out"
+            exit 1
+          fi
+
+      # The route check (TestOpenAPIMatchesRoutes) runs with the tests below. This step only
+      # regenerates the Postman collection when the spec, the collection or the generator changed.
+      - name: Postman collection is current
+        if: needs.changes.outputs.api == 'true'
+        run: |
+          go run ./servers/pm2go/hub/tools/postmangen
+          if [ -n "$(git status --porcelain -- servers/pm2go/hub/postman)" ]; then
+            git diff -- servers/pm2go/hub/postman | head -40
+            echo "::error::the Postman collection is stale: run go run ./servers/pm2go/hub/tools/postmangen and commit it"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./servers/pm2go/...
+
+      - name: Test (race)
+        run: go test -race -count=1 ./servers/pm2go/...
+
+      - name: Build linux/amd64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /dev/null ./servers/pm2go
+
+      # Windows and macOS are development targets: keep them compiling (including tests).
+      - name: Vet windows/amd64 and darwin/arm64
+        run: |
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go vet ./servers/pm2go/...
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go vet ./servers/pm2go/...
+
+  # Unit tests of the pure helpers in hub/ui/*.js (formatters, chart geometry, router, log
+  # filters) with Node's built-in runner: no npm install, no new dependencies.
+  js:
+    name: dashboard JS unit tests
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: node --test
+        run: node --test servers/pm2go/hub/uitest/*.test.js
+
+  # Windows is a development target. The suite runs here without -race (it needs cgo).
+  # Blocking since 2026-11-30: 14 green runs in a row (see docs/knowledge-base/ci-hygiene.md).
+  windows:
+    name: tests on windows
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test -count=1 -timeout 15m ./servers/pm2go/...
+
+  image:
+    name: hub image (build and smoke test)
+    runs-on: ubuntu-24.04
+    needs: [changes, test]
+    if: needs.changes.outputs.heavy == 'true'
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Build context is the repository root; Dockerfile.dockerignore next to
+      # the Dockerfile limits it to go.mod, go.sum and servers/pm2go.
+      - name: Build (linux/amd64, loaded for the smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: servers/pm2go/deploy/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: pm2go-hub:smoke
+          build-args: VERSION=ci-${{ github.sha }}
+          cache-from: type=gha,scope=pm2go-hub
+          cache-to: type=gha,scope=pm2go-hub,mode=max
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name hub -p 127.0.0.1:18080:8080 pm2go-hub:smoke
+          ok=0
+          for _ in $(seq 1 30); do
+            if [ "$(curl -s http://127.0.0.1:18080/healthz || true)" = "ok" ]; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs hub
+          [ "$ok" = 1 ] || { echo "healthz never answered ok"; exit 1; }
+          # First start must print the generated keys.
+          docker logs hub 2>&1 | grep -q "initial admin password"
+          docker logs hub 2>&1 | grep -q "agent key:"
+          # The image HEALTHCHECK must turn healthy.
+          for _ in $(seq 1 40); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' hub)
+            [ "$s" = healthy ] && break
+            sleep 2
+          done
+          echo "health status: $s"
+          [ "$s" = healthy ]
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f hub || true
+
+  release:
+    name: release binaries
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    needs: [changes, test, js, windows, image]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # release-notes.sh reads the history and the earlier tags
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build binaries
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${TAG}" \
+              -o dist/pm2go-linux-$arch ./servers/pm2go
+          done
+          (cd dist && sha256sum pm2go-linux-* > SHA256SUMS && cat SHA256SUMS)
+
+      # deb and rpm packages (pinned nfpm, see pm2go-packaging.md); build.sh
+      # rewrites SHA256SUMS so it covers the packages as well.
+      - name: Build deb and rpm packages
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          (cd "$RUNNER_TEMP" && GOBIN="$RUNNER_TEMP/bin" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.46.3)
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          servers/pm2go/packaging/build.sh "$TAG" dist
+          servers/pm2go/packaging/release-notes.sh "$TAG" > dist/RELEASE_NOTES.md
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/pm2go-linux-amd64
+            dist/pm2go-linux-arm64
+            dist/*.deb
+            dist/*.rpm
+            dist/SHA256SUMS
+          body_path: dist/RELEASE_NOTES.md
+
+  # Aggregate check for this workflow (branch protection can require it next to
+  # ci-ok from ci.yml). Skipped jobs are fine; failed or cancelled ones are not.
+  pm2go-ok:
+    name: pm2go-ok
+    if: always()
+    needs: [changes, test, js, image]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::failed or cancelled: $bad"
+            exit 1
+          fi

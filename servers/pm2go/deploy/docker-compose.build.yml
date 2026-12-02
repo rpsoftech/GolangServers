@@ -1,0 +1,11 @@
+# Override: build the hub image from this checkout instead of pulling it.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+services:
+  hub:
+    build:
+      context: ../../..
+      dockerfile: servers/pm2go/deploy/Dockerfile
+      args:
+        VERSION: ${PM2GO_VERSION:-dev}
+    image: pm2go-hub:${PM2GO_VERSION:-dev}
+    pull_policy: never

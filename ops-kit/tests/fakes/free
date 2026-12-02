@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fake free -m: total 1000 MB, available from $FAKE_DIR/mem_avail (default 800).
+printf 'free %s\n' "$*" >>"$FAKE_LOG"
+avail=$(cat "$FAKE_DIR/mem_avail" 2>/dev/null || echo 800)
+echo "              total        used        free      shared  buff/cache   available"
+echo "Mem:           1000         100         100           0         800         $avail"

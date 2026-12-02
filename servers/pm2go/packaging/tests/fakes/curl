@@ -1,0 +1,36 @@
+#!/bin/sh
+# Fake curl: serves files from $FAKE_DIR/remote by the last URL path part.
+# A URL whose last part is listed in $FAKE_DIR/fail_urls fails like an HTTP 404.
+printf 'curl %s\n' "$*" >>"$FAKE_LOG"
+out=
+url=
+prev=
+for a in "$@"; do
+	[ "$prev" = -o ] && out=$a
+	prev=$a
+	url=$a
+done
+if [ -f "$FAKE_DIR/fail_urls" ] && grep -qF -- "$(basename "$url")" "$FAKE_DIR/fail_urls"; then
+	echo "curl: (22) 404" >&2
+	exit 22
+fi
+case $url in
+*/releases\?*)
+	# page=1 (or none) is releases.json, page=N is releases-pN.json; later pages are empty.
+	page=$(printf '%s' "$url" | sed -n 's/.*[?&]page=\([0-9][0-9]*\).*/\1/p')
+	case ${page:-1} in
+	1) src=$FAKE_DIR/remote/releases.json ;;
+	*) src=$FAKE_DIR/remote/releases-p$page.json ;;
+	esac
+	[ -f "$src" ] || {
+		echo '[]' >"$out"
+		exit 0
+	}
+	;;
+*) src=$FAKE_DIR/remote/$(basename "$url") ;;
+esac
+[ -f "$src" ] || {
+	echo "curl: (22) 404 $url" >&2
+	exit 22
+}
+cp "$src" "$out"

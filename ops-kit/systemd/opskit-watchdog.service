@@ -1,0 +1,9 @@
+[Unit]
+Description=Host watchdog: disk, memory, containers and local health checks
+Documentation=https://github.com/rpsoftech/GolangServers/blob/main/ops-kit/README.md
+
+[Service]
+Type=oneshot
+ExecStart=@WATCHDOG_DIR@/watchdog.sh --env-file @ENV_FILE@
+Nice=10
+TimeoutStartSec=2min

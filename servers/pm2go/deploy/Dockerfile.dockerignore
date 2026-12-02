@@ -1,0 +1,7 @@
+*
+!go.mod
+!go.sum
+!servers/pm2go/**
+!utility/updater/**
+!utility/ops/**
+servers/pm2go/deploy/**

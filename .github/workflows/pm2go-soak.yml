@@ -1,0 +1,97 @@
+name: pm2go soak
+
+# Soak and load test, chaos tests and fuzzing for servers/pm2go (issue #166).
+# Never runs on ordinary pull requests: only on a weekly schedule, by hand
+# (workflow_dispatch), and on pull requests that change these tests or this
+# file (so a change to them is proven). The seed corpora of the fuzz targets
+# also run in the normal "pm2go" workflow, as part of go test.
+
+on:
+  schedule:
+    - cron: "17 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      agents:
+        description: "Soak: agents"
+        default: "10"
+      procs:
+        description: "Soak: processes per agent"
+        default: "20"
+      seconds:
+        description: "Soak: duration in seconds"
+        default: "120"
+      fuzztime:
+        description: "Fuzz: time per target"
+        default: "60s"
+  pull_request:
+    paths:
+      - ".github/workflows/pm2go-soak.yml"
+      - "servers/pm2go/e2e/soak_*_test.go"
+      - "servers/pm2go/e2e/soak_test.go"
+      - "servers/pm2go/e2e/chaos_test.go"
+      - "servers/pm2go/**/fuzz_test.go"
+      - "servers/pm2go/**/testdata/fuzz/**"
+
+concurrency:
+  group: pm2go-soak-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: fuzz ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pkg: ./servers/pm2go/cli, target: FuzzParseInterspersed }
+          - { pkg: ./servers/pm2go/common, target: FuzzLoadEcosystemJSON }
+          - { pkg: ./servers/pm2go/common, target: FuzzLoadEcosystemYAML }
+          - { pkg: ./servers/pm2go/hub, target: FuzzFingerprint }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Fuzz
+        env:
+          FUZZTIME: ${{ github.event_name == 'pull_request' && '10s' || inputs.fuzztime || '60s' }}
+        run: go test "${{ matrix.pkg }}" -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime "$FUZZTIME"
+      - name: Keep the failing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: servers/pm2go/**/testdata/fuzz/
+          if-no-files-found: ignore
+
+  soak:
+    name: soak and chaos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Soak and chaos tests
+        env:
+          SOAK_AGENTS: ${{ github.event_name == 'pull_request' && '4' || inputs.agents || '10' }}
+          SOAK_PROCS: ${{ github.event_name == 'pull_request' && '8' || inputs.procs || '20' }}
+          SOAK_SECONDS: ${{ github.event_name == 'pull_request' && '20' || inputs.seconds || '120' }}
+          SOAK_REPORT: ${{ github.workspace }}/soak-report.json
+        run: go test -tags soak -race -count=1 -v -timeout 40m -run 'TestSoak|TestChaos' ./servers/pm2go/e2e
+      - name: Daemon killed with SIGKILL, children adopted (repeated)
+        run: go test -race -count=5 -timeout 20m -run 'TestDaemonKilledAndRestartedKeepsProcesses|TestSIGTERMLeavesApplicationsRunning' ./servers/pm2go/daemon
+      - name: Report
+        if: always()
+        run: |
+          if [ -f soak-report.json ]; then
+            { echo '### Soak numbers'; echo '```json'; cat soak-report.json; echo; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

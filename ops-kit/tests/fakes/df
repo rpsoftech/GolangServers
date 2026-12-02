@@ -1,0 +1,8 @@
+#!/bin/sh
+# Fake df -P PATH: used percent from $FAKE_DIR/df_used (or df_used_<path with / as _>).
+printf 'df %s\n' "$*" >>"$FAKE_LOG"
+for p in "$@"; do last=$p; done
+name=$(printf '%s' "$last" | tr / _)
+if [ -f "$FAKE_DIR/df_used$name" ]; then used=$(cat "$FAKE_DIR/df_used$name"); else used=$(cat "$FAKE_DIR/df_used" 2>/dev/null || echo 40); fi
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "/dev/fake 1000 $used $((1000 - used)) ${used}% $last"

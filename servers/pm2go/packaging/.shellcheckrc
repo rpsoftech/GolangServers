@@ -1,0 +1,2 @@
+# Lets shellcheck follow "source=lib.sh" next to each test, whatever the cwd.
+source-path=SCRIPTDIR

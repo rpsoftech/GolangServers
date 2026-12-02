@@ -1,0 +1,214 @@
+name: pm2go hub image
+
+# Publishes the pm2go hub Docker image to GHCR with the same STAGING and
+# PRODUCTION channels as the other components (see release.yml and
+# docs/knowledge-base/release-pipeline.md).
+#
+# Auto:    every push to main that touches servers/pm2go builds the image and
+#          publishes it as :staging, :staging-<run number> and :sha-<commit>
+#          (the full commit id, an immutable pin for rollbacks). :latest is
+#          never published (ops-kit/tests/check-no-latest.sh checks this).
+#          PRODUCTION is never automatic.
+# Manual:  Actions > pm2go hub image > Run workflow.
+#            env STAGING    builds the chosen ref and publishes the staging tags.
+#            env PRODUCTION promotes an image that is already published (the
+#                           staging tag you name in "source", default
+#                           "staging") to :production and :<version>. Nothing is
+#                           rebuilt, so production runs exactly what staging ran.
+# Tag:     git tag release/<ENV>/pm2go-hub/<version> && git push origin --tags
+#          e.g. release/PRODUCTION/pm2go-hub/1.4.0  (promotes :staging)
+#               release/STAGING/pm2go-hub/0         (builds the tagged commit)
+#
+# Run once: set the package visibility and access of ghcr.io/<owner>/pm2go-hub
+# under the repository owner's Packages settings (see pm2go-deploy.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "servers/pm2go/**"
+      - "go.mod"
+      - "go.sum"
+      - ".github/workflows/pm2go-image.yml"
+    tags:
+      - "release/*/pm2go-hub/*"
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Release channel"
+        type: choice
+        options: [STAGING, PRODUCTION]
+        default: STAGING
+      version:
+        description: "PRODUCTION: version label to publish (for example 1.4.0). STAGING: ignored."
+        required: false
+      source:
+        description: "PRODUCTION: published staging tag to promote"
+        required: false
+        default: staging
+
+# Two publishes of the same channel must not race for the same tags.
+concurrency:
+  group: pm2go-image-${{ github.event.inputs.env || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: pm2go-hub
+
+jobs:
+  params:
+    name: resolve channel
+    runs-on: ubuntu-24.04
+    outputs:
+      env: ${{ steps.p.outputs.env }}
+      version: ${{ steps.p.outputs.version }}
+      source: ${{ steps.p.outputs.source }}
+    steps:
+      - name: Resolve release parameters
+        id: p
+        shell: bash
+        env:
+          INPUT_ENV: ${{ github.event.inputs.env }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_SOURCE: ${{ github.event.inputs.source }}
+        run: |
+          set -euo pipefail
+          SOURCE=staging
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            ENV="$INPUT_ENV"; VERSION="$INPUT_VERSION"; SOURCE="${INPUT_SOURCE:-staging}"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            # release/<ENV>/pm2go-hub/<version>
+            IFS=/ read -r _ ENV COMPONENT VERSION <<< "$GITHUB_REF_NAME"
+          else
+            ENV=STAGING; VERSION=0
+          fi
+          # Only characters that are safe in an image tag.
+          [[ "$ENV" =~ ^(STAGING|PRODUCTION)$ ]] || { echo "bad env '$ENV'"; exit 1; }
+          [[ "${VERSION:-0}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$ ]] || { echo "bad version '$VERSION'"; exit 1; }
+          [[ "$SOURCE" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]] || { echo "bad source '$SOURCE'"; exit 1; }
+          if [ "$ENV" = PRODUCTION ] && { [ -z "${VERSION:-}" ] || [ "$VERSION" = 0 ]; }; then
+            echo "PRODUCTION needs a version label"; exit 1
+          fi
+          echo "env=$ENV" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION:-0}" >> "$GITHUB_OUTPUT"
+          echo "source=$SOURCE" >> "$GITHUB_OUTPUT"
+          echo "Channel $ENV, version ${VERSION:-0}, source $SOURCE"
+
+  staging:
+    name: build and publish staging image
+    needs: params
+    if: needs.params.outputs.env == 'STAGING'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build (linux/amd64, loaded for the smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: servers/pm2go/deploy/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: pm2go-hub:smoke
+          build-args: VERSION=staging-${{ github.run_number }}
+          cache-from: type=gha,scope=pm2go-hub
+          cache-to: type=gha,scope=pm2go-hub,mode=max
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name hub -p 127.0.0.1:18080:8080 pm2go-hub:smoke
+          ok=0
+          for i in $(seq 1 30); do
+            if [ "$(curl -s http://127.0.0.1:18080/healthz || true)" = "ok" ]; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs hub
+          [ "$ok" = 1 ] || { echo "healthz never answered ok"; exit 1; }
+          docker logs hub 2>&1 | grep -q "agent key:"
+          for i in $(seq 1 40); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' hub)
+            [ "$s" = healthy ] && break
+            sleep 2
+          done
+          echo "health status: $s"
+          [ "$s" = healthy ]
+          docker rm -f hub
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Lowercase image owner
+        id: owner
+        shell: bash
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish (linux/amd64 and linux/arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: servers/pm2go/deploy/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: VERSION=staging-${{ github.run_number }}
+          tags: |
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:staging
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:staging-${{ github.run_number }}
+            ghcr.io/${{ steps.owner.outputs.name }}/${{ env.IMAGE_NAME }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=staging-${{ github.run_number }}
+          cache-from: type=gha,scope=pm2go-hub
+          cache-to: type=gha,scope=pm2go-hub,mode=max
+
+  production:
+    name: promote image to production
+    needs: params
+    if: needs.params.outputs.env == 'PRODUCTION'
+    runs-on: ubuntu-24.04
+    # Same environment as release.yml: protection rules and approvals set there
+    # apply to production releases of the image as well.
+    environment: Production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote
+        shell: bash
+        env:
+          VERSION: ${{ needs.params.outputs.version }}
+          SOURCE: ${{ needs.params.outputs.source }}
+        run: |
+          set -euo pipefail
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          docker buildx imagetools inspect "$IMG:$SOURCE" > /dev/null \
+            || { echo "source image $IMG:$SOURCE does not exist"; exit 1; }
+          if docker buildx imagetools inspect "$IMG:$VERSION" > /dev/null 2>&1; then
+            echo "version tag $IMG:$VERSION already exists; versions are never overwritten"; exit 1
+          fi
+          # Registry-side copy of the same manifest: no rebuild, same digest.
+          docker buildx imagetools create -t "$IMG:production" -t "$IMG:$VERSION" "$IMG:$SOURCE"
+          docker buildx imagetools inspect "$IMG:production"

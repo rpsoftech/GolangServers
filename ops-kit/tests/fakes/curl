@@ -1,0 +1,39 @@
+#!/bin/sh
+# Fake curl: health probes and notifications (config on stdin with -K -).
+printf 'curl %s\n' "$*" >>"$FAKE_LOG"
+cfg=
+url=
+text=
+body=
+out=
+prev=
+for a in "$@"; do
+	case $prev in
+	-K) [ "$a" = - ] && cfg=$(cat) ;;
+	--data-urlencode) case $a in text=*) text=${a#text=} ;; esac ;;
+	-d) body=$a ;;
+	-o) out=$a ;;
+	esac
+	prev=$a
+	url=$a
+done
+if [ -n "$cfg" ]; then
+	printf '%s\n' "$cfg" >>"$FAKE_DIR/curl_stdin.log"
+	[ -f "$FAKE_DIR/notify_fail" ] && exit 22
+	case $cfg in
+	*telegram*) printf 'TG: %s\n' "$text" >>"$FAKE_DIR/sent.log" ;;
+	*) printf 'WEBHOOK: %s\n' "$body" >>"$FAKE_DIR/sent.log" ;;
+	esac
+	exit 0
+fi
+[ -f "$FAKE_DIR/health_down" ] && exit 22
+if [ -f "$FAKE_DIR/bad_image" ] && [ "$(cat "$FAKE_DIR/running_image" 2>/dev/null)" = "$(cat "$FAKE_DIR/bad_image")" ]; then
+	exit 22
+fi
+if [ -f "$FAKE_DIR/health_fail_urls" ] && grep -qxF "$url" "$FAKE_DIR/health_fail_urls"; then
+	exit 22
+fi
+if [ "$out" != /dev/null ]; then
+	if [ -f "$FAKE_DIR/health_body" ]; then cat "$FAKE_DIR/health_body"; else echo ok; fi
+fi
+exit 0

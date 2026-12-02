@@ -15,9 +15,30 @@ permissions:
   contents: read
 
 jobs:
+  # Decides which heavy jobs run. Docs-only pull requests skip them; a skipped
+  # job counts as fine for ci-ok. See docs/knowledge-base/ci-hygiene.md.
+  changes:
+    name: detect changes
+    runs-on: ubuntu-24.04
+    outputs:
+      docs_only: ${{ steps.c.outputs.docs_only }}
+      pm2go: ${{ steps.c.outputs.pm2go }}
+      utility: ${{ steps.c.outputs.utility }}
+      servers_other: ${{ steps.c.outputs.servers_other }}
+      workflows: ${{ steps.c.outputs.workflows }}
+      repo_wide: ${{ steps.c.outputs.repo_wide }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: c
+        uses: ./.github/actions/changes
+
   repo:
     name: repo (vet and test ./...)
-    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.repo_wide == 'true'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
@@ -40,7 +61,9 @@ jobs:
 
   mysql-backup-exe:
     name: mysql-backup-exe (test, MySQL ${{ matrix.mysql }})
-    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.utility == 'true' || needs.changes.outputs.servers_other == 'true'
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +111,9 @@ jobs:
 
   mysql-backup-exe-windows:
     name: mysql-backup-exe (windows build and test)
-    runs-on: windows-latest
+    needs: changes
+    if: needs.changes.outputs.utility == 'true' || needs.changes.outputs.servers_other == 'true'
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v5
 
@@ -118,3 +143,133 @@ jobs:
       - name: Build exe
         if: steps.pkg.outputs.present == 'true'
         run: go build -o mysql-backup-exe.exe ./servers/jwelly/mysql-backup-exe/
+
+  # Tests for the change detector itself, with fixture file lists.
+  detector-tests:
+    name: change detector tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash ops-kit/ci/test_changes.sh
+
+  # Known vulnerabilities in the Go dependencies and standard library that the
+  # code really calls. Run through "go run ...@version" so go.mod stays untouched.
+  govulncheck:
+    name: govulncheck
+    needs: changes
+    if: needs.changes.outputs.repo_wide == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      # Latest 1.26 patch release, not the go.mod floor (1.26.0): the floor has many
+      # known standard library vulnerabilities that later patches fixed, and this job
+      # should report what the code itself needs. Raising the floor is a go.mod change.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache: true
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc libgl1-mesa-dev xorg-dev
+
+      # Pinned version and the allow-list live in ops-kit/ci/.
+      - name: govulncheck
+        run: bash ops-kit/ci/govulncheck.sh
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-24.04
+    env:
+      ACTIONLINT_VERSION: "1.7.12"
+      # From actionlint_1.7.12_checksums.txt in the release; update both together.
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install actionlint (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          url="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/actionlint.tar.gz" "$url"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
+
+      # actionlint also runs shellcheck on run: blocks when it is on PATH.
+      - name: Lint workflows
+        run: actionlint -color
+
+  shellcheck:
+    name: shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: shellcheck
+        run: |
+          set -euo pipefail
+          mapfile -t files < <(git ls-files 'ops-kit/*.sh' 'servers/pm2go/deploy/*.sh' 'servers/pm2go/packaging/*.sh')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no shell scripts yet"
+            exit 0
+          fi
+          shellcheck --version
+          shellcheck -x "${files[@]}"
+
+  compose:
+    name: compose validation
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: docker compose config
+        run: |
+          set -euo pipefail
+          # Dummy values so required variables (${VAR:?...}) do not fail validation.
+          # Real .env files are ignored by git and never read here.
+          printf 'PM2GO_DOMAIN=example.invalid\nPM2GO_IMAGE_TAG=staging\n' > "$RUNNER_TEMP/dummy.env"
+          mapfile -t files < <(git ls-files '*docker-compose*.yml' '*docker-compose*.yaml' '*compose.yml' '*compose.yaml')
+          [ "${#files[@]}" -gt 0 ] || { echo "no compose files"; exit 0; }
+          for f in "${files[@]}"; do
+            dir=$(dirname "$f")
+            echo "== $f"
+            # Overlays (docker-compose.<x>.yml) are validated together with the base file.
+            case "$(basename "$f")" in
+              docker-compose.yml | docker-compose.yaml | compose.yml | compose.yaml)
+                (cd "$dir" && docker compose --env-file "$RUNNER_TEMP/dummy.env" -f "$(basename "$f")" --profile '*' config -q) ;;
+              *)
+                (cd "$dir" && docker compose --env-file "$RUNNER_TEMP/dummy.env" -f docker-compose.yml -f "$(basename "$f")" --profile '*' config -q) ;;
+            esac
+          done
+
+  # The one check to require in branch protection for this workflow. Skipped
+  # jobs are fine (docs-only change); a failed or cancelled job is not.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs:
+      - changes
+      - repo
+      - mysql-backup-exe
+      - mysql-backup-exe-windows
+      - detector-tests
+      - govulncheck
+      - actionlint
+      - shellcheck
+      - compose
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::failed or cancelled: $bad"
+            exit 1
+          fi

@@ -1,0 +1,134 @@
+name: pm2go-sdks
+
+# Tests of the Node.js and Python SDKs of pm2go (servers/pm2go/sdk-node,
+# servers/pm2go/sdk-python) on the oldest and a current language version, plus
+# the conformance test that runs both example apps under a real daemon
+# Manager. No network access is needed and nothing is installed beyond the
+# setup actions: the SDKs have no third-party dependencies. The conformance
+# test also runs inside the main pm2go workflow (go test ./servers/pm2go/...),
+# where it uses whatever node and python3 the runner has.
+#
+# The jobs run on ubuntu-24.04, not ubuntu-latest: setup-python has no
+# Python 3.9 build for newer images, and 3.9 is the oldest version we support.
+
+on:
+  pull_request:
+    paths:
+      - "servers/pm2go/sdk-node/**"
+      - "servers/pm2go/sdk-python/**"
+      - "servers/pm2go/sdk/conformance/**"
+      - ".github/workflows/pm2go-sdks.yml"
+  push:
+    branches: [main]
+    paths:
+      - "servers/pm2go/sdk-node/**"
+      - "servers/pm2go/sdk-python/**"
+      - "servers/pm2go/sdk/conformance/**"
+      - ".github/workflows/pm2go-sdks.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: pm2go-sdks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: node sdk (node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18", "22"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: unit tests
+        working-directory: servers/pm2go/sdk-node
+        run: npm test
+
+  python:
+    name: python sdk (python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: unit tests
+        working-directory: servers/pm2go/sdk-python
+        run: python -I -m unittest discover -s tests -v
+
+  conformance:
+    name: conformance (go, node 18, python 3.9)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: conformance tests
+        run: go test -race -count=1 -v ./servers/pm2go/sdk/conformance
+
+  hygiene:
+    name: no dependencies, no Go files
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: SDKs stay dependency free and Go free
+        run: |
+          set -eu
+          if grep -q '"dependencies"\|"devDependencies"' servers/pm2go/sdk-node/package.json; then
+            echo "sdk-node must not have dependencies" >&2
+            exit 1
+          fi
+          if ! grep -q '^dependencies = \[\]' servers/pm2go/sdk-python/pyproject.toml; then
+            echo "sdk-python must have an empty dependency list" >&2
+            exit 1
+          fi
+          go_files=$(find servers/pm2go/sdk-node servers/pm2go/sdk-python -name '*.go')
+          if [ -n "$go_files" ]; then
+            echo "Go files in the non-Go SDK directories:" >&2
+            echo "$go_files" >&2
+            exit 1
+          fi
+
+  # Aggregate check for this workflow, so one required status covers it (next to
+  # ci-ok and pm2go-ok). The workflow only runs when SDK paths change, so on other
+  # pull requests this check is absent: do not require it in branch protection
+  # unless the workflow gets an always-run trigger (see ci-hygiene.md).
+  sdks-ok:
+    name: sdks-ok
+    if: always()
+    needs: [node, python, conformance, hygiene]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check needed jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result != "success" and .value.result != "skipped") | .key] | join(", ")')
+          if [ -n "$bad" ]; then
+            echo "::error::failed or cancelled: $bad"
+            exit 1
+          fi
