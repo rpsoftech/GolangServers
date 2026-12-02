@@ -78,8 +78,15 @@ func pbkdf2(pass, salt []byte, iter, keyLen int) []byte {
 	return out[:keyLen]
 }
 
+// kdfSem bounds concurrent key derivations: an import chooses its own
+// iteration count, so a burst of requests must not pin every CPU.
+var kdfSem = make(chan struct{}, 2)
+
 func sealAEAD(pass string, salt []byte, iter int) (cipher.AEAD, error) {
-	blk, err := aes.NewCipher(pbkdf2([]byte(pass), salt, iter, 32))
+	kdfSem <- struct{}{}
+	key := pbkdf2([]byte(pass), salt, iter, 32)
+	<-kdfSem
+	blk, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, err
 	}

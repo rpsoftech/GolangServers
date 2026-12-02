@@ -502,7 +502,12 @@ func TestSocketIsPrivateAndOversizeClosesConnection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Mode().Perm() != 0o600 {
+	// 0666 where the peer pid is checked by the OS (so uid/gid apps can connect), 0600 elsewhere
+	want := os.FileMode(0o600)
+	if peerPIDSupported {
+		want = 0o666
+	}
+	if st.Mode().Perm() != want {
 		t.Fatalf("socket mode %v", st.Mode().Perm())
 	}
 	startSDKApp(t, m, "svc", 1, nil)

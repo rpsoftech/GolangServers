@@ -6,7 +6,7 @@ Tracing (#104, messages `trace` and `route_stats`, documented below) and profili
 
 ## Transport
 
-- A unix domain socket owned by the daemon: `$PMGO_HOME/sdk.sock` (default `~/.pm2go/sdk.sock`), mode `0600`, so only the daemon's user can connect. The daemon exports the path to every child as the environment variable `PMGO_SDK_SOCKET`. **If the variable is unset, the app does not run under pm2go: the SDK must do nothing at all** (no connection attempt, no goroutine or thread, no error).
+- A unix domain socket owned by the daemon: `$PMGO_HOME/sdk.sock` (default `~/.pm2go/sdk.sock`), mode `0666` where the OS reports the peer pid (Linux, macOS; the daemon matches that pid to a managed process, so apps started as another uid/gid can connect and strangers still get `unknown_process`), `0600` elsewhere. The daemon exports the path to every child as the environment variable `PMGO_SDK_SOCKET`. **If the variable is unset, the app does not run under pm2go: the SDK must do nothing at all** (no connection attempt, no goroutine or thread, no error).
 - One connection per application process (not per library call). A second connection from the same managed process replaces the first. Apps that fork workers inside the same process group must let only one process use the SDK.
 - Stream of UTF-8 JSON objects, one per line, terminated by `\n`, in both directions. A line must not exceed **1 048 576 bytes** (1 MB, including the newline). The daemon closes the connection after a longer line (with a fatal `notice`); a client must not send one and should drop a connection that receives one.
 - Unknown fields are ignored; unknown message types are answered with a warning `notice` and ignored. This is how the protocol grows without a version bump.

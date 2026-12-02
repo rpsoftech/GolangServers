@@ -96,7 +96,12 @@ func compileLogPattern(r *Rule) {
 
 func (r *Rule) lineMatches(line string) bool {
 	if len(line) > logScanMaxBytes {
-		line = line[:logScanMaxBytes]
+		// cut on a rune boundary, a split rune would match as garbage
+		n := logScanMaxBytes
+		for n > 0 && !utf8.RuneStart(line[n]) {
+			n--
+		}
+		line = line[:n]
 	}
 	if r.MatchMode == MatchRegex {
 		return r.re != nil && r.re.MatchString(line)

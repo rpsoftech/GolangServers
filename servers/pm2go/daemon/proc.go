@@ -224,6 +224,10 @@ func (p *Proc) ensureLogs(writers bool) error {
 		{p.errPath(), "err", &p.errT, &p.errF},
 	} {
 		if *l.t == nil {
+			// the file must exist before it can be given to the app's user
+			if err := touchLog(l.path); err != nil {
+				return err
+			}
 			t, err := p.m.tails.acquire(p, l.path, l.stream)
 			if err != nil {
 				return err
@@ -242,6 +246,18 @@ func (p *Proc) ensureLogs(writers bool) error {
 		}
 	}
 	return nil
+}
+
+// touchLog creates the log file when it is missing, with the mode the writers use.
+func touchLog(path string) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return err
+	}
+	return f.Close()
 }
 
 // buildCmd prepares the child. Caller holds p.mu.

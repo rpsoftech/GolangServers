@@ -7,6 +7,8 @@ import (
 	"syscall"
 )
 
+const peerPIDSupported = true
+
 // peerPID returns the pid of the process that connected (SO_PEERCRED).
 func peerPID(c *net.UnixConn) (int, bool) {
 	raw, err := c.SyscallConn()

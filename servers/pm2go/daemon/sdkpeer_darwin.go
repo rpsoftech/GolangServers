@@ -8,6 +8,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const peerPIDSupported = true
+
 // peerPID returns the pid of the process that connected (LOCAL_PEERPID).
 func peerPID(c *net.UnixConn) (int, bool) {
 	raw, err := c.SyscallConn()

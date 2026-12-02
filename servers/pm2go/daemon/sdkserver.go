@@ -61,7 +61,18 @@ type sdkServer struct {
 	wg       sync.WaitGroup
 }
 
-// ServeSDK starts the SDK server on a unix socket at path (mode 0600) and
+// sdkSocketMode is 0666 where the OS names the peer's pid: apps started as
+// another user (uid/gid) must be able to connect, and authenticate then checks
+// the peer pid against the managed processes, so a foreign user gets nothing.
+// Elsewhere the pid in the hello is trusted, so the socket stays 0600.
+var sdkSocketMode = func() os.FileMode {
+	if peerPIDSupported {
+		return 0o666
+	}
+	return 0o600
+}()
+
+// ServeSDK starts the SDK server on a unix socket at path (see sdkSocketMode) and
 // from then on exports it to children as PMGO_SDK_SOCKET. It must run before
 // the processes that should use it are spawned.
 func (m *Manager) ServeSDK(path string) error {
@@ -70,7 +81,7 @@ func (m *Manager) ServeSDK(path string) error {
 	if err != nil {
 		return err
 	}
-	_ = os.Chmod(path, 0o600)
+	_ = os.Chmod(path, sdkSocketMode)
 	s := &sdkServer{m: m, path: path, ln: ln, actionWait: defaultActionWait,
 		conns: map[*sdkConn]struct{}{}, handlers: map[string]sdkHandler{}}
 	s.registerBuiltins()

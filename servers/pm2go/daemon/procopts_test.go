@@ -444,3 +444,33 @@ func TestRealCredentialRunsAsOtherUser(t *testing.T) {
 		t.Fatalf("log file is owned by %d, want 65534", uid)
 	}
 }
+
+// The log files must exist when they are given to the app's user: chown of a
+// missing file failed the first start of every uid/gid app.
+func TestLogFilesExistBeforeChown(t *testing.T) {
+	m := testManager(t)
+	installFakeCreds(t, 0)
+	var mu sync.Mutex
+	var missing []string
+	chownPath = func(p string, uid, gid int) error {
+		if _, err := os.Stat(p); err != nil {
+			mu.Lock()
+			missing = append(missing, filepath.Base(p))
+			mu.Unlock()
+			return err
+		}
+		return nil
+	}
+	cfg := shell(t, "firstrun", `echo hi`)
+	cfg.UID = "deploy"
+	cfg.Autorestart = new(bool)
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Fatalf("first start of a uid app: %v", err)
+	}
+	waitFor(t, m, "firstrun", func(i common.ProcessInfo) bool { return i.Status == common.StatusStopped })
+	mu.Lock()
+	defer mu.Unlock()
+	if len(missing) != 0 {
+		t.Fatalf("chown ran before the files existed: %v", missing)
+	}
+}
