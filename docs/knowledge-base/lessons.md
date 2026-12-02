@@ -49,3 +49,16 @@ Features tested only with fakes or on a Mac passed here too once run for real (`
 ## 2026-12 Tests must not assume sh or sleep in PATH on Windows
 
 `go test ./servers/pm2go/...` failed on Windows machines without Git Bash in PATH, because CLI and validation tests used `sleep` and `sh` as commands that must exist. The tests now copy the test binary into a temp directory under the wanted name and put that directory first in PATH (`commandOnPath` in `cli` and `common`), so they behave the same on every OS and need no external tool. `TestDefaultDial` skips on Windows (dialing a unix socket in the temp dir fails there).
+
+## 2026-12 Merging parallel PRs makes the shared index file conflict every time
+
+Every feature PR adds a row to the `README.md` index of the knowledge base. After each merge the remaining open PRs conflict in that one file, sometimes twice in one wave. The fix is always the same: merge the integration branch, keep both sides' rows. Tell the owning session to do it and do not resolve it for them. Prefer rows in alphabetical order so the merge is mechanical, and merge PRs one at a time.
+
+## 2026-12 GitHub calls from the coordinator machine can hang
+
+`gh cache delete` on large caches and some `gh issue` calls stalled for minutes with `TLS handshake timeout`. A stuck foreground call blocks the whole session. Wrap every `gh` call in `timeout 30` to `timeout 90`, retry once, run slow cleanups in the background, and delete caches per closed ref (`refs/pull/N/merge`, `refs/heads/<branch>`) instead of listing all caches.
+
+## 2026-12 "CI is running" is not done
+
+Worker sessions reported a PR as open while checks were still pending, and later reported "stale event" notes about checks that had long passed. Trust `gh pr view <n> --json mergeStateStatus` and `gh pr checks <n>`: merge only when the state is `CLEAN` and nothing is pending or failing. Right after a push or a merge the state is `UNKNOWN`; wait.
+

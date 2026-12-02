@@ -34,6 +34,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-project-report.md](pm2go-project-report.md) | whole-project report: target, done, not verified, pending, known bugs, ideas |
 | [pm2go-next-wave.md](pm2go-next-wave.md) | plan for the next working session: waves, conflict map, reserved migrations, worker prompt template |
 | [pm2go-wave-c.md](pm2go-wave-c.md) | ready-to-use prompts for the next worker sessions (wave C) |
+| [coordinator-handover.md](coordinator-handover.md) | handover for a new coordinating session: state, open items, start prompt, close-out report template |
 | [coordinator-setup.md](coordinator-setup.md) | setting up the coordinating session on another machine, how to start a wave there |
 | [pm2go-status.md](pm2go-status.md), [pm2go-assessment.md](pm2go-assessment.md) | pm2go done, pending and improvement lists |
 | [pm2go-work-log.md](pm2go-work-log.md), [pm2go-work/](pm2go-work/) | pm2go issue board, order of work, one status file per issue |

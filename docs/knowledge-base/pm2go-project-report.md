@@ -1,6 +1,6 @@
 # pm2go project report
 
-One page for a reader who was not there: what the project is, what was targeted, what is done, what is not verified, what is pending, which bugs and risks are known, and what could improve. Written 2026-11-30 after PRs #151 to #161 merged into the integration branch. Details per topic are in the files linked below; live issue state is on GitHub (roadmap issue #146) and `pm2go-work/board.sh`.
+One page for a reader who was not there: what the project is, what was targeted, what is done, what is not verified, what is pending, which bugs and risks are known, and what could improve. Written 2026-11-30, refreshed 2026-12-02 after waves A to E (PRs up to #214) merged into the integration branch. Details per topic are in the files linked below; live issue state is on GitHub (roadmap issue #146) and `pm2go-work/board.sh`.
 
 ## Target
 
@@ -29,6 +29,7 @@ One binary with several roles: CLI, daemon (supervisor, unix socket JSON-RPC), a
 | Updates | over-the-air updates with staged rollout and rollback, signed releases | #122 #126 | [pm2go-ota.md](pm2go-ota.md) |
 | Delivery | CI, release binaries, hub image with STAGING and PRODUCTION channels, ops kit (hardened compose, update script, staging timer, host watchdog), CI hygiene (change detector, `ci-ok`, govulncheck, actionlint, shellcheck, PR template, Dependabot, lessons), scoped CI jobs | #91 #141 #144 #160 | [pm2go-deploy.md](pm2go-deploy.md), [pm2go-ops-kit.md](pm2go-ops-kit.md), [ci-hygiene.md](ci-hygiene.md), [release-pipeline.md](release-pipeline.md) |
 | Wave C | SSO with OIDC, dashboard tags, groups, search, mobile layout, light theme and CSV export, disk per mount, network, fds, threads and IO metrics, Telegram inline buttons, deb and rpm packages with a checksum-verifying install script | #135 #137 #165 #169 #167 | [pm2go-sso.md](pm2go-sso.md), [pm2go-dashboard-ux.md](pm2go-dashboard-ux.md), [pm2go-host-metrics.md](pm2go-host-metrics.md), [pm2go-telegram-bot.md](pm2go-telegram-bot.md), [pm2go-packaging.md](pm2go-packaging.md) |
+| Wave D and E | dashboard Help link to the runbook, soak, chaos and fuzz tests, Linux checks in Docker (shared socket, metrics, ACME against a test CA, daemon restart), add-server dialog with a one-line agent install command, hub configuration export and import, alert rules that match log text, public read-only status page, OpenAPI spec with generated Postman collection and a CI route check, review fixes | #175 #166 #199 #195 #196 #197 #198 #143 | [pm2go-load.md](pm2go-load.md), [pm2go-linux-verify.md](pm2go-linux-verify.md), [pm2go-add-server.md](pm2go-add-server.md), [pm2go-config-xfer.md](pm2go-config-xfer.md), [pm2go-log-pattern-alerts.md](pm2go-log-pattern-alerts.md), [pm2go-status-page.md](pm2go-status-page.md), [pm2go-api.md](pm2go-api.md) |
 | Tests | fake `/proc`, end-to-end hub+agent+daemon test, JS unit tests, Windows CI job (non-blocking) | #139 | [pm2go-testing.md](pm2go-testing.md) |
 | Working practice | orchestration playbook, work files per issue, engineering practices checklist, lessons page | n/a | [orchestration-playbook.md](orchestration-playbook.md), [engineering-practices.md](engineering-practices.md), [lessons.md](lessons.md) |
 
@@ -36,26 +37,17 @@ One binary with several roles: CLI, daemon (supervisor, unix socket JSON-RPC), a
 
 Docker image and compose stack run by hand on the platform, Caddy block and HTTPS, `/proc` numbers against `top` on a real host, `pm2go startup` and reboot, real Telegram delivery (only fake servers so far), Let's Encrypt (autocert), first real OTA update, restore of a real backup, ops-kit update script on a real host, `pm2go startup --user` with a real systemd.
 
-## Pending (open issues)
+## Pending (open)
 
-| Issue | What | Size | Notes |
-|-------|------|------|-------|
-| #106 | verify on real infrastructure | M | manual, owner |
-| #131 | cgroup v2 limits per app | M | Linux only, daemon |
-| #134 | Prometheus metrics for hub and daemon | M | |
-| #136 | alert acknowledge, runbook links, flapping detection | M | reserves migration 12 |
-| #143 | OpenAPI spec as source, Postman collection, CI route check | M | start after route changes settle |
-| #145 | validate-first, all-or-nothing start (`--dry-run`) | M | CLI |
-| #162 | rate limits, CSRF, security headers | M | new |
-| #163 | encrypt stored secrets at rest | M | new, reserves migration 15 |
-| #164 | protocol version in Hello, skew warning | S | new |
-| #166 | soak, chaos and fuzz tests | L | new |
-| #168 | troubleshooting runbook and operator guide | S-M | new |
-| #170 | flaky `TestTracingEndToEnd`, timing audit | S | new bug |
-| #171 | pin runner images, Windows job blocking, SDK aggregate check | S | new |
-| later | second backup bucket and age encryption (needs a dependency decision), browser end-to-end tests (with #137), session idle timeout and absolute cap (check first), signed hub-to-agent commands, hub high availability, packages for Windows and macOS production | n/a | see [pm2go-assessment.md](pm2go-assessment.md) |
+| Item | What | Who | Notes |
+|------|------|-----|-------|
+| PR #88 | review and merge the integration branch into `main` | owner | first push to `main` releases every component to STAGING once and publishes `ghcr.io/rpsoftech/pm2go-hub:staging`; set the GHCR package visibility afterwards |
+| #106 | verify on real infrastructure (Docker on the platform, Caddy, `/proc` against `top`, `pm2go startup` after reboot, real Telegram, Let's Encrypt, first OTA update, restore, ops-kit update script) | owner | manual |
+| #211 | flaky `TestEndToEnd` restart check | session | small test fix, same pattern as #170 |
+| #201 | upload backups to the owner's file server through a durable queue | deferred | until pm2go is on `main` and the file server contract exists |
+| later | second backup bucket and age encryption (needs a dependency decision), browser end-to-end tests with accessibility checks, session idle timeout and absolute cap (check first), signed hub-to-agent commands, hub high availability, Windows and macOS production support | none yet | see [pm2go-assessment.md](pm2go-assessment.md) |
 
-Order and the plan for the next working session: [pm2go-next-wave.md](pm2go-next-wave.md).
+Everything else from the earlier list (#131 to #145, #162 to #171) is merged. Order and history of the waves: [pm2go-next-wave.md](pm2go-next-wave.md). Handover for a new coordinating session: [coordinator-handover.md](coordinator-handover.md).
 
 ## Known bugs and risks
 

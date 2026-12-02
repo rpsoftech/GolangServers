@@ -50,6 +50,22 @@ Many sessions push often, so CI must run only what a change needs.
 
 Details and the demonstration runs are in [ci-hygiene.md](ci-hygiene.md).
 
+## Coordinator tooling notes
+
+Things that cost time while running the sessions. They are about the tools, not about pm2go.
+
+- **Merging.** The auto-mode classifier blocks scripts that merge several PRs in one command. Run one `gh pr merge <n> --squash --delete-branch` per command, only after `gh pr view <n> --json mergeStateStatus` is `CLEAN` and `gh pr checks <n>` shows nothing pending or failing. The state is `UNKNOWN` right after a push or a merge: wait.
+- **Conflicts after a merge.** The remaining PRs usually conflict in the `README.md` index. Send the owning session: merge `origin/feat/pm2go-process-manager`, keep both sides' rows, push, wait for green. It can happen twice in one wave.
+- **Check scope.** Compare a PR's changed files with its issue before merging. A session may open an extra PR (the CI scoping PR #160 turned out to be wanted; check each time).
+- **Archiving sessions.** `archive_session` input is rewritten by a hook: repeat the call with exactly the input quoted in the refusal. It refuses while the session is still working, so archive after its last turn ends. Archive only after the PR merged.
+- **Cleanup after a merge.** Remove the worktree (`git worktree remove`, `git worktree prune`), local branches, remote branches (merge with `--delete-branch`) and the Actions caches of closed refs. Keep caches of `main`, the integration branch and PR #88. Never touch directories outside the repository.
+- **GitHub calls can hang.** Wrap them in `timeout`, retry once, run slow cleanups in the background. See `lessons.md`.
+- **Worker notes are not proof.** "CI running" and "stale event" notes are noise: read the PR state yourself.
+- **Waiting.** The shell tool blocks a leading `sleep`; poll in a loop that checks the condition instead.
+- **Timers.** A scheduled start (`CronCreate`) lives only in the app session that created it, is not written to disk and dies when the app closes. Use one timer per machine and delete the old one when the coordinator moves. A timer prompt may only start sessions; the classifier refused one that also merged and archived.
+- **Moving the coordinator.** A session cannot be transplanted. Set up the other machine from [coordinator-setup.md](coordinator-setup.md) and start from [coordinator-handover.md](coordinator-handover.md).
+- **Close-out report.** After each wave, report in the owner's format: done, pending, what could improve, bugs and risks, what is ready to start next. Use the template in `coordinator-handover.md`.
+
 ## Documentation rule
 
 Everything decided or learned goes into the knowledge base in the same change, not into chat:
