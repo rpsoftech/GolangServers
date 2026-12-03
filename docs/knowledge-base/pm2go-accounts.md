@@ -77,3 +77,7 @@ Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `
 
 - OIDC refresh tokens, userinfo, back-channel logout and several providers: see the end of `pm2go-sso.md`.
 - No per-user rate limit on API token use, no TOTP.
+
+## Dummy hash is made on first use
+
+A login for an unknown user is verified against a dummy Argon2id hash, so a missing user costs the same time as a wrong password. The hash was made in a package `init()`. The pm2go CLI links the hub package, so every command (`version`, `ls`, ...) allocated 64 MiB and ran four threads before `main`. On one VM that took 55 s (sys time 3m36). `dummyHash()` now builds it on the first failed login, behind a `sync.Once`. Hub init dropped from 49 ms and 68 MB to 1 ms and 0.9 MB (`GODEBUG=inittrace=1 pm2go version`). Test: `hub/dummyhash_test.go`.
