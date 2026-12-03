@@ -17,7 +17,9 @@ func TestExitSignalIsRecorded(t *testing.T) {
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
-	i := waitFor(t, m, "sig", func(i common.ProcessInfo) bool { return i.Status == common.StatusStopped || i.Status == common.StatusErrored })
+	i := waitFor(t, m, "sig", func(i common.ProcessInfo) bool {
+		return i.Status == common.StatusStopped || i.Status == common.StatusErrored
+	})
 	if i.ExitSignal != "killed" {
 		t.Fatalf("ExitSignal = %q, want killed (exit code %v)", i.ExitSignal, i.ExitCode)
 	}
@@ -31,7 +33,9 @@ func TestExitCodeHasNoSignal(t *testing.T) {
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
-	i := waitFor(t, m, "code", func(i common.ProcessInfo) bool { return i.Status == common.StatusStopped || i.Status == common.StatusErrored })
+	i := waitFor(t, m, "code", func(i common.ProcessInfo) bool {
+		return i.Status == common.StatusStopped || i.Status == common.StatusErrored
+	})
 	if i.ExitSignal != "" || i.ExitCode == nil || *i.ExitCode != 3 {
 		t.Fatalf("ExitSignal = %q, code = %v", i.ExitSignal, i.ExitCode)
 	}
