@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/argon2"
@@ -123,10 +124,19 @@ func verifyPassword(encoded, pw string) bool {
 }
 
 // dummyHash is verified against when the username does not exist, so a missing
-// user costs the same time as a wrong password.
-var dummyHash string
+// user costs the same time as a wrong password. It is made on first use: an
+// Argon2id hash needs 64 MiB and four threads, and doing it at program start made
+// every pm2go command (version, ls, ...) pay for it, because the CLI links this
+// package.
+var (
+	dummyOnce      sync.Once
+	dummyHashValue string
+)
 
-func init() { dummyHash, _ = hashPassword("pm2go-dummy-password") }
+func dummyHash() string {
+	dummyOnce.Do(func() { dummyHashValue, _ = hashPassword("pm2go-dummy-password") })
+	return dummyHashValue
+}
 
 // ---- user store ----
 

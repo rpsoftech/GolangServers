@@ -221,7 +221,7 @@ func (a *auth) login(w http.ResponseWriter, r *http.Request, username, password 
 	u, hash, err := a.store.userWithHash(username)
 	hashToCheck := hash
 	if err != nil || !strings.HasPrefix(hash, "$argon2id$") { // unknown user or SSO account without a password
-		hashToCheck = dummyHash // same cost whether or not the user exists
+		hashToCheck = dummyHash() // same cost whether or not the user exists
 	}
 	ok := verifyPassword(hashToCheck, password) && err == nil && !u.Disabled
 	if !ok {

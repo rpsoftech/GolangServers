@@ -62,3 +62,5 @@ Every feature PR adds a row to the `README.md` index of the knowledge base. Afte
 
 Worker sessions reported a PR as open while checks were still pending, and later reported "stale event" notes about checks that had long passed. Trust `gh pr view <n> --json mergeStateStatus` and `gh pr checks <n>`: merge only when the state is `CLEAN` and nothing is pending or failing. Right after a push or a merge the state is `UNKNOWN`; wait.
 
+
+- **No heavy work in `init()` of a package the CLI links** (December 2026). The hub package hashed a password with Argon2id at init, and the CLI links the hub, so `pm2go version` took 55 s on a VM with slow page faults. Check `GODEBUG=inittrace=1 pm2go version`: the sum of init clock times must stay in single digit milliseconds. Do expensive setup lazily (`sync.Once`).
