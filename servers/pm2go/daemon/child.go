@@ -278,6 +278,7 @@ func (p *Proc) overlap(old *child, stopCh chan struct{}) (*child, error) {
 	p.startedAt = time.Now()
 	p.status = common.StatusOnline
 	p.exitCode = nil
+	p.exitSig = ""
 	p.restarts++
 	p.use = usage{}
 	p.mu.Unlock()
@@ -312,4 +313,15 @@ func (p *Proc) Reload() (bool, error) {
 	case <-done:
 		return true, errors.New("process stopped during reload")
 	}
+}
+
+// exitSignal names the signal that ended the process ("killed", "segmentation
+// fault", ...), or "" when it exited by itself or the end is unknown. The exit
+// code is -1 in the signal case, which says nothing on its own.
+func (c *child) exitSignal() string {
+	if c.cmd == nil || c.cmd.ProcessState == nil || c.cmd.ProcessState.ExitCode() != -1 {
+		return ""
+	}
+	// ProcessState.String() is "signal: killed" for a signal, on every platform
+	return strings.TrimPrefix(c.cmd.ProcessState.String(), "signal: ")
 }

@@ -67,6 +67,7 @@ func verifyRecord(r procRecord) string {
 func (m *Manager) adoptRecord(r procRecord) bool {
 	p := newProc(m, r.ID, r.Instance, r.Config, r.Env)
 	p.restarts, p.unstable, p.exitCode = r.Restarts, r.Unstable, r.ExitCode
+	p.exitSig = r.ExitSignal
 	if r.CreatedAt > 0 {
 		p.createdAt = time.UnixMilli(r.CreatedAt)
 	}

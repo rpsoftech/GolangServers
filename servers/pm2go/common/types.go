@@ -204,25 +204,26 @@ func (c AppConfig) ListenSpec() (network, addr string) {
 
 // ProcessInfo is the daemon's view of one process, returned by list/describe.
 type ProcessInfo struct {
-	ID        int       `json:"id"`
-	Instance  int       `json:"instance"`
-	Name      string    `json:"name"`
-	Namespace string    `json:"namespace"`
-	Status    string    `json:"status"`
-	PID       int       `json:"pid"`
-	Restarts  int       `json:"restarts"`
-	Unstable  int       `json:"unstable_restarts"`
-	UptimeMs  int64     `json:"uptime_ms"`
-	CPU       float64   `json:"cpu"`
-	MemoryB   int64     `json:"memory"`
-	ExitCode  *int      `json:"exit_code,omitempty"`
-	CreatedAt int64     `json:"created_at"`
-	OutLog    string    `json:"out_log"`
-	ErrLog    string    `json:"err_log"`
-	Config    AppConfig `json:"config"`
-	User      string    `json:"user,omitempty"`  // user the child runs as, empty for the daemon's own user
-	Error     string    `json:"error,omitempty"` // why the last start failed (env file, credentials), cleared by a successful start
-	Git       *GitInfo  `json:"git,omitempty"`   // checkout of the working directory, nil outside a repository
+	ID         int       `json:"id"`
+	Instance   int       `json:"instance"`
+	Name       string    `json:"name"`
+	Namespace  string    `json:"namespace"`
+	Status     string    `json:"status"`
+	PID        int       `json:"pid"`
+	Restarts   int       `json:"restarts"`
+	Unstable   int       `json:"unstable_restarts"`
+	UptimeMs   int64     `json:"uptime_ms"`
+	CPU        float64   `json:"cpu"`
+	MemoryB    int64     `json:"memory"`
+	ExitCode   *int      `json:"exit_code,omitempty"`
+	ExitSignal string    `json:"exit_signal,omitempty"` // signal that ended the last run, for example "killed"
+	CreatedAt  int64     `json:"created_at"`
+	OutLog     string    `json:"out_log"`
+	ErrLog     string    `json:"err_log"`
+	Config     AppConfig `json:"config"`
+	User       string    `json:"user,omitempty"`  // user the child runs as, empty for the daemon's own user
+	Error      string    `json:"error,omitempty"` // why the last start failed (env file, credentials), cleared by a successful start
+	Git        *GitInfo  `json:"git,omitempty"`   // checkout of the working directory, nil outside a repository
 	// Health is healthy, unhealthy or unknown; empty when the app has no
 	// health_check. HealthDetail is the last failure (status code or short error).
 	Health       string `json:"health,omitempty"`
@@ -282,15 +283,16 @@ const (
 
 // Event is a process state change reported to the agent and hub.
 type Event struct {
-	TS       int64  `json:"ts"` // unix ms
-	ID       int    `json:"id"`
-	Instance int    `json:"instance"`
-	Name     string `json:"name"`
-	Type     string `json:"type"` // online, exit, restart, errored, stopped, waiting, health
-	Status   string `json:"status"`
-	ExitCode *int   `json:"exit_code,omitempty"`
-	Reason   string `json:"reason,omitempty"` // crash, manual, watch, cron, max_memory, ...
-	Manual   bool   `json:"manual,omitempty"`
+	TS         int64  `json:"ts"` // unix ms
+	ID         int    `json:"id"`
+	Instance   int    `json:"instance"`
+	Name       string `json:"name"`
+	Type       string `json:"type"` // online, exit, restart, errored, stopped, waiting, health
+	Status     string `json:"status"`
+	ExitCode   *int   `json:"exit_code,omitempty"`
+	ExitSignal string `json:"exit_signal,omitempty"` // set when a signal ended the process
+	Reason     string `json:"reason,omitempty"`      // crash, manual, watch, cron, max_memory, ...
+	Manual     bool   `json:"manual,omitempty"`
 }
 
 // LogLine is one line of child output.

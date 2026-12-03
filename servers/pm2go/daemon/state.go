@@ -26,19 +26,20 @@ type stateFile struct {
 // procRecord is one process. PID, StartTime and Cmdline identify the OS
 // process; the rest restores the supervisor state.
 type procRecord struct {
-	ID        int              `json:"id"`
-	Instance  int              `json:"instance"`
-	Config    common.AppConfig `json:"config"`
-	Env       []string         `json:"env,omitempty"`
-	PID       int              `json:"pid"`
-	StartTime string           `json:"start_time,omitempty"`
-	Cmdline   string           `json:"cmdline,omitempty"`
-	Restarts  int              `json:"restarts"`
-	Unstable  int              `json:"unstable"`
-	CreatedAt int64            `json:"created_at"`
-	StartedAt int64            `json:"started_at,omitempty"`
-	Status    string           `json:"status"`
-	ExitCode  *int             `json:"exit_code,omitempty"`
+	ID         int              `json:"id"`
+	Instance   int              `json:"instance"`
+	Config     common.AppConfig `json:"config"`
+	Env        []string         `json:"env,omitempty"`
+	PID        int              `json:"pid"`
+	StartTime  string           `json:"start_time,omitempty"`
+	Cmdline    string           `json:"cmdline,omitempty"`
+	Restarts   int              `json:"restarts"`
+	Unstable   int              `json:"unstable"`
+	CreatedAt  int64            `json:"created_at"`
+	StartedAt  int64            `json:"started_at,omitempty"`
+	Status     string           `json:"status"`
+	ExitCode   *int             `json:"exit_code,omitempty"`
+	ExitSignal string           `json:"exit_signal,omitempty"`
 }
 
 // EnableState turns on state persistence: a coalescing writer goroutine runs
@@ -117,7 +118,7 @@ func (p *Proc) record() procRecord {
 	r := procRecord{
 		ID: p.id, Instance: p.instance, Config: p.cfg, Env: p.env, PID: p.pid,
 		StartTime: p.pidStart, Cmdline: p.pidCmd, Restarts: p.restarts, Unstable: p.unstable,
-		CreatedAt: p.createdAt.UnixMilli(), Status: p.status, ExitCode: p.exitCode,
+		CreatedAt: p.createdAt.UnixMilli(), Status: p.status, ExitCode: p.exitCode, ExitSignal: p.exitSig,
 	}
 	if p.pid > 0 && r.StartTime != "" { // an app may rewrite its own command line
 		if now, err := procStartTime(p.pid); err == nil && now == r.StartTime {

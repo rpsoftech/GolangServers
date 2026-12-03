@@ -31,6 +31,7 @@ type Proc struct {
 	startedAt time.Time
 	createdAt time.Time
 	exitCode  *int
+	exitSig   string // signal that ended the last run ("" = it exited by itself)
 	use       usage
 
 	stopping   bool
@@ -396,6 +397,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 			p.status = common.StatusLaunching // online once the app signals ready
 		}
 		p.exitCode = nil
+		p.exitSig = ""
 		p.mu.Unlock()
 		if c.adopted {
 			reason = "adopt"
@@ -410,6 +412,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 		started := c.started
 		ran := time.Since(started)
 		code := c.exitCode()
+		sig := c.exitSignal()
 		p.drainLogs() // report the last lines before the exit event
 
 		p.mu.Lock()
@@ -417,6 +420,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 		p.pidStart, p.pidCmd = "", ""
 		p.use = usage{}
 		p.exitCode = &code
+		p.exitSig = sig
 		stopping := p.stopping
 		p.mu.Unlock()
 		if stopping {
@@ -484,7 +488,7 @@ func (p *Proc) emit(typ, reason string) {
 	p.mu.Lock()
 	ev := common.Event{
 		TS: time.Now().UnixMilli(), ID: p.id, Instance: p.instance, Name: p.cfg.Name,
-		Type: typ, Status: p.status, ExitCode: p.exitCode, Reason: reason,
+		Type: typ, Status: p.status, ExitCode: p.exitCode, ExitSignal: p.exitSig, Reason: reason,
 		Manual: p.stopping || reason == "manual",
 	}
 	p.mu.Unlock()
@@ -564,7 +568,7 @@ func (p *Proc) info() common.ProcessInfo {
 	info := common.ProcessInfo{
 		ID: p.id, Instance: p.instance, Name: p.cfg.Name, Namespace: p.cfg.Namespace, Status: p.status,
 		PID: p.pid, Restarts: p.restarts, Unstable: p.unstable, UptimeMs: up,
-		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode,
+		CPU: p.use.cpu, MemoryB: p.use.rss, ExitCode: p.exitCode, ExitSignal: p.exitSig,
 		Fds: p.use.fds, Threads: p.use.threads, IOReadBps: p.use.ioReadBps, IOWriteBps: p.use.ioWriteBps, IOReadB: p.use.ioRead, IOWriteB: p.use.ioWrite,
 		CreatedAt: p.createdAt.UnixMilli(),
 		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg, Git: gitFor(p.cfg.Cwd),
