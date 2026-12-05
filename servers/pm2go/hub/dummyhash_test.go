@@ -19,3 +19,19 @@ func TestDummyHashIsMadeOnDemand(t *testing.T) {
 		t.Fatal("the dummy hash changed between calls")
 	}
 }
+
+// The hub warms the dummy hash when it starts, so a first login with an
+// unknown name costs the same as any other. Concurrent first calls share one hash.
+func TestDummyHashConcurrentCallsAgree(t *testing.T) {
+	const n = 8
+	out := make(chan string, n)
+	for i := 0; i < n; i++ {
+		go func() { out <- dummyHash() }()
+	}
+	first := <-out
+	for i := 1; i < n; i++ {
+		if got := <-out; got != first {
+			t.Fatal("concurrent callers got different dummy hashes")
+		}
+	}
+}

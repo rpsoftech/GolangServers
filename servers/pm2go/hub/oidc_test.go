@@ -901,3 +901,21 @@ func TestSSOExistingAccountsAreLocal(t *testing.T) {
 		t.Fatalf("source = %q, want local", u.Source)
 	}
 }
+
+// A switch that would do nothing is refused with a reason instead of being
+// saved and silently cleared: password sign-in can only be disabled while SSO is on.
+func TestDisablePasswordNeedsSSOEnabled(t *testing.T) {
+	e := newSSOEnv(t, nil)
+	admin := authz{cookie: mkSession(t, e.api, readyAdmin(t, e.api))}
+	e.api.store.PutSetting(settingOIDC, OIDCSettings{Enabled: false})
+	r := do(t, e.srv, "PUT", "/api/settings/oidc", `{"enabled":false,"disable_password_login":true}`, admin)
+	if r.StatusCode != 400 {
+		t.Fatalf("PUT = %d %s, want 400", r.StatusCode, bodyOf(r))
+	}
+	if body := bodyOf(r); !strings.Contains(body, "turn SSO on first") {
+		t.Fatalf("the answer does not say what to do: %s", body)
+	}
+	if e.api.store.passwordLoginOff() {
+		t.Fatal("password login must stay on")
+	}
+}

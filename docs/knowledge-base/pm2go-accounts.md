@@ -81,3 +81,9 @@ Table `audit(id, ts, user, ip, action, target, detail, success)`, pruned after `
 ## Dummy hash is made on first use
 
 A login for an unknown user is verified against a dummy Argon2id hash, so a missing user costs the same time as a wrong password. The hash was made in a package `init()`. The pm2go CLI links the hub package, so every command (`version`, `ls`, ...) allocated 64 MiB and ran four threads before `main`. On one VM that took 55 s (sys time 3m36). `dummyHash()` now builds it on the first failed login, behind a `sync.Once`. Hub init dropped from 49 ms and 68 MB to 1 ms and 0.9 MB (`GODEBUG=inittrace=1 pm2go version`). Test: `hub/dummyhash_test.go`.
+
+## "Disable password sign-in" needs SSO on (December 2026)
+
+`passwordLoginOff()` is true only when SSO is enabled **and** `disable_password_login` is set. With SSO off the switch is ignored (and `normalize` clears it), so nobody is locked out. Before, saving the switch with SSO off looked like it worked and did nothing, which was reported as "login still works with the flag off". `PUT /api/settings/oidc` now answers 400 ("turn SSO on first") when SSO was off and the request asks for the switch. Turning SSO off while the switch is on is still allowed and clears it; the dashboard says so after saving. Sessions that already exist stay valid when the switch is turned on. Test: `TestDisablePasswordNeedsSSOEnabled`.
+
+The dummy hash (see above) is also made when the hub starts (`go dummyHash()` in `hub.Run`), so the first login with an unknown name is not slower than the others.

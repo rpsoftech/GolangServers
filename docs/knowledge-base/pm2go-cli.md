@@ -73,3 +73,9 @@ The CLI sends an ecosystem file as one `start_batch` request. The daemon validat
 A child that a signal ends (SIGKILL from the kernel out-of-memory killer, SIGSEGV, a `kill` from outside) has exit code `-1` in Go, which says nothing on its own. The daemon now also records the signal name (`ProcessInfo.exit_signal` and `Event.exit_signal` in the JSON, `ExitSignal` in `state.json`), and `pm2go describe` prints `last exit  killed by signal: killed`. The field is empty when the process exited by itself with a code. The name comes from `os.ProcessState.String()`, so it is the same on every platform. Code: `daemon/child.go` (`exitSignal`), `daemon/proc.go`, `cli/format.go`. Test: `daemon/exitsignal_test.go`.
 
 Lesson (December 2026, a Go app that checks for updates at start and then died after 10 s): `errored` with `last exit code -1` and no error in the logs means a signal ended the app. Run the binary by hand and read `journalctl -k | grep -i "killed process"` to tell the OOM killer from the app killing itself.
+
+## Ready timeout shows its reason (exit note)
+
+An app with `wait_ready` (and usually `listen`) must report ready through the pm2go SDK; pm2go opens the `listen` port itself and hands it over as descriptor 3. An ordinary app does neither: it opens its own port ("address already in use") and never signals, so pm2go stops it after `listen_timeout` (default 8000 ms). The only trace was a line in the daemon log. `ProcessInfo.exit_note` now holds the reason ("did not signal ready within N ms ... remove wait_ready and listen"), shown by `pm2go describe` (`last exit note`) and on the dashboard process page (`Last exit note`). It is kept until a run becomes ready; it is not saved in `state.json`. Test: `daemon/exitsignal_test.go` (`TestReadyTimeoutLeavesAnExitNote`).
+
+Lesson: for an ordinary web app leave `wait_ready` and `listen` out of the config.

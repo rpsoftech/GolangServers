@@ -114,6 +114,9 @@ func printDescribe(w io.Writer, i common.ProcessInfo) {
 	if i.ExitSignal != "" {
 		row("last exit", "killed by signal: "+i.ExitSignal)
 	}
+	if i.ExitNote != "" {
+		row("last exit note", i.ExitNote)
+	}
 	row("script", i.Config.Script)
 	row("args", strings.Join(i.Config.Args, " "))
 	row("interpreter", i.Config.Interpreter)

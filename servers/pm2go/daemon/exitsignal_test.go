@@ -3,6 +3,7 @@
 package daemon
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
@@ -38,5 +39,21 @@ func TestExitCodeHasNoSignal(t *testing.T) {
 	})
 	if i.ExitSignal != "" || i.ExitCode == nil || *i.ExitCode != 3 {
 		t.Fatalf("ExitSignal = %q, code = %v", i.ExitSignal, i.ExitCode)
+	}
+}
+
+// An app that has wait_ready but never signals ready is stopped by pm2go after
+// the listen timeout. The reason is shown, so nobody has to read the daemon log.
+func TestReadyTimeoutLeavesAnExitNote(t *testing.T) {
+	m := testManager(t)
+	cfg := shell(t, "mute", `exec sleep 300`)
+	cfg.WaitReady, cfg.ListenTimeoutMs = true, 300
+	cfg.Autorestart = new(bool)
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Logf("start: %v", err) // a failed first start is also a reason to look at the note
+	}
+	i := waitFor(t, m, "mute", func(i common.ProcessInfo) bool { return i.ExitNote != "" })
+	if !strings.Contains(i.ExitNote, "did not signal ready within 300 ms") || !strings.Contains(i.ExitNote, "remove wait_ready") {
+		t.Fatalf("ExitNote = %q", i.ExitNote)
 	}
 }

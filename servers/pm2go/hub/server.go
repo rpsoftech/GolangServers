@@ -149,6 +149,9 @@ func Run(args []string) error {
 		return err
 	}
 	stop := make(chan struct{})
+	// Make the dummy password hash now, in the background, so the first login with an
+	// unknown name is not slower than the rest (it would show the name does not exist).
+	go dummyHash()
 	go issues.RunFlusher(stop)
 	go reg.Trace.Run(stop)
 	go reg.RunLatestRefresh(stop)               // newest pm2go version per channel, for the update chips and alerts
