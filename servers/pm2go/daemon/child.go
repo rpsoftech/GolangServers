@@ -174,6 +174,7 @@ func (p *Proc) terminate(c *child) {
 func (p *Proc) markReady(c *child) {
 	c.isReady = true
 	p.mu.Lock()
+	p.exitNote = ""
 	if p.pid == c.pid && p.status == common.StatusLaunching {
 		p.status = common.StatusOnline
 		p.startedAt = time.Now()

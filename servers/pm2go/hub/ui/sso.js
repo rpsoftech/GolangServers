@@ -83,7 +83,7 @@ async function ssoCard() {
         allowed_domains: splitList(domains.value), allowed_groups: splitList(groups.value), default_role: dflt.value, role_map: parseRoleMap(rmap.value),
         link_by_email: link.checked, button_label: label.value, disable_password_login: nopw.checked, clear_client_secret: clear === 'secret' };
       await api('/api/settings/oidc', { method: 'PUT', body });
-      toast('saved'); route();
+      toast(!enabled.checked && nopw.checked ? 'saved. SSO is off, so password sign-in is on again' : 'saved'); route();
     } catch (e) { toast(e.message, true); }
   };
   const row = (lab, el, hint) => h('div', { class: 'full' }, h('label', {}, lab), el, hint ? h('div', { class: 'sub', style: 'margin:2px 0 0' }, hint) : null);
@@ -102,7 +102,7 @@ async function ssoCard() {
       row('Role map (group = role)', rmap, 'The highest matching role wins at every sign-in; no match gives the role above.'),
       row('Link existing accounts by email', h('label', { style: 'margin:0;display:flex;gap:6px;align-items:center;color:var(--text)' }, link, ' a local user whose name or email equals the verified email is linked on first SSO sign-in')),
       row('Button label', label),
-      row('Disable password sign-in', h('label', { style: 'margin:0;display:flex;gap:6px;align-items:center;color:var(--text)' }, nopw, ' only SSO works (refused until an admin has signed in with SSO; `pm2go hub --reset-admin` turns it back on)'))),
+      row('Disable password sign-in', h('label', { style: 'margin:0;display:flex;gap:6px;align-items:center;color:var(--text)' }, nopw, ' only SSO works (needs single sign-on switched on, and is refused until an admin has signed in with SSO; `pm2go hub --reset-admin` turns it back on)'))),
     h('div', { class: 'sub', style: 'margin:8px 0' }, o.sso_admins + ' admin(s) have signed in with SSO.'),
     h('div', {}, h('button', { class: 'primary', on: { click: () => save() } }, 'Save'),
       o.client_secret_set ? h('button', { on: { click: () => confirm('Remove the saved client secret?') && save('secret') } }, 'Remove client secret') : null));

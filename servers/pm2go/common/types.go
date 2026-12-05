@@ -217,6 +217,7 @@ type ProcessInfo struct {
 	MemoryB    int64     `json:"memory"`
 	ExitCode   *int      `json:"exit_code,omitempty"`
 	ExitSignal string    `json:"exit_signal,omitempty"` // signal that ended the last run, for example "killed"
+	ExitNote   string    `json:"exit_note,omitempty"`   // why the last run was ended by pm2go itself, for example "did not signal ready" (empty otherwise)
 	CreatedAt  int64     `json:"created_at"`
 	OutLog     string    `json:"out_log"`
 	ErrLog     string    `json:"err_log"`

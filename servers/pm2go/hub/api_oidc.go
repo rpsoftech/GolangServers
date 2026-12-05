@@ -282,6 +282,14 @@ func (a *API) putOIDC(w http.ResponseWriter, r *http.Request) {
 	}
 	old := LoadOIDCSettings(a.store)
 	n := in.OIDCSettings
+	// A request that asks to switch password sign-in off while SSO is off would be
+	// ignored (normalize clears it so nobody is locked out). Say so, do not save a
+	// switch that looks on and does nothing. Turning SSO off with the switch still
+	// on is allowed and clears it.
+	if !n.Enabled && n.DisablePassword && !old.Enabled {
+		httpErr(w, 400, "password sign-in can only be disabled while single sign-on is enabled: turn SSO on first (the switch has no effect while SSO is off)")
+		return
+	}
 	switch {
 	case in.ClearClientSecret:
 		n.ClientSecret = ""
