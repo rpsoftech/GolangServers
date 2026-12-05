@@ -229,3 +229,7 @@ From the dashboard: server page, Updates card (Check now, Update, Roll back, Pol
 ### What was not verified
 
 The restart path was exercised on macOS (exec and supervisor-style restart with real children, same pids) and by the Linux CI run of the same tests. It has not been run under a real systemd unit or on a Linux arm64 machine; `pm2go-deploy.md` verification for issue #106 should include one update with a real unit.
+
+## Automatic updates wait after a failed install (December 2026)
+
+`AutoTick` runs every minute. Before, a failed install (bad self-test, download error) was tried again on the next tick, so a bad release was downloaded every minute for the whole window and filled the 10-row history with the same failure. Now an automatic apply waits `autoRetryAfter` (1 hour) after the last failed install (`last_state` failed in `update-state.json`). Manual `pm2go update apply` and hub rollouts are not delayed. Test: `TestAutoUpdateWaitsAfterAFailedInstall`.

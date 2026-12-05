@@ -422,6 +422,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 		p.use = usage{}
 		p.exitCode = &code
 		p.exitSig = sig
+		p.exitNote = "" // the note describes the last exit only; a ready timeout sets it again below
 		if res.timedOut {
 			p.exitNote = fmt.Sprintf("did not signal ready within %d ms and was stopped by pm2go: the app must report ready through the pm2go SDK, or remove wait_ready and listen from its config", p.cfg.ListenTimeoutOrDefault())
 		}

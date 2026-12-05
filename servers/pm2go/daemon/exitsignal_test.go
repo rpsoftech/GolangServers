@@ -3,6 +3,7 @@
 package daemon
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -55,5 +56,21 @@ func TestReadyTimeoutLeavesAnExitNote(t *testing.T) {
 	i := waitFor(t, m, "mute", func(i common.ProcessInfo) bool { return i.ExitNote != "" })
 	if !strings.Contains(i.ExitNote, "did not signal ready within 300 ms") || !strings.Contains(i.ExitNote, "remove wait_ready") {
 		t.Fatalf("ExitNote = %q", i.ExitNote)
+	}
+}
+
+// The note describes the last exit only: when a later run ends for another
+// reason, the old "did not signal ready" text must not stay.
+func TestExitNoteClearsWhenAnotherExitFollows(t *testing.T) {
+	m := testManager(t)
+	marker := filepath.Join(t.TempDir(), "ran")
+	cfg := shell(t, "once", `if [ -f `+marker+` ]; then exit 3; fi; touch `+marker+`; exec sleep 300`)
+	cfg.WaitReady, cfg.ListenTimeoutMs = true, 300
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Logf("start: %v", err)
+	}
+	i := waitFor(t, m, "once", func(i common.ProcessInfo) bool { return i.ExitCode != nil && *i.ExitCode == 3 })
+	if i.ExitNote != "" {
+		t.Fatalf("stale ExitNote after a crash: %q", i.ExitNote)
 	}
 }

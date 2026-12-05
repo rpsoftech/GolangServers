@@ -79,3 +79,5 @@ Lesson (December 2026, a Go app that checks for updates at start and then died a
 An app with `wait_ready` (and usually `listen`) must report ready through the pm2go SDK; pm2go opens the `listen` port itself and hands it over as descriptor 3. An ordinary app does neither: it opens its own port ("address already in use") and never signals, so pm2go stops it after `listen_timeout` (default 8000 ms). The only trace was a line in the daemon log. `ProcessInfo.exit_note` now holds the reason ("did not signal ready within N ms ... remove wait_ready and listen"), shown by `pm2go describe` (`last exit note`) and on the dashboard process page (`Last exit note`). It is kept until a run becomes ready; it is not saved in `state.json`. Test: `daemon/exitsignal_test.go` (`TestReadyTimeoutLeavesAnExitNote`).
 
 Lesson: for an ordinary web app leave `wait_ready` and `listen` out of the config.
+
+The exit note is cleared at the next exit that is not a ready timeout, so it never describes an older run (`TestExitNoteClearsWhenAnotherExitFollows`).

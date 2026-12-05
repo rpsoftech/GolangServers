@@ -33,6 +33,8 @@ const (
 	selfTestTimeout    = 15 * time.Second
 	historyKeep        = 10
 	maxErrorLen        = 300
+	// autoRetryAfter is how long automatic updates wait after a failed install.
+	autoRetryAfter = time.Hour
 )
 
 // pendingUpdate is update-pending.json: an installed update that has not
@@ -794,6 +796,11 @@ func (u *Updater) AutoTick(ctx context.Context) string {
 		return did
 	}
 	if in, err := common.InWindow(now, cfg.Window); err != nil || !in {
+		return did
+	}
+	// A failed install is not retried at once: every try downloads the release again
+	// and adds a history row, so a bad release would repeat every minute all window long.
+	if s.LastState == common.UpdateFailed && now.Sub(time.UnixMilli(s.FinishedAt)) < autoRetryAfter {
 		return did
 	}
 	if err := u.Apply(ctx, common.UpdateParams{Version: s.Latest}); err == nil {

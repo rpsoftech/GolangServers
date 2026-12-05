@@ -712,3 +712,24 @@ func TestSelfCheckRejectsBrokenFiles(t *testing.T) {
 	}
 	_ = f
 }
+
+// A failed automatic install is not tried again at once: each try downloads the
+// release and adds a history row.
+func TestAutoUpdateWaitsAfterAFailedInstall(t *testing.T) {
+	f := newOTA(t, nil)
+	f.writeConfig(common.UpdateConfig{UpdatePolicy: common.UpdatePolicy{Mode: common.UpdateModeAuto, Window: "22:00-02:00"}, KVBaseURL: f.src.KVBaseURL()})
+	f.publishHelper(2, "selftestfail")
+	f.clock.t = time.Date(2026, 11, 29, 23, 0, 0, 0, time.Local)
+	for i := 0; i < 5; i++ {
+		f.clock.t = f.clock.t.Add(time.Minute)
+		f.u.AutoTick(context.Background())
+	}
+	if n := len(f.u.Status().History); n != 1 {
+		t.Fatalf("%d failed installs in 5 minutes, want 1", n)
+	}
+	f.clock.t = f.clock.t.Add(autoRetryAfter) // after the wait it tries again
+	f.u.AutoTick(context.Background())
+	if n := len(f.u.Status().History); n != 2 {
+		t.Fatalf("history after the wait = %d, want 2", n)
+	}
+}
