@@ -510,11 +510,18 @@ func cmdDaemon(args []string) error {
 	if err := daemon.ValidateMountGlobs(append(append([]string{}, filter.Allow...), filter.Ignore...)); err != nil {
 		return err
 	}
-	return daemon.Run(daemon.Options{Resurrect: *res, Version: Version, MetricsListen: *metrics, SampleInterval: *sampleEvery, Mounts: filter, OnReady: func(m *daemon.Manager) (func(), func()) {
+	opts := daemon.Options{Resurrect: *res, Version: Version, MetricsListen: *metrics, SampleInterval: *sampleEvery, Mounts: filter, OnReady: func(m *daemon.Manager) (func(), func()) {
 		a := agent.New(m, Version)
 		a.Reload()
 		return a.Reload, a.Stop
-	}})
+	}}
+	if runsAsWindowsService() { // started by the Service Control Manager (pm2go startup)
+		return runWindowsService(windowsServiceName(), func(stop <-chan struct{}) error {
+			opts.Stop = stop
+			return daemon.Run(opts)
+		})
+	}
+	return daemon.Run(opts)
 }
 
 func cmdLink(args []string) error {

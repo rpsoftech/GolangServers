@@ -89,3 +89,20 @@ func TestMonitorEcosystemYAML(t *testing.T) {
 		t.Fatalf("problems: %v", ps)
 	}
 }
+
+func TestHomeDir(t *testing.T) {
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	home := func() (string, error) { return "/home/u", nil }
+	if got := homeDir("windows", env(map[string]string{"ProgramData": `C:\ProgramData`}), home); got != filepath.Join(`C:\ProgramData`, "pm2go") {
+		t.Errorf("windows default = %s", got)
+	}
+	if got := homeDir("windows", env(map[string]string{"PMGO_HOME": "/x", "ProgramData": "C:/pd"}), home); got != "/x" {
+		t.Errorf("PMGO_HOME wins: %s", got)
+	}
+	if got := homeDir("windows", env(nil), home); got != filepath.Join("/home/u", ".pm2go") {
+		t.Errorf("windows without ProgramData falls back to the profile: %s", got)
+	}
+	if got := homeDir("linux", env(map[string]string{"ProgramData": "C:/pd"}), home); got != filepath.Join("/home/u", ".pm2go") {
+		t.Errorf("linux ignores ProgramData: %s", got)
+	}
+}
