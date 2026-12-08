@@ -148,7 +148,7 @@ func bad(key, format string, args ...any) []Problem {
 
 var checkRequired = eachApp(func(a AppConfig) []Problem {
 	var out []Problem
-	if strings.TrimSpace(a.Script) == "" {
+	if strings.TrimSpace(a.Script) == "" && !a.IsMonitor() {
 		out = append(out, bad("script", "script is required")...)
 	}
 	if a.Name == "" {
@@ -454,6 +454,9 @@ func CheckEcosystem(path, env string, host bool) EcosystemCheck {
 		}
 		if a.Name == "" {
 			a.Name = DefaultName(a.Script)
+			if a.Name == "" && a.Match != nil {
+				a.Name = DefaultName(a.Match.Exe)
+			}
 		}
 		switch {
 		case a.Cwd == "":

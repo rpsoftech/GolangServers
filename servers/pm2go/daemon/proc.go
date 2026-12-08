@@ -58,6 +58,8 @@ type Proc struct {
 
 	cg  *cgroup    // cgroup of the running child(ren), nil without limits, see cgroup_proc.go
 	lim limitState // limit hits and memory, reported in ProcessInfo.Limits
+
+	mon monitorState // monitor-only entries, see monitoronly.go
 }
 
 func newProc(m *Manager, id, instance int, cfg common.AppConfig, env []string) *Proc {
@@ -115,6 +117,10 @@ func (p *Proc) Start() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.done != nil {
+		return
+	}
+	if p.cfg.IsMonitor() { // watched only: no loop, the sample tick fills in the state
+		p.status = common.StatusLaunching
 		return
 	}
 	p.stopping = false
@@ -577,6 +583,7 @@ func (p *Proc) info() common.ProcessInfo {
 		CreatedAt: p.createdAt.UnixMilli(),
 		OutLog:    p.outPath(), ErrLog: p.errPath(), Config: p.cfg, Git: gitFor(p.cfg.Cwd),
 		User: p.userLabel(), Error: p.lastErr,
+		Monitor: p.cfg.MonitorKind(), MonitorDetail: p.mon.detail,
 	}
 	p.sdk.fill(&info)
 	p.hs.fill(&info)

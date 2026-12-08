@@ -198,6 +198,8 @@ type startOpts struct {
 	envFiles                           multi
 	mergeLogs, timeStamps              bool
 	dryRun, strict                     bool
+	monitorOnly                        bool
+	mExe, mPath, mCmd, mPid, mSvc      string
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -235,6 +237,12 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.BoolVar(&o.timeStamps, "time", false, "stamp log lines shown by logs and the dashboard")
 	fs.StringVar(&o.logDateFormat, "log-date-format", "", "Go time layout of the stamp (implies --time)")
 	fs.BoolVar(&o.dryRun, "dry-run", false, "validate and print what would start, start nothing")
+	fs.BoolVar(&o.monitorOnly, "monitor-only", false, "only watch a process that something else started (needs a --match-* flag, no script)")
+	fs.StringVar(&o.mExe, "match-exe", "", "monitor-only: executable file name, for example app.exe")
+	fs.StringVar(&o.mPath, "match-path", "", "monitor-only: full path of the executable")
+	fs.StringVar(&o.mCmd, "match-cmdline", "", "monitor-only: regular expression searched in the command line")
+	fs.StringVar(&o.mPid, "match-pid-file", "", "monitor-only: file that holds the pid")
+	fs.StringVar(&o.mSvc, "monitor-service", "", "watch a Windows service (read only)")
 	fs.BoolVar(&o.strict, "strict", false, "treat warnings (unknown keys, unknown depends_on apps) as errors")
 	return fs, o
 }
@@ -284,6 +292,18 @@ func buildStartConfig(o *startOpts, target string, scriptArgs []string) (common.
 	}
 	if c.Name == "" {
 		c.Name = common.DefaultName(target)
+	}
+	if o.monitorOnly || o.mSvc != "" {
+		c.MonitorOnly, c.MonitorService = o.monitorOnly, o.mSvc
+		if m := (common.MonitorMatch{Exe: o.mExe, Path: o.mPath, Cmdline: o.mCmd, PidFile: o.mPid}); !m.Empty() {
+			c.Match = &m
+		}
+		if c.Name == "" {
+			c.Name = common.DefaultName(o.mExe)
+		}
+		if c.Name == "" {
+			c.Name = o.mSvc
+		}
 	}
 	if c.Cwd == "" {
 		wd, err := os.Getwd()
@@ -342,6 +362,9 @@ func cmdStart(args []string) error {
 	pos, scriptArgs, err := parseInterspersed(fs, args)
 	if err != nil {
 		return err
+	}
+	if len(pos) == 0 && (o.monitorOnly || o.mSvc != "") { // a monitor-only entry has no script
+		pos = []string{""}
 	}
 	if len(pos) != 1 {
 		return errors.New("start needs exactly one script, command or ecosystem file")
