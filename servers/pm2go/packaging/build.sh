@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the deb and rpm packages for linux/amd64 and linux/arm64 and writes
-# SHA256SUMS over the binaries and packages in the directory.
+# SHA256SUMS over the binaries, packages and (when pm2go-windows-amd64.exe is
+# there) the Windows zip pm2go-VERSION-windows-amd64.zip in the directory.
 #
 # Usage: build.sh VERSION DISTDIR
 #   VERSION  release tag (pm2go-v1.2.3), plain version (1.2.3) or a semver
@@ -78,10 +79,25 @@ for arch in amd64 arm64; do
 	done
 done
 
-# One checksum file for binaries and packages, sorted so it is stable.
+# Windows zip: when the release job built pm2go-windows-amd64.exe, it is zipped
+# as pm2go.exe (what install.ps1 expects) and listed in SHA256SUMS. The exe
+# itself is not a release asset.
+if [ -f "$dist/pm2go-windows-amd64.exe" ]; then
+	command -v zip >/dev/null 2>&1 || die "need zip to build the Windows zip"
+	mkdir "$tmp/win"
+	cp "$dist/pm2go-windows-amd64.exe" "$tmp/win/pm2go.exe"
+	out="pm2go-${version}-windows-amd64.zip"
+	rm -f "$dist/$out"
+	(cd "$tmp/win" && zip -q -X "$dist/$out" pm2go.exe) || die "zip failed for $out"
+fi
+
+# One checksum file for binaries, packages and the Windows zip, sorted so it is stable.
 (
 	cd "$dist"
 	set -- pm2go-linux-* pm2go_*.deb pm2go-*.rpm
+	for z in pm2go-*-windows-amd64.zip; do
+		if [ -f "$z" ]; then set -- "$@" "$z"; fi
+	done
 	sum "$@" | sort -k2 >SHA256SUMS
 )
 echo "built in $dist:"
