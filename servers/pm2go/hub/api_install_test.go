@@ -21,6 +21,54 @@ func TestInstallScriptCopyMatches(t *testing.T) {
 	}
 }
 
+func TestInstallPS1CopyMatches(t *testing.T) {
+	want, err := os.ReadFile("../packaging/install.ps1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(lf(want), lf(installPS1)) {
+		t.Fatal("hub/installscript/install.ps1 differs from packaging/install.ps1: copy packaging/install.ps1 over it")
+	}
+}
+
+func TestWindowsAddServerCommand(t *testing.T) {
+	e := newAKEnv(t)
+	r := do(t, e.srv, "POST", "/api/servers/add", `{"machine":"win-1","os":"windows","expires_days":1,"version":"pm2go-v1.2.3"}`, e.adm)
+	var out addResp
+	b := bodyOf(r)
+	if r.StatusCode != 200 || json.Unmarshal([]byte(b), &out) != nil {
+		t.Fatalf("status %d: %s", r.StatusCode, b)
+	}
+	for _, want := range []string{"Tls12", "Invoke-RestMethod -UseBasicParsing '" + out.Hub + "/install.ps1'", "-Hub '" + out.Hub + "'", "-Key '" + out.Key + "'", "-Name 'win-1'", "-Version 'pm2go-v1.2.3'"} {
+		if !strings.Contains(out.Command, want) {
+			t.Errorf("command lacks %q:\n%s", want, out.Command)
+		}
+	}
+	if strings.Contains(out.Command, "sudo") || strings.Contains(out.Command, "curl") {
+		t.Errorf("a Windows command must not use sudo or curl:\n%s", out.Command)
+	}
+	if r := do(t, e.srv, "POST", "/api/servers/add", `{"machine":"x","os":"plan9"}`, e.adm); r.StatusCode != 400 {
+		t.Errorf("unknown os: status %d", r.StatusCode)
+	}
+}
+
+func TestPsQuote(t *testing.T) {
+	if got := psQuote("it's"); got != "'it''s'" {
+		t.Fatalf("psQuote = %s", got)
+	}
+}
+
+func TestInstallPS1ServedPublicly(t *testing.T) {
+	e := newAKEnv(t)
+	r := do(t, e.srv, "GET", "/install.ps1", "", authz{})
+	if r.StatusCode != 200 || !strings.Contains(bodyOf(r), "SupportsShouldProcess") {
+		t.Fatalf("status %d", r.StatusCode)
+	}
+	if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("content type %q", ct)
+	}
+}
+
 func TestInstallScriptServedPublicly(t *testing.T) {
 	e := newAKEnv(t)
 	r := do(t, e.srv, "GET", "/install.sh", "", authz{})

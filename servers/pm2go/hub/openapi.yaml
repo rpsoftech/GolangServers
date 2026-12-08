@@ -58,6 +58,16 @@ paths:
       security: []
       responses:
         "200": {description: Shell script, content: {text/x-shellscript: {schema: {type: string}}}}
+  /install.ps1:
+    get:
+      operationId: getInstallScriptWindows
+      tags: [meta]
+      summary: Checksum-verifying PowerShell install script for Windows hosts (add-server flow)
+      description: "Public on purpose, like /install.sh: the same script as in the repository, no secret."
+      x-pm2go-role: public
+      security: []
+      responses:
+        "200": {description: PowerShell script, content: {text/plain: {schema: {type: string}}}}
   /status:
     get:
       operationId: getStatusPage
@@ -1608,7 +1618,8 @@ components:
         machine: {type: string, description: "1-63 characters: letters, digits, dot, underscore, dash"}
         expires_days: {type: integer, minimum: 0, maximum: 3650}
         version: {type: string, description: "Release tag such as pm2go-v1.2.3; empty = latest"}
-        sudo: {type: boolean}
+        sudo: {type: boolean, description: "Linux only: prefix the command with sudo"}
+        os: {type: string, enum: [linux, windows], description: "Host OS; windows returns a PowerShell one-liner for an elevated shell (default linux)"}
     ServerState:
       type: object
       properties:

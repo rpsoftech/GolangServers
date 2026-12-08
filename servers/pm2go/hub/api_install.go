@@ -19,8 +19,15 @@ import (
 //go:embed installscript/install.sh
 var installScript []byte
 
+// installPS1 is a copy of packaging/install.ps1 for Windows hosts, kept equal by
+// TestInstallScriptCopyMatches.
+//
+//go:embed installscript/install.ps1
+var installPS1 []byte
+
 func (a *API) installRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /install.sh", serveInstallScript)
+	mux.HandleFunc("GET /install.ps1", serveInstallPS1)
 	mux.HandleFunc("POST /api/servers/add", a.auth.requireSession(roleAdmin, a.addServer))
 }
 
@@ -31,6 +38,15 @@ func serveInstallScript(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Write(installScript)
+}
+
+// serveInstallPS1 is the Windows installer, public for the same reason as install.sh.
+// It is plain text so Invoke-RestMethod returns the script as a string.
+func serveInstallPS1(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Write(installPS1)
 }
 
 var (
@@ -63,12 +79,30 @@ func shellSafeURL(u string) bool { return urlSafeRE.MatchString(u) }
 // this is a second line of defence.
 func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
+// psQuote single-quotes s for PowerShell (a single quote is doubled). Inputs are
+// validated first, so this is a second line of defence.
+func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+
+// windowsCommand is the line an administrator pastes into an elevated
+// PowerShell: it forces TLS 1.2 (Windows PowerShell 5.1 does not by default),
+// downloads the script from the hub and runs it with the key. Everything is
+// single-quoted, so PowerShell does not expand anything in it.
+func windowsCommand(origin, secret, machine, version string) string {
+	cmd := fmt.Sprintf("[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; & ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing %s))) -Hub %s -Key %s -Name %s",
+		psQuote(origin+"/install.ps1"), psQuote(origin), psQuote(secret), psQuote(machine))
+	if version != "" {
+		cmd += " -Version " + psQuote(version)
+	}
+	return cmd
+}
+
 func (a *API) addServer(w http.ResponseWriter, r *http.Request) {
 	var b struct {
 		Machine     string `json:"machine"`
 		ExpiresDays int    `json:"expires_days"`
 		Version     string `json:"version"`
 		Sudo        *bool  `json:"sudo"`
+		OS          string `json:"os"` // linux (default) or windows
 	}
 	if !readJSON(w, r, &b) {
 		return
@@ -86,6 +120,10 @@ func (a *API) addServer(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, 400, "version must look like pm2go-v1.2.3")
 		return
 	}
+	if b.OS != "" && b.OS != "linux" && b.OS != "windows" {
+		httpErr(w, 400, "os must be linux or windows")
+		return
+	}
 	origin, ok := a.hubOrigin(r)
 	if !ok {
 		httpErr(w, 400, "cannot build a safe hub address: set public_url in the hub config.json")
@@ -101,14 +139,19 @@ func (a *API) addServer(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, 500, err.Error())
 		return
 	}
-	sh := "sudo sh"
-	if b.Sudo != nil && !*b.Sudo {
-		sh = "sh"
+	var cmd string
+	if b.OS == "windows" {
+		cmd = windowsCommand(origin, secret, b.Machine, b.Version)
+	} else {
+		sh := "sudo sh"
+		if b.Sudo != nil && !*b.Sudo {
+			sh = "sh"
+		}
+		cmd = fmt.Sprintf("curl -fsSL %s | %s -s -- --hub %s --key %s --name %s", shQuote(origin+"/install.sh"), sh, shQuote(origin), shQuote(secret), shQuote(b.Machine))
+		if b.Version != "" {
+			cmd += " --version " + shQuote(b.Version)
+		}
 	}
-	cmd := fmt.Sprintf("curl -fsSL %s | %s -s -- --hub %s --key %s --name %s", shQuote(origin+"/install.sh"), sh, shQuote(origin), shQuote(secret), shQuote(b.Machine))
-	if b.Version != "" {
-		cmd += " --version " + shQuote(b.Version)
-	}
-	a.audit(r, "server.add", b.Machine, fmt.Sprintf("key_id=%d expires_days=%d", k.ID, b.ExpiresDays), true)
+	a.audit(r, "server.add", b.Machine, fmt.Sprintf("key_id=%d expires_days=%d os=%s", k.ID, b.ExpiresDays, b.OS), true)
 	writeJSON(w, map[string]any{"command": cmd, "key": secret, "hub": origin, "info": a.agentKeyView(k, now.UnixMilli(), true, nil)})
 }
