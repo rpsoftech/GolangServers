@@ -38,6 +38,26 @@ done
 (cd "$T/dist" && sha256sum -c SHA256SUMS >"$T/out" 2>&1)
 assert_rc "SHA256SUMS verifies" 0 $?
 
+new_case "a Windows exe becomes a zip listed in SHA256SUMS"
+seed_dist
+printf 'MZ fake exe' >"$T/dist/pm2go-windows-amd64.exe"
+run_build pm2go-v1.2.3 "$T/dist"
+assert_rc "exit" 0 $RC
+assert_file "zip" "$T/dist/pm2go-1.2.3-windows-amd64.zip"
+assert_has "zip in sums" "$T/dist/SHA256SUMS" "pm2go-1.2.3-windows-amd64.zip"
+assert_lacks "exe is not a release asset" "$T/dist/SHA256SUMS" "windows-amd64.exe"
+unzip -l "$T/dist/pm2go-1.2.3-windows-amd64.zip" >"$T/out" 2>&1
+assert_has "zip holds pm2go.exe" "$T/out" "pm2go.exe"
+(cd "$T/dist" && sha256sum -c SHA256SUMS >"$T/out" 2>&1)
+assert_rc "SHA256SUMS verifies" 0 $?
+
+new_case "no Windows exe, no zip"
+seed_dist
+run_build pm2go-v1.2.3 "$T/dist"
+assert_rc "exit" 0 $RC
+assert_no_file "no zip" "$T/dist/pm2go-1.2.3-windows-amd64.zip"
+assert_lacks "no zip in sums" "$T/dist/SHA256SUMS" "windows"
+
 new_case "prerelease version is accepted"
 seed_dist
 run_build 0.0.0-ci.gabc1234 "$T/dist"

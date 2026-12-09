@@ -41,12 +41,13 @@ type Manager struct {
 	probeOnce sync.Once
 
 	sampler *Sampler
+	mon     *monitorEnv // process list and service queries of monitor-only entries
 	sysMu   sync.Mutex
 	sys     SystemSample
 }
 
 func NewManager() *Manager {
-	return &Manager{sampler: NewSampler(), lns: newListeners(), tails: newTailTable(), dirty: make(chan struct{}, 1)}
+	return &Manager{sampler: NewSampler(), mon: newMonitorEnv(), lns: newListeners(), tails: newTailTable(), dirty: make(chan struct{}, 1)}
 }
 
 // SetHooks registers receivers for process events and log lines. They run on
@@ -108,6 +109,9 @@ func (m *Manager) resolve(target string) ([]*Proc, error) {
 }
 
 func validate(cfg *common.AppConfig) error {
+	if cfg.IsMonitor() {
+		return validateMonitor(cfg)
+	}
 	if cfg.Script == "" {
 		return fmt.Errorf("script is required")
 	}
@@ -213,6 +217,9 @@ func (m *Manager) Start(sp common.StartParams) ([]common.ProcessInfo, error) {
 		p.Start()
 	}
 	all := append(started, toRestart...)
+	if cfg.IsMonitor() {
+		m.refreshMonitors(all) // show the real state at once, not after the next sample tick
+	}
 	return m.infos(all), nil
 }
 
@@ -237,7 +244,7 @@ func (m *Manager) remove(p *Proc) {
 }
 
 func (m *Manager) Stop(target string) ([]common.ProcessInfo, error) {
-	ps, err := m.resolve(target)
+	ps, err := m.controllable(target, "stop")
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +253,7 @@ func (m *Manager) Stop(target string) ([]common.ProcessInfo, error) {
 }
 
 func (m *Manager) Restart(target string) ([]common.ProcessInfo, error) {
-	ps, err := m.resolve(target)
+	ps, err := m.controllable(target, "restart")
 	if err != nil {
 		return nil, err
 	}
@@ -269,7 +276,7 @@ func (m *Manager) Restart(target string) ([]common.ProcessInfo, error) {
 // process starts and signals ready before the old one gets SIGTERM, so the
 // socket never goes unserved. Other apps are stopped, started and awaited.
 func (m *Manager) Reload(target string) ([]common.ProcessInfo, error) {
-	ps, err := m.resolve(target)
+	ps, err := m.controllable(target, "reload")
 	if err != nil {
 		return nil, err
 	}
@@ -359,6 +366,10 @@ func (m *Manager) Scale(name string, count int) ([]common.ProcessInfo, error) {
 		return nil, fmt.Errorf("process %q not found", name)
 	}
 	cfg, env := existing[0].config()
+	if cfg.IsMonitor() {
+		m.mu.Unlock()
+		return nil, common.MonitorOnlyError(name, "scale")
+	}
 	var add []*Proc
 	var drop []*Proc
 	for i := len(existing); i < count; i++ {
@@ -457,15 +468,23 @@ func (m *Manager) sample() {
 	m.mu.Lock()
 	ps := append([]*Proc{}, m.procs...)
 	m.mu.Unlock()
-	var pids []int
+	m.refreshMonitors(ps) // monitor-only entries find their process again first
+	var pids, monPids []int
 	for _, p := range ps {
 		p.mu.Lock()
 		if p.pid > 0 {
-			pids = append(pids, p.pid)
+			if p.cfg.IsMonitor() {
+				monPids = append(monPids, p.pid) // a plain pid, not a process group leader
+			} else {
+				pids = append(pids, p.pid)
+			}
 		}
 		p.mu.Unlock()
 	}
 	us := m.sampler.SampleProcs(pids)
+	for pid, u := range m.sampler.SampleProcsPID(monPids) {
+		us[pid] = u
+	}
 	for _, p := range ps {
 		p.mu.Lock()
 		if u, ok := us[p.pid]; ok && p.pid > 0 {

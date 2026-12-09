@@ -32,7 +32,7 @@ async function pageOverview() {
 function serverCard(s, label, onTag) {
   const sy = s.system;
   return h('div', { class: 'card click', on: { click: () => location.hash = '#/server/' + encodeURIComponent(s.name) } },
-    h('div', { class: 'row spread' }, h('div', { class: 'row' }, h('span', { class: 'dot ' + (s.online ? 'on' : 'off') }), h('b', {}, s.name)),
+    h('div', { class: 'row spread' }, h('div', { class: 'row' }, h('span', { class: 'dot ' + (s.online ? 'on' : 'off') }), h('b', {}, s.name), osBadge(s.os)),
       s.alert_level ? badge(s.alert_level) : null),
     h('div', { class: 'sub', style: 'margin:2px 0 10px' }, s.online ? s.hostname : 'offline, last seen ' + ago(s.last_seen), versionChip(s)),
     label.tags.length ? tagChips({ group: '', tags: label.tags }, onTag) : null,

@@ -245,8 +245,8 @@ func TestSampleIntervalAndLists(t *testing.T) {
 }
 
 func TestStubsReportNoMountsOffLinux(t *testing.T) {
-	if runtime.GOOS == "linux" {
-		t.Skip("the Linux sampler reads the real /proc")
+	if runtime.GOOS == "linux" || runtime.GOOS == "windows" {
+		t.Skip("the Linux and Windows samplers read the real system")
 	}
 	sy := NewSampler().SampleSystem()
 	if len(sy.Mounts) != 0 || len(sy.Nets) != 0 {

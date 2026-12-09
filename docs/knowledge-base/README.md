@@ -14,6 +14,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 | [pm2go-alert-ack.md](pm2go-alert-ack.md) | pm2go alert acknowledge (API, reminders, audit), rule runbook links and description, flapping detection (thresholds, held messages, critical hourly reminder) |
 | [pm2go-log-pattern-alerts.md](pm2go-log-pattern-alerts.md) | pm2go alert rules that match log text (text or RE2 regex, count in a window, scopes, evaluation budget, secret masking) |
 | [pm2go-telegram-bot.md](pm2go-telegram-bot.md) | pm2go Telegram inline buttons on alerts: acknowledge, silence 1 h, restart; polling, user mapping, roles, expiry, replay, audit |
+| [pm2go-windows.md](pm2go-windows.md) | Windows monitoring: sampler, monitor-only processes and services, Windows service, install.ps1, release zip (#225) |
 | [pm2go-ops-logging.md](pm2go-ops-logging.md) | pm2go hub JSON logs and request ids, `--check-config`, secrets off command lines, heartbeat, hub name and test-alert |
 | [pm2go-security.md](pm2go-security.md) | pm2go hub rate limits (per client and per token, off switch), CSRF token for cookie sessions, security headers |
 | [pm2go-status-page.md](pm2go-status-page.md) | pm2go hub public read-only status page (/status): opt-in items, privacy, uptime from events, cache, own rate limit, strict CSP, framing decision |

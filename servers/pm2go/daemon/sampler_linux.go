@@ -14,14 +14,20 @@ type usage = procUsage
 // and maths live in sampler_proc.go (tested on fixture trees on every OS);
 // this file only points it at the real /proc and adds the disk numbers.
 type Sampler struct {
-	p *procSampler
+	p  *procSampler
+	pp *procSampler // by plain pid, for monitor-only entries
 }
 
 func NewSampler() *Sampler {
 	p := newProcSampler("/proc")
 	p.statfs = statfsUsage
-	return &Sampler{p: p}
+	pp := newProcSampler("/proc")
+	pp.byPID = true
+	return &Sampler{p: p, pp: pp}
 }
+
+// SampleProcsPID returns usage of single processes (not their groups).
+func (s *Sampler) SampleProcsPID(pids []int) map[int]usage { return s.pp.sampleProcs(pids) }
 
 // SetMountFilter chooses the mounts that are reported (call before sampling starts).
 func (s *Sampler) SetMountFilter(f MountFilter) { s.p.mounts = f }

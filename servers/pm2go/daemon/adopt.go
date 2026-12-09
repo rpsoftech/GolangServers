@@ -78,6 +78,10 @@ func (m *Manager) adoptRecord(r procRecord) bool {
 	}
 	m.mu.Unlock()
 
+	if r.Config.IsMonitor() { // nothing to adopt: the next sample tick finds the process again
+		p.Start()
+		return false
+	}
 	switch {
 	case r.PID > 0:
 		why := verifyRecord(r)

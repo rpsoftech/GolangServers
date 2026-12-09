@@ -51,6 +51,8 @@ type procSampler struct {
 	statfs     func(path string) (total, used int64, ok bool) // nil = no mount numbers
 	prevIfaces map[string]ifaceCounters
 	prevIO     map[int][2]int64 // pgrp -> read, write bytes
+
+	byPID bool // key the numbers by pid instead of process group (monitor-only entries, see monitoronly.go)
 }
 
 func newProcSampler(root string) *procSampler {
@@ -120,6 +122,9 @@ func (s *procSampler) sampleProcs(pids []int) map[int]procUsage {
 			continue // not a pid directory
 		}
 		ps, ok := s.readProcStat(e.Name())
+		if ok && s.byPID {
+			ps.pgrp, _ = strconv.Atoi(e.Name())
+		}
 		if !ok || !want[ps.pgrp] {
 			continue
 		}
