@@ -47,10 +47,13 @@ function Invoke-Installer([string[]]$Arguments, [hashtable]$Env = @{}) {
     $defaults = @{ PM2GO_PS_SKIP_ADMIN_CHECK = '1'; PM2GO_PS_SKIP_SERVICE = '1'; PM2GO_PS_PATH_FILE = (Join-Path $script:Root 'machine-path.txt') }
     foreach ($kv in $defaults.GetEnumerator()) { if (-not $Env.ContainsKey($kv.Key)) { $Env[$kv.Key] = $kv.Value } }
     foreach ($k in $Env.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Env[$k]) }
+    $oldEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue' # 5.1 turns native stderr under 2>&1 into terminating errors otherwise
     try {
         $out = & $script:PsExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script:Installer @Arguments 2>&1 | Out-String
         return @{ Code = $LASTEXITCODE; Out = $out }
     } finally {
+        $ErrorActionPreference = $oldEap
         foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
     }
 }
