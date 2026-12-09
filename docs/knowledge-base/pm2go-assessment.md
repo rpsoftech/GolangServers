@@ -61,7 +61,7 @@ Priority: P1 do soon, P2 worthwhile, P3 later.
 - P1: health checks (HTTP, TCP, command) that restart or alert on failure, not only on process exit.
 - P2: cgroups v2 limits (memory, CPU) per app and `uid`/`gid` drop; env file support; start order and dependencies between apps; log timestamps and merged logs.
 - P2: self-update (`pm2go update`) reusing the repository's `utility/updater`; `pm2go version`.
-- P3: Windows and macOS production support (today development only).
+- P3: macOS production support (development only). Windows: monitoring, the Windows service and `install.ps1` exist (#225, `pm2go-windows.md`); managing (start, stop, restart) Windows apps is not done.
 
 **Metrics and alerts**
 - P2: disk per mount, network per interface, per-process file descriptors, threads and IO; configurable sample interval.
