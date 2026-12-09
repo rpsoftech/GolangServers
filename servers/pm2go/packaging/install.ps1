@@ -83,9 +83,10 @@ function ConvertTo-LocalPath([string]$Source) {
 
 # Fetch downloads Source (URL or local path) to Dest.
 function Fetch([string]$Source, [string]$Dest) {
+    $WhatIfPreference = $false # downloading to a temp file is not a change of the machine
     try {
         if (Test-LocalSource $Source) {
-            Copy-Item -LiteralPath (ConvertTo-LocalPath $Source) -Destination $Dest -Force
+            Copy-Item -LiteralPath (ConvertTo-LocalPath $Source) -Destination $Dest -Force -WhatIf:$false
         } else {
             Invoke-WebRequest -UseBasicParsing -Uri $Source -OutFile $Dest
         }
@@ -121,7 +122,7 @@ function Get-LatestTag([string]$Repo) {
                 if ($page -gt 1) { $leaf = "releases-p$page.json" }
                 $file = Join-Path (ConvertTo-LocalPath $api) $leaf
                 if (-not (Test-Path -LiteralPath $file)) { break }
-                Copy-Item -LiteralPath $file -Destination $tmp -Force
+                Copy-Item -LiteralPath $file -Destination $tmp -Force -WhatIf:$false
             } else {
                 Fetch "$api/repos/$Repo/releases?per_page=100&page=$page" $tmp
             }
@@ -129,7 +130,7 @@ function Get-LatestTag([string]$Repo) {
             if ($text -notmatch '"tag_name"') { break }
             $releases = $text | ConvertFrom-Json
         } finally {
-            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue -WhatIf:$false
         }
         foreach ($r in @($releases)) {
             if ($r.tag_name -like 'pm2go-v*') { return $r.tag_name }
@@ -170,7 +171,7 @@ $script:EnvKeyPath = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environme
 
 function Get-MachinePath {
     if ($env:PM2GO_PS_PATH_FILE) {
-        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) { return (Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw).TrimEnd("`r", "`n") }
+        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) { return ([string](Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw)).TrimEnd("`r", "`n") }
         return ''
     }
     $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($script:EnvKeyPath)
@@ -249,7 +250,7 @@ function Install-Pm2go {
     }
 
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('pm2go-install-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $tmp | Out-Null
+    New-Item -ItemType Directory -Path $tmp -WhatIf:$false | Out-Null
     try {
         Write-Host "installing pm2go from $BaseUrl"
         $sumsFile = Join-Path $tmp 'SHA256SUMS'
@@ -263,7 +264,7 @@ function Install-Pm2go {
         Write-Host "checksum ok ($got)"
 
         $unpacked = Join-Path $tmp 'unpacked'
-        Expand-Archive -LiteralPath $zip -DestinationPath $unpacked -Force
+        Expand-Archive -LiteralPath $zip -DestinationPath $unpacked -Force -WhatIf:$false
         $newExe = Join-Path $unpacked 'pm2go.exe'
         if (-not (Test-Path -LiteralPath $newExe)) { Fail "$asset does not contain pm2go.exe; nothing installed" }
         $newHash = Get-Sha256 $newExe
@@ -326,7 +327,7 @@ function Install-Pm2go {
             if (-not $linked) { Fail 'pm2go link failed; pm2go is installed, run pm2go link yourself' }
         }
     } finally {
-        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false
     }
 }
 

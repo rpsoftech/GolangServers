@@ -72,6 +72,14 @@ func monCfg(name string, match common.MonitorMatch) common.AppConfig {
 	return common.AppConfig{Name: name, MonitorOnly: true, Match: &match}
 }
 
+// monCase upper-cases a name where matching ignores case (Windows, macOS).
+func monCase(s string) string {
+	if foldPaths {
+		return strings.ToUpper(s)
+	}
+	return s
+}
+
 func monTick(m *Manager) {
 	m.mu.Lock()
 	ps := append([]*Proc{}, m.procs...)
@@ -107,7 +115,7 @@ func TestMonitorLifecycleAndRestartCount(t *testing.T) {
 		t.Fatalf("offline entry = %+v", i)
 	}
 	started := time.Now().Add(-time.Hour)
-	fe.set(procEntry{pid: 100, name: "WEB.EXE", started: started})
+	fe.set(procEntry{pid: 100, name: monCase("web.exe"), started: started})
 	monTick(m)
 	if i = monInfo(t, m, "web"); i.Status != common.StatusOnline || i.PID != 100 || i.Restarts != 0 || i.UptimeMs < 3500_000 {
 		t.Fatalf("online entry = %+v", i)
