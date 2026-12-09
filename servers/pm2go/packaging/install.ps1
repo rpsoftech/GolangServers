@@ -60,6 +60,12 @@ $ProgressPreference = 'SilentlyContinue'
 
 function Fail([string]$Message) { throw "install.ps1: $Message" }
 
+# Step prints what -WhatIf would do and says whether to really do it.
+function Step([bool]$DryRun, [string]$What) {
+    if ($DryRun) { Write-Host "What if: $What"; return $false }
+    return $true
+}
+
 function Test-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
     return ([Security.Principal.WindowsPrincipal]$id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -171,7 +177,11 @@ $script:EnvKeyPath = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environme
 
 function Get-MachinePath {
     if ($env:PM2GO_PS_PATH_FILE) {
-        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) { return ([string](Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw)).TrimEnd("`r", "`n") }
+        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) {
+            $c = Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw
+            if ($null -eq $c) { return '' } # an empty file gives no output in 5.1
+            return ([string]$c).TrimEnd("`r", "`n")
+        }
         return ''
     }
     $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($script:EnvKeyPath)
@@ -233,7 +243,11 @@ function Install-Pm2go {
     $arch = Get-Arch
     if ($arch -ne 'AMD64') { Fail "unsupported CPU: $arch (only windows/amd64 is released)" }
     $wantService = $Startup -or [bool]$Hub
-    if (-not $WhatIfPreference -and -not $env:PM2GO_PS_SKIP_ADMIN_CHECK -and -not (Test-Admin)) {
+    # -WhatIf is handled here, not by the common preference: with it set, the
+    # cmdlets used for the temp download and the unpacking would not run either.
+    $dry = [bool]$WhatIfPreference
+    $WhatIfPreference = $false
+    if (-not $dry -and -not $env:PM2GO_PS_SKIP_ADMIN_CHECK -and -not (Test-Admin)) {
         Fail 'run this in an elevated PowerShell ("Run as administrator"): it writes to Program Files and the machine PATH'
     }
     if (-not $Dir) { $Dir = Join-Path $env:ProgramFiles 'pm2go' }
@@ -275,7 +289,7 @@ function Install-Pm2go {
 
         if ($same) {
             Write-Host "pm2go.exe in $Dir is already this version, nothing to copy"
-        } elseif ($PSCmdlet.ShouldProcess($target, 'install pm2go.exe')) {
+        } elseif (Step $dry "install $target") {
             $restart = $false
             if ($svc -and $svc.Status -ne 'Stopped') {
                 Write-Host "stopping service $($svc.Name) for the update"
@@ -301,21 +315,21 @@ function Install-Pm2go {
             }
         }
 
-        if ($PSCmdlet.ShouldProcess($Dir, 'add to the machine PATH')) {
+        if (Step $dry "add $Dir to the machine PATH") {
             if (Add-ToMachinePath $Dir) { Write-Host "added $Dir to the machine PATH (open a new shell to use it)" }
             else { Write-Host "$Dir is already on the machine PATH" }
             if (-not (Test-PathEntry $env:Path $Dir)) { $env:Path = $env:Path.TrimEnd(';') + ';' + $Dir }
         }
 
-        if (-not $WhatIfPreference -and (Test-Path -LiteralPath $target)) {
+        if (-not $dry -and (Test-Path -LiteralPath $target)) {
             try { & $target version } catch { Write-Warning "$target did not report a version: $($_.Exception.Message)" }
         }
 
-        if ($wantService -and $PSCmdlet.ShouldProcess($target, 'run "pm2go startup" (register and start the Windows service)')) {
+        if ($wantService -and (Step $dry 'run "pm2go startup" (register and start the Windows service)')) {
             & $target startup
             if ($LASTEXITCODE -ne 0) { Fail "pm2go startup failed (exit code $LASTEXITCODE)" }
         }
-        if ($Hub -and $PSCmdlet.ShouldProcess($Hub, 'link this host to the hub')) {
+        if ($Hub -and (Step $dry "link this host to the hub $Hub")) {
             $linkArgs = @('link', '--hub', $Hub, '--key-stdin')
             if ($Name) { $linkArgs += @('--name', $Name) }
             $linked = $false
