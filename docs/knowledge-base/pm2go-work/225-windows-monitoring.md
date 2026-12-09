@@ -1,6 +1,6 @@
 # #225: Windows monitoring, service and installer
 
-Status: in progress
+Status: PR open
 Branch: feat/windows-monitoring
 PR: (not opened yet)
 Issue: https://github.com/rpsoftech/GolangServers/issues/225
@@ -13,7 +13,11 @@ Behaviour doc: [pm2go-windows.md](../pm2go-windows.md). Issue #226 (supervising 
 
 Format: `- <date>: <decision>. Why: <reason>.`
 
-(filled in as the work goes on)
+- 2026-12-09: RPC on Windows stays an AF_UNIX socket in %ProgramData%\pm2go. Why: same code path as Linux; proven by TestWinUnixSocketRoundTrip in the Windows CI job.
+- 2026-12-09: process creation time is read with GetProcessTimes (PROCESS_QUERY_LIMITED_INFORMATION); procStartTime/processAlive stubs are left for #226. Why: adoption needs supervision, which is #226.
+- 2026-12-09: service name pm2go, LocalSystem, automatic, restart on failure, `daemon --resurrect`; state and logs in %ProgramData%\pm2go. Why: one machine-wide directory for the service and admin shells.
+- 2026-12-09: an offline monitor-only entry has status errored. Why: proc_status and restart_loop alerts then apply unchanged.
+- 2026-12-09: no manual check on a real Windows machine (none available); CI Windows job runs real Win32, service and installer tests.
 
 ## Log
 
