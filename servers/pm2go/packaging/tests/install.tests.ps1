@@ -63,7 +63,7 @@ function Get-PathFile { return (Get-Content -LiteralPath (Join-Path $script:Root
 function Test-Case([string]$Name, [scriptblock]$Body) {
     Reset-PathFile
     try { & $Body; $script:Passed++; Write-Host "ok   $Name" }
-    catch { $script:Failed += $Name; Write-Host "FAIL $Name`n     $($_.Exception.Message)" }
+    catch { $script:Failed += $Name; Write-Host "FAIL $Name`n     $($_.Exception.Message)`n     at: $($_.InvocationInfo.PositionMessage)`n     $($_.ScriptStackTrace)" }
 }
 
 # ---------------------------------------------------------------------------

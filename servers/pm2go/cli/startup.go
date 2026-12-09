@@ -7,7 +7,6 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
@@ -23,7 +22,7 @@ func unitName(kind string) string { return "pm2go-" + kind + ".service" }
 // cmdStartup installs (install=true) or removes a systemd unit. kind is
 // "daemon" (default) or "hub".
 func cmdStartup(args []string, install bool) error {
-	if runtime.GOOS == "windows" { // a Windows service instead of a systemd unit, see winservice.go
+	if startupGOOS == "windows" { // a Windows service instead of a systemd unit, see winservice.go
 		return cmdStartupWindows(args, install)
 	}
 	args, forceDelegate := stripDelegateFlag(args)
