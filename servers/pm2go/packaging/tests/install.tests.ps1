@@ -19,8 +19,8 @@ $script:Passed = 0
 $script:Failed = @()
 
 function Assert([bool]$Cond, [string]$Message) { if (-not $Cond) { throw "assertion failed: $Message" } }
-function Assert-Match([string]$Text, [string]$Pattern, [string]$What) { Assert ($Text -match $Pattern) "$What: expected /$Pattern/ in:`n$Text" }
-function Assert-NoMatch([string]$Text, [string]$Pattern, [string]$What) { Assert ($Text -notmatch $Pattern) "$What: did not expect /$Pattern/ in:`n$Text" }
+function Assert-Match([string]$Text, [string]$Pattern, [string]$What) { Assert ($Text -match $Pattern) "${What}: expected /$Pattern/ in:`n$Text" }
+function Assert-NoMatch([string]$Text, [string]$Pattern, [string]$What) { Assert ($Text -notmatch $Pattern) "${What}: did not expect /$Pattern/ in:`n$Text" }
 
 # New-Release builds a fake release directory: a zip with a real exe (a copy of
 # whoami.exe, which exits 0 for any arguments) and a SHA256SUMS file.
