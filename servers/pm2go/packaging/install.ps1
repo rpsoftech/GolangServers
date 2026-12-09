@@ -39,7 +39,7 @@
 .EXAMPLE
   .\install.ps1 -Hub https://hub.example.com -Key <key> -Name build-01
 #>
-[CmdletBinding(SupportsShouldProcess = $true)]
+[CmdletBinding()]
 param(
     [string]$Version = $env:PM2GO_VERSION,
     [string]$Dir = $env:PM2GO_DIR,
@@ -47,7 +47,8 @@ param(
     [switch]$Startup,
     [string]$Hub,
     [string]$Key,
-    [string]$Name
+    [string]$Name,
+    [switch]$WhatIf
 )
 
 $ErrorActionPreference = 'Stop'
@@ -89,7 +90,6 @@ function ConvertTo-LocalPath([string]$Source) {
 
 # Fetch downloads Source (URL or local path) to Dest.
 function Fetch([string]$Source, [string]$Dest) {
-    $WhatIfPreference = $false # downloading to a temp file is not a change of the machine
     try {
         if (Test-LocalSource $Source) {
             Copy-Item -LiteralPath (ConvertTo-LocalPath $Source) -Destination $Dest -Force -WhatIf:$false
@@ -232,7 +232,6 @@ function Wait-ServiceState($Service, [string]$State) {
 # ---- main ----
 
 function Install-Pm2go {
-    [CmdletBinding(SupportsShouldProcess = $true)]
     param()
     if ([Environment]::OSVersion.Platform -ne 'Win32NT') { Fail 'this installer is for Windows' }
     if ($Hub -or $Key) {
@@ -243,10 +242,9 @@ function Install-Pm2go {
     $arch = Get-Arch
     if ($arch -ne 'AMD64') { Fail "unsupported CPU: $arch (only windows/amd64 is released)" }
     $wantService = $Startup -or [bool]$Hub
-    # -WhatIf is handled here, not by the common preference: with it set, the
-    # cmdlets used for the temp download and the unpacking would not run either.
-    $dry = [bool]$WhatIfPreference
-    $WhatIfPreference = $false
+    # -WhatIf is an own switch, not the common ShouldProcess one: that one would
+    # also stop the cmdlets of the temp download and the unpacking.
+    $dry = [bool]$WhatIf
     if (-not $dry -and -not $env:PM2GO_PS_SKIP_ADMIN_CHECK -and -not (Test-Admin)) {
         Fail 'run this in an elevated PowerShell ("Run as administrator"): it writes to Program Files and the machine PATH'
     }

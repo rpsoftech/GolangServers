@@ -39,7 +39,7 @@
 .EXAMPLE
   .\install.ps1 -Hub https://hub.example.com -Key <key> -Name build-01
 #>
-[CmdletBinding(SupportsShouldProcess = $true)]
+[CmdletBinding()]
 param(
     [string]$Version = $env:PM2GO_VERSION,
     [string]$Dir = $env:PM2GO_DIR,
@@ -47,7 +47,8 @@ param(
     [switch]$Startup,
     [string]$Hub,
     [string]$Key,
-    [string]$Name
+    [string]$Name,
+    [switch]$WhatIf
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,6 +60,12 @@ $ProgressPreference = 'SilentlyContinue'
 # registry), PM2GO_PS_SKIP_ADMIN_CHECK, PM2GO_PS_SKIP_SERVICE, PM2GO_PS_ARCH.
 
 function Fail([string]$Message) { throw "install.ps1: $Message" }
+
+# Step prints what -WhatIf would do and says whether to really do it.
+function Step([bool]$DryRun, [string]$What) {
+    if ($DryRun) { Write-Host "What if: $What"; return $false }
+    return $true
+}
 
 function Test-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -85,7 +92,7 @@ function ConvertTo-LocalPath([string]$Source) {
 function Fetch([string]$Source, [string]$Dest) {
     try {
         if (Test-LocalSource $Source) {
-            Copy-Item -LiteralPath (ConvertTo-LocalPath $Source) -Destination $Dest -Force
+            Copy-Item -LiteralPath (ConvertTo-LocalPath $Source) -Destination $Dest -Force -WhatIf:$false
         } else {
             Invoke-WebRequest -UseBasicParsing -Uri $Source -OutFile $Dest
         }
@@ -121,7 +128,7 @@ function Get-LatestTag([string]$Repo) {
                 if ($page -gt 1) { $leaf = "releases-p$page.json" }
                 $file = Join-Path (ConvertTo-LocalPath $api) $leaf
                 if (-not (Test-Path -LiteralPath $file)) { break }
-                Copy-Item -LiteralPath $file -Destination $tmp -Force
+                Copy-Item -LiteralPath $file -Destination $tmp -Force -WhatIf:$false
             } else {
                 Fetch "$api/repos/$Repo/releases?per_page=100&page=$page" $tmp
             }
@@ -129,7 +136,7 @@ function Get-LatestTag([string]$Repo) {
             if ($text -notmatch '"tag_name"') { break }
             $releases = $text | ConvertFrom-Json
         } finally {
-            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue -WhatIf:$false
         }
         foreach ($r in @($releases)) {
             if ($r.tag_name -like 'pm2go-v*') { return $r.tag_name }
@@ -170,7 +177,11 @@ $script:EnvKeyPath = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environme
 
 function Get-MachinePath {
     if ($env:PM2GO_PS_PATH_FILE) {
-        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) { return (Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw).TrimEnd("`r", "`n") }
+        if (Test-Path -LiteralPath $env:PM2GO_PS_PATH_FILE) {
+            $c = Get-Content -LiteralPath $env:PM2GO_PS_PATH_FILE -Raw
+            if ($null -eq $c) { return '' } # an empty file gives no output in 5.1
+            return ([string]$c).TrimEnd("`r", "`n")
+        }
         return ''
     }
     $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($script:EnvKeyPath)
@@ -221,7 +232,6 @@ function Wait-ServiceState($Service, [string]$State) {
 # ---- main ----
 
 function Install-Pm2go {
-    [CmdletBinding(SupportsShouldProcess = $true)]
     param()
     if ([Environment]::OSVersion.Platform -ne 'Win32NT') { Fail 'this installer is for Windows' }
     if ($Hub -or $Key) {
@@ -232,7 +242,10 @@ function Install-Pm2go {
     $arch = Get-Arch
     if ($arch -ne 'AMD64') { Fail "unsupported CPU: $arch (only windows/amd64 is released)" }
     $wantService = $Startup -or [bool]$Hub
-    if (-not $WhatIfPreference -and -not $env:PM2GO_PS_SKIP_ADMIN_CHECK -and -not (Test-Admin)) {
+    # -WhatIf is an own switch, not the common ShouldProcess one: that one would
+    # also stop the cmdlets of the temp download and the unpacking.
+    $dry = [bool]$WhatIf
+    if (-not $dry -and -not $env:PM2GO_PS_SKIP_ADMIN_CHECK -and -not (Test-Admin)) {
         Fail 'run this in an elevated PowerShell ("Run as administrator"): it writes to Program Files and the machine PATH'
     }
     if (-not $Dir) { $Dir = Join-Path $env:ProgramFiles 'pm2go' }
@@ -249,7 +262,7 @@ function Install-Pm2go {
     }
 
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('pm2go-install-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $tmp | Out-Null
+    New-Item -ItemType Directory -Path $tmp -WhatIf:$false | Out-Null
     try {
         Write-Host "installing pm2go from $BaseUrl"
         $sumsFile = Join-Path $tmp 'SHA256SUMS'
@@ -263,7 +276,7 @@ function Install-Pm2go {
         Write-Host "checksum ok ($got)"
 
         $unpacked = Join-Path $tmp 'unpacked'
-        Expand-Archive -LiteralPath $zip -DestinationPath $unpacked -Force
+        Expand-Archive -LiteralPath $zip -DestinationPath $unpacked -Force -WhatIf:$false
         $newExe = Join-Path $unpacked 'pm2go.exe'
         if (-not (Test-Path -LiteralPath $newExe)) { Fail "$asset does not contain pm2go.exe; nothing installed" }
         $newHash = Get-Sha256 $newExe
@@ -274,7 +287,7 @@ function Install-Pm2go {
 
         if ($same) {
             Write-Host "pm2go.exe in $Dir is already this version, nothing to copy"
-        } elseif ($PSCmdlet.ShouldProcess($target, 'install pm2go.exe')) {
+        } elseif (Step $dry "install $target") {
             $restart = $false
             if ($svc -and $svc.Status -ne 'Stopped') {
                 Write-Host "stopping service $($svc.Name) for the update"
@@ -300,21 +313,21 @@ function Install-Pm2go {
             }
         }
 
-        if ($PSCmdlet.ShouldProcess($Dir, 'add to the machine PATH')) {
+        if (Step $dry "add $Dir to the machine PATH") {
             if (Add-ToMachinePath $Dir) { Write-Host "added $Dir to the machine PATH (open a new shell to use it)" }
             else { Write-Host "$Dir is already on the machine PATH" }
             if (-not (Test-PathEntry $env:Path $Dir)) { $env:Path = $env:Path.TrimEnd(';') + ';' + $Dir }
         }
 
-        if (-not $WhatIfPreference -and (Test-Path -LiteralPath $target)) {
+        if (-not $dry -and (Test-Path -LiteralPath $target)) {
             try { & $target version } catch { Write-Warning "$target did not report a version: $($_.Exception.Message)" }
         }
 
-        if ($wantService -and $PSCmdlet.ShouldProcess($target, 'run "pm2go startup" (register and start the Windows service)')) {
+        if ($wantService -and (Step $dry 'run "pm2go startup" (register and start the Windows service)')) {
             & $target startup
             if ($LASTEXITCODE -ne 0) { Fail "pm2go startup failed (exit code $LASTEXITCODE)" }
         }
-        if ($Hub -and $PSCmdlet.ShouldProcess($Hub, 'link this host to the hub')) {
+        if ($Hub -and (Step $dry "link this host to the hub $Hub")) {
             $linkArgs = @('link', '--hub', $Hub, '--key-stdin')
             if ($Name) { $linkArgs += @('--name', $Name) }
             $linked = $false
@@ -326,7 +339,7 @@ function Install-Pm2go {
             if (-not $linked) { Fail 'pm2go link failed; pm2go is installed, run pm2go link yourself' }
         }
     } finally {
-        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue -WhatIf:$false
     }
 }
 
