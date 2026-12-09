@@ -61,7 +61,7 @@ func TestPsQuote(t *testing.T) {
 func TestInstallPS1ServedPublicly(t *testing.T) {
 	e := newAKEnv(t)
 	r := do(t, e.srv, "GET", "/install.ps1", "", authz{})
-	if r.StatusCode != 200 || !strings.Contains(bodyOf(r), "SupportsShouldProcess") {
+	if r.StatusCode != 200 || !strings.Contains(bodyOf(r), "[switch]$WhatIf") {
 		t.Fatalf("status %d", r.StatusCode)
 	}
 	if ct := r.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {

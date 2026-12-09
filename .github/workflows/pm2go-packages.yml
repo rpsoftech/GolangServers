@@ -125,6 +125,7 @@ jobs:
           } finally {
             if (Test-Path "$dir\pm2go.exe") { & "$dir\pm2go.exe" unstartup }
             sc.exe delete $env:PM2GO_SERVICE_NAME | Out-Null
+            $global:LASTEXITCODE = 0 # the service is already gone after unstartup
           }
 
   packages:
