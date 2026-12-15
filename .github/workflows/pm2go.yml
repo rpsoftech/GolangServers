@@ -5,7 +5,8 @@ name: pm2go
 # PR / push to main touching pm2go: format, vet, race tests, Linux build, dashboard JS
 #   unit tests, a non-blocking Windows test run, and
 #   a build of the hub image with a smoke test (image is not pushed).
-# Tag pm2go-v*: the same checks, then linux/amd64 and linux/arm64 binaries plus
+# Tag pm2go-v*: the same checks, then linux/amd64 and linux/arm64 binaries, the
+#   Windows zip (pm2go-<version>-windows-amd64.zip) plus
 #   SHA256SUMS on a GitHub release (manual installs; hosts update themselves
 #   through the OTA channels, see pm2go-ota.md).
 #
@@ -142,6 +143,18 @@ jobs:
       - name: Test
         run: go test -count=1 -timeout 15m ./servers/pm2go/...
 
+      # The runner is elevated: register a real (throw-away) Windows service, check that the
+      # daemon answers, that a killed daemon is restarted by the Service Control Manager and
+      # that unstartup removes it (docs/knowledge-base/pm2go-windows.md).
+      - name: Windows service lifecycle
+        shell: pwsh
+        env:
+          PM2GO_WIN_SERVICE_TEST: "1"
+        run: |
+          go build -o "$env:RUNNER_TEMP\pm2go.exe" ./servers/pm2go
+          $env:PM2GO_EXE = "$env:RUNNER_TEMP\pm2go.exe"
+          go test -count=1 -timeout 15m -run TestWindowsServiceLifecycle -v ./servers/pm2go/cli
+
   image:
     name: hub image (build and smoke test)
     runs-on: ubuntu-24.04
@@ -223,6 +236,10 @@ jobs:
               -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${TAG}" \
               -o dist/pm2go-linux-$arch ./servers/pm2go
           done
+          # The Windows binary is zipped as pm2go-<version>-windows-amd64.zip by build.sh below.
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
+            -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=${TAG}" \
+            -o dist/pm2go-windows-amd64.exe ./servers/pm2go
           (cd dist && sha256sum pm2go-linux-* > SHA256SUMS && cat SHA256SUMS)
 
       # deb and rpm packages (pinned nfpm, see pm2go-packaging.md); build.sh
@@ -246,6 +263,7 @@ jobs:
             dist/pm2go-linux-arm64
             dist/*.deb
             dist/*.rpm
+            dist/pm2go-*-windows-amd64.zip
             dist/SHA256SUMS
           body_path: dist/RELEASE_NOTES.md
 

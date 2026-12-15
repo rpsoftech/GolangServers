@@ -278,6 +278,9 @@ func TestNeedDelegate(t *testing.T) {
 }
 
 func TestCmdStartup(t *testing.T) {
+	old := startupGOOS
+	startupGOOS = "linux" // the systemd path; the Windows one is in winservice_test.go
+	t.Cleanup(func() { startupGOOS = old })
 	if err := cmdStartup([]string{"bogus"}, true); err == nil || !strings.Contains(err.Error(), "unknown target") {
 		t.Fatalf("err = %v", err)
 	}

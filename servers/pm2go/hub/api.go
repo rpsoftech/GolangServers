@@ -249,6 +249,7 @@ type serverSummary struct {
 	Name      string               `json:"name"`
 	Online    bool                 `json:"online"`
 	Hostname  string               `json:"hostname"`
+	OS        string               `json:"os,omitempty"` // runtime.GOOS of the agent: linux, windows, darwin
 	LastSeen  int64                `json:"last_seen"`
 	System    *common.SystemSample `json:"system,omitempty"`
 	Total     int                  `json:"processes"`
@@ -275,7 +276,7 @@ func (a *API) servers(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]serverSummary, 0, len(states))
 	for _, s := range states {
-		sum := serverSummary{Name: s.Name, Online: s.Online, Hostname: s.Hello.Hostname, LastSeen: s.LastSeen, AlertsMax: worst[s.Name]}
+		sum := serverSummary{Name: s.Name, Online: s.Online, Hostname: s.Hello.Hostname, OS: s.Hello.OS, LastSeen: s.LastSeen, AlertsMax: worst[s.Name]}
 		uv := a.reg.updateViewOf(s)
 		sum.Version, sum.UpdateAvailable, sum.UpdateState = uv.Version, uv.Available, uv.State
 		sum.Protocol, sum.Skew, sum.SkewText = ProtocolOf(s.Hello), skewOf(s.Hello), skewText(s.Hello)
@@ -401,6 +402,11 @@ func (a *API) command(w http.ResponseWriter, r *http.Request) {
 	if (c.Action == "delete" || c.Action == "start") && roleRank[principalOf(r).Role] < roleRank[roleAdmin] {
 		a.audit(r, "command", server+"/"+c.Target, c.Action+" denied: requires admin", false)
 		httpErr(w, 403, "forbidden: "+c.Action+" requires role admin")
+		return
+	}
+	if msg := a.monitorOnlyRefusal(server, c); msg != "" { // see monitor_only.go
+		a.audit(r, "command", server+"/"+c.Target, c.Action+" refused: monitor-only", false)
+		httpErr(w, 400, msg)
 		return
 	}
 	detail := c.Action

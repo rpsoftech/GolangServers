@@ -61,7 +61,7 @@ func printTable(w io.Writer, infos []common.ProcessInfo) {
 			ns = "default"
 		}
 		fmt.Fprintf(tw, "%d\t%s\t%s\t%d\t%s\t%d\t%s\t%.1f%%\t%s",
-			i.ID, i.Name, ns, i.PID, humanDuration(i.UptimeMs), i.Restarts, i.Status, i.CPU, humanBytes(i.MemoryB))
+			i.ID, i.Name, ns, i.PID, humanDuration(i.UptimeMs), i.Restarts, statusLabel(i), i.CPU, humanBytes(i.MemoryB))
 		if health {
 			h := i.Health
 			if h == "" {
@@ -74,13 +74,38 @@ func printTable(w io.Writer, infos []common.ProcessInfo) {
 	tw.Flush()
 }
 
+// statusLabel is the status column: a monitor-only entry that is not running
+// is "offline" (its status is errored, so alerts fire), and an online one is
+// marked so nobody expects a restart from pm2go.
+func statusLabel(i common.ProcessInfo) string {
+	if i.Monitor == "" {
+		return i.Status
+	}
+	if i.Status == common.StatusOnline {
+		return "online (monitor)"
+	}
+	return "offline (monitor)"
+}
+
 func printDescribe(w io.Writer, i common.ProcessInfo) {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	row := func(k string, v any) { fmt.Fprintf(tw, "%s\t%v\n", k, v) }
 	row("name", i.Name)
 	row("id", i.ID)
 	row("namespace", i.Namespace)
-	row("status", i.Status)
+	row("status", statusLabel(i))
+	if i.Monitor != "" {
+		row("monitor", i.Monitor+" (pm2go never starts, stops or kills it)")
+		if i.MonitorDetail != "" {
+			row("monitor detail", i.MonitorDetail)
+		}
+		if m := i.Config.Match; m != nil {
+			row("match", fmt.Sprintf("exe=%q path=%q cmdline=%q pid_file=%q", m.Exe, m.Path, m.Cmdline, m.PidFile))
+		}
+		if i.Config.MonitorService != "" {
+			row("service", i.Config.MonitorService)
+		}
+	}
 	if i.Health != "" {
 		if i.HealthDetail != "" {
 			row("health", i.Health+" ("+i.HealthDetail+")")

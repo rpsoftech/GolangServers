@@ -58,6 +58,9 @@ func finishEcosystem(path, env string, eco Ecosystem) ([]AppConfig, error) {
 		a := &eco.Apps[i]
 		if a.Name == "" {
 			a.Name = DefaultName(a.Script)
+			if a.Name == "" && a.Match != nil {
+				a.Name = DefaultName(a.Match.Exe)
+			}
 		}
 		switch {
 		case a.Cwd == "":

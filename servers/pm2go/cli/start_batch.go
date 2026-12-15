@@ -80,6 +80,10 @@ func printStartPlan(w io.Writer, cfgs []common.AppConfig) {
 		if listen == "" {
 			listen = "-"
 		}
+		if c.IsMonitor() {
+			fmt.Fprintf(w, "  %s  monitor-only (%s), pm2go never starts or stops it\n", c.Name, c.MonitorKind())
+			continue
+		}
 		fmt.Fprintf(w, "  %s  script=%s  instances=%d  listen=%s\n", c.Name, c.Script, c.InstancesOrDefault(), listen)
 	}
 }

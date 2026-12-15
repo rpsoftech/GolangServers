@@ -36,6 +36,9 @@ type Options struct {
 	SampleInterval time.Duration
 	// Mounts chooses the mount points reported in the host metrics (hostmetrics_proc.go).
 	Mounts MountFilter
+	// Stop, when closed, ends the daemon like SIGTERM does: the applications keep
+	// running. The Windows service uses it for the Stop control (winsvc_windows.go in cli).
+	Stop <-chan struct{}
 }
 
 // Run starts the daemon and blocks until shutdown.
@@ -127,6 +130,7 @@ func Run(opts Options) error {
 	go func() {
 		select {
 		case <-sigs:
+		case <-opts.Stop:
 		case <-quit:
 			killed.Store(true)
 		case <-restartReq:

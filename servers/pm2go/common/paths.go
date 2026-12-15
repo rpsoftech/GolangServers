@@ -4,14 +4,27 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 )
 
-// Home returns the state directory: $PMGO_HOME or ~/.pm2go.
+// Home returns the state directory: $PMGO_HOME, on Windows %ProgramData%\pm2go,
+// elsewhere ~/.pm2go. The Windows service runs as LocalSystem, whose profile is
+// not where an administrator's shell looks, so every Windows shell and the
+// service share one machine-wide directory (docs/knowledge-base/pm2go-windows.md).
 func Home() string {
-	if h := os.Getenv("PMGO_HOME"); h != "" {
+	return homeDir(runtime.GOOS, os.Getenv, os.UserHomeDir)
+}
+
+func homeDir(goos string, getenv func(string) string, userHome func() (string, error)) string {
+	if h := getenv("PMGO_HOME"); h != "" {
 		return h
 	}
-	u, err := os.UserHomeDir()
+	if goos == "windows" {
+		if pd := getenv("ProgramData"); pd != "" {
+			return filepath.Join(pd, "pm2go")
+		}
+	}
+	u, err := userHome()
 	if err != nil {
 		return filepath.Join(os.TempDir(), "pm2go")
 	}

@@ -28,7 +28,7 @@ async function pageProc(server, name) {
       const s = await api('/api/servers/' + encodeURIComponent(server));
       const list = (s.snapshot?.processes || []).filter(p => p.name === name);
       info.replaceChildren(h('div', { class: 'row' }, h('h1', {}, name),
-        h('span', { class: 'right row' }, !can('operator') ? null : [
+        h('span', { class: 'right row' }, !can('operator') || isMonitor(list[0]) ? null : [
           h('button', { on: { click: () => cmd(server, 'restart', name) } }, 'Restart all'),
           h('button', { on: { click: () => cmd(server, 'reload', name) } }, 'Reload'),
           h('button', { on: { click: () => { const n = parseInt(prompt('Number of instances', String(list.length)), 10); if (n >= 0) cmd(server, 'scale', name, { count: n }); } } }, 'Scale')])),

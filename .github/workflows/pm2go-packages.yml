@@ -64,6 +64,70 @@ jobs:
       - name: Tests with bash
         run: servers/pm2go/packaging/tests/run.sh bash
 
+  # install.ps1: the PowerShell tests with Windows PowerShell 5.1 and with pwsh, then a real
+  # install from a locally built release (zip and SHA256SUMS) including the Windows service.
+  powershell:
+    name: install.ps1 tests on windows
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Tests with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          & powershell -NoProfile -ExecutionPolicy Bypass -File servers\pm2go\packaging\tests\install.tests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Tests with pwsh
+        shell: pwsh
+        run: |
+          $PSVersionTable.PSVersion
+          & pwsh -NoProfile -File servers/pm2go/packaging/tests/install.tests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Real install from a local release
+        shell: powershell
+        env:
+          PM2GO_SERVICE_NAME: pm2go-ci-install
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+          $rel = Join-Path $env:RUNNER_TEMP 'release'
+          $stage = Join-Path $env:RUNNER_TEMP 'stage'
+          New-Item -ItemType Directory -Path $rel, $stage | Out-Null
+          $env:CGO_ENABLED = '0'
+          go build -trimpath -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=ci-$env:GITHUB_SHA" -o "$stage\pm2go.exe" ./servers/pm2go
+          if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
+          $zipName = 'pm2go-0.0.0-ci-windows-amd64.zip'
+          Compress-Archive -Path "$stage\pm2go.exe" -DestinationPath "$rel\$zipName"
+          $h = (Get-FileHash "$rel\$zipName" -Algorithm SHA256).Hash.ToLower()
+          Set-Content "$rel\SHA256SUMS" "$h  $zipName" -Encoding ASCII
+          $env:PMGO_HOME = Join-Path $env:RUNNER_TEMP 'pm2go-home'
+          $dir = Join-Path $env:RUNNER_TEMP 'Program Files pm2go'
+          try {
+            & servers\pm2go\packaging\install.ps1 -BaseUrl $rel -Dir $dir -Startup
+            if ((Get-Service $env:PM2GO_SERVICE_NAME).Status -ne 'Running') { throw 'the service is not running' }
+            & "$dir\pm2go.exe" ping
+            if ($LASTEXITCODE -ne 0) { throw 'the daemon of the service does not answer' }
+            # Running it again changes nothing and keeps the service up.
+            & servers\pm2go\packaging\install.ps1 -BaseUrl $rel -Dir $dir -Startup
+            & "$dir\pm2go.exe" ping
+            if ($LASTEXITCODE -ne 0) { throw 'the daemon does not answer after the second install' }
+          } finally {
+            if (Test-Path "$dir\pm2go.exe") { & "$dir\pm2go.exe" unstartup }
+            sc.exe delete $env:PM2GO_SERVICE_NAME | Out-Null
+            $global:LASTEXITCODE = 0 # the service is already gone after unstartup
+          }
+
   packages:
     name: build deb and rpm
     needs: changes
@@ -99,6 +163,9 @@ jobs:
               -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=ci-${GITHUB_SHA}" \
               -o dist/pm2go-linux-$arch ./servers/pm2go
           done
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath \
+            -ldflags "-s -w -X github.com/rpsoftech/golang-servers/servers/pm2go/cli.Version=ci-${GITHUB_SHA}" \
+            -o dist/pm2go-windows-amd64.exe ./servers/pm2go
 
       - name: Build packages
         run: |
@@ -111,6 +178,9 @@ jobs:
           set -euo pipefail
           cd dist
           sha256sum -c SHA256SUMS
+          # The Windows zip is listed and holds pm2go.exe, as install.ps1 expects.
+          grep -q -- '-windows-amd64.zip$' SHA256SUMS
+          unzip -l pm2go-*-windows-amd64.zip | grep -q ' pm2go.exe$'
           for deb in pm2go_*.deb; do
             echo "== $deb"
             dpkg-deb --info "$deb"
@@ -151,6 +221,7 @@ jobs:
           path: |
             dist/*.deb
             dist/*.rpm
+            dist/pm2go-*-windows-amd64.zip
             dist/SHA256SUMS
           retention-days: 7
           if-no-files-found: error
@@ -159,7 +230,7 @@ jobs:
   pm2go-packages-ok:
     name: pm2go-packages-ok
     if: always()
-    needs: [changes, scripts, packages]
+    needs: [changes, scripts, powershell, packages]
     runs-on: ubuntu-24.04
     steps:
       - name: Check needed jobs

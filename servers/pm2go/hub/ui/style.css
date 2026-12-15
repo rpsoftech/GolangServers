@@ -22,7 +22,7 @@ h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 10px;color:var(
 .dot.on{background:var(--ok)}.dot.off{background:var(--crit)}
 .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--panel2);border:1px solid var(--line)}
 .badge.online{color:var(--ok);border-color:var(--bd-ok)}.badge.errored{color:var(--crit);border-color:var(--bd-crit)}
-.badge.stopped{color:var(--dim)}.badge.waiting{color:var(--warn);border-color:var(--bd-warn)}.badge.launching,.badge.stopping{color:var(--info)}
+.badge.os{color:var(--info);border-color:var(--info)}.badge.stopped{color:var(--dim)}.badge.waiting{color:var(--warn);border-color:var(--bd-warn)}.badge.launching,.badge.stopping{color:var(--info)}
 .badge.critical{color:#fff;background:var(--sev-crit);border-color:var(--sev-crit)}.badge.warning{color:#1a1200;background:#d29922;border-color:#d29922}.badge.info{color:#fff;background:var(--sev-info);border-color:var(--sev-info)}
 .badge.firing{color:var(--crit)}.badge.pending{color:var(--warn)}.badge.resolved{color:var(--ok)}.badge.open{color:var(--warn)}.badge.ignored{color:var(--dim)}
 .meter{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin:3px 0 8px}

@@ -37,6 +37,9 @@ func (s *Sampler) SampleSystem() SystemSample {
 	return out
 }
 
+// SampleProcsPID: ps reports single processes already.
+func (s *Sampler) SampleProcsPID(pids []int) map[int]usage { return s.SampleProcs(pids) }
+
 func (s *Sampler) SampleProcs(pids []int) map[int]usage {
 	out := map[int]usage{}
 	if len(pids) == 0 {

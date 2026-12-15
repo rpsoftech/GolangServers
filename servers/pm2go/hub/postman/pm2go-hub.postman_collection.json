@@ -57,6 +57,26 @@
           }
         },
         {
+          "name": "Checksum-verifying PowerShell install script for Windows hosts (add-server flow)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Role: public\n\nPublic on purpose, like /install.sh: the same script as in the repository, no secret.",
+            "header": [],
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "install.ps1"
+              ],
+              "raw": "{{baseUrl}}/install.ps1"
+            }
+          }
+        },
+        {
           "name": "Checksum-verifying install script for the agent (add-server flow)",
           "request": {
             "auth": {

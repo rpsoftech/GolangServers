@@ -70,6 +70,10 @@ type AppConfig struct {
 	MemoryLimit              ByteSize                     `json:"memory_limit,omitempty"`    // cgroup v2 memory.max, "512M", "2G" or bytes (Linux, see pm2go-cgroups.md)
 	CPULimit                 float64                      `json:"cpu_limit,omitempty"`       // cgroup v2 cpu.max in cores, for example 1.5
 	PidsLimit                int                          `json:"pids_limit,omitempty"`      // cgroup v2 pids.max
+	// Monitor-only entries (monitor.go): pm2go only watches a process that something else started.
+	MonitorOnly    bool          `json:"monitor_only,omitempty"`
+	Match          *MonitorMatch `json:"match,omitempty"`           // how to find the process of a monitor-only entry
+	MonitorService string        `json:"monitor_service,omitempty"` // Windows service name to watch (read-only, implies monitor_only)
 }
 
 // DefaultLogDateFormat is the stamp layout used when time is on without log_date_format.
@@ -225,6 +229,10 @@ type ProcessInfo struct {
 	User       string    `json:"user,omitempty"`  // user the child runs as, empty for the daemon's own user
 	Error      string    `json:"error,omitempty"` // why the last start failed (env file, credentials), cleared by a successful start
 	Git        *GitInfo  `json:"git,omitempty"`   // checkout of the working directory, nil outside a repository
+	// Monitor is "process" or "service" for a monitor-only entry (pm2go never starts or stops it), empty otherwise.
+	// An offline entry has status errored; MonitorDetail says why (not found, service stopped).
+	Monitor       string `json:"monitor,omitempty"`
+	MonitorDetail string `json:"monitor_detail,omitempty"`
 	// Health is healthy, unhealthy or unknown; empty when the app has no
 	// health_check. HealthDetail is the last failure (status code or short error).
 	Health       string `json:"health,omitempty"`

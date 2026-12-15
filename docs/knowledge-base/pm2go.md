@@ -1,6 +1,6 @@
 # pm2go knowledge base
 
-Internal process manager modelled on PM2, plus a web dashboard modelled on PM2 Plus. Go, Linux only in production, internal use only (no billing, no tiers, single tenant). Feature research is in `pm2-go-feature-analysis.md`, deployment (Docker, Caddy, systemd) in `pm2go-deploy.md`, and the done/pending checklist in `pm2go-status.md`.
+Internal process manager modelled on PM2, plus a web dashboard modelled on PM2 Plus. Go, Linux in production (Windows hosts are monitored and run the daemon and agent as a service, see `pm2go-windows.md`), internal use only (no billing, no tiers, single tenant). Feature research is in `pm2-go-feature-analysis.md`, deployment (Docker, Caddy, systemd) in `pm2go-deploy.md`, and the done/pending checklist in `pm2go-status.md`.
 
 One binary, `servers/pm2go`, runs in three roles:
 
@@ -27,6 +27,7 @@ Agents dial out to the hub (no inbound port on hosts). The hub never connects to
 | `daemon/logfile.go` | size-rotating log file with per-line hook |
 | `daemon/watch.go` | polling file watcher for `watch` |
 | `daemon/sampler_linux.go` | CPU/RSS per process group and host metrics from `/proc` |
+| `daemon/sampler_windows.go`, `winapi_windows.go`, `sampler_win.go` | the same numbers on Windows from Win32 calls; `monitoronly.go` tracks apps pm2go did not start (#225) |
 | `daemon/sampler_other.go` | `ps`-based fallback so the code runs on a dev laptop; not for production |
 | `daemon/server.go` | unix socket RPC (`~/.pm2go/rpc.sock`, mode 0600) |
 | `agent/` | outbound WebSocket to the hub: snapshots, events, log batches, command execution |
