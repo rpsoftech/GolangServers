@@ -513,10 +513,14 @@ func TestWinRotationKeepsEveryLineWhileTheWriterHoldsTheFile(t *testing.T) {
 		tl.sync()
 	}
 	tl.waitCompressed()
-	for n := 1; n <= 30; n++ {
+	// A scanner can delay the file system by a moment, so two writes may share one
+	// rotation: the archives need not be 30, but read from the oldest to the newest
+	// they must hold every line exactly once and in order.
+	var all []string
+	for n := 40; n >= 1; n-- {
 		zf, err := os.Open(fmt.Sprintf("%s.%d.gz", path, n))
 		if err != nil {
-			t.Fatalf("archive %d missing: %v", n, err)
+			continue
 		}
 		zr, err := gzip.NewReader(zf)
 		if err != nil {
@@ -524,9 +528,19 @@ func TestWinRotationKeepsEveryLineWhileTheWriterHoldsTheFile(t *testing.T) {
 		}
 		b, _ := io.ReadAll(zr)
 		zf.Close()
-		if want := fmt.Sprintf("rot %02d ", 30-n); !strings.HasPrefix(string(b), want) {
-			t.Fatalf("archive %d starts %.12q, want %q", n, b, want)
+		all = append(all, strings.Fields(strings.ReplaceAll(string(b), "y", " "))...)
+	}
+	var got []string
+	for i := 0; i+1 < len(all); i += 2 {
+		got = append(got, all[i]+" "+all[i+1])
+	}
+	for i := 0; i < 30; i++ {
+		if i >= len(got) || got[i] != fmt.Sprintf("rot %02d", i) {
+			t.Fatalf("archives hold %v, want rot 00 to rot 29 once each in order", got)
 		}
+	}
+	if len(got) != 30 {
+		t.Fatalf("archives hold %d lines, want 30: %v", len(got), got)
 	}
 	if got := sink.all(); len(got) != 30 {
 		t.Fatalf("%d lines reported, want 30", len(got))
