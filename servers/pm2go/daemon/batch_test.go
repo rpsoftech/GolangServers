@@ -1,8 +1,7 @@
-//go:build !windows
-
 package daemon
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -106,12 +105,17 @@ func TestStartBatchStartsEverythingWhenValid(t *testing.T) {
 
 func TestResurrectReportsCorruptEntryAndStartsTheRest(t *testing.T) {
 	m := testManager(t)
-	dump := `[
-	  {"name":"one","script":"sh","args":["-c","exec sleep 600"],"cwd":"/tmp"},
+	enc := func(c common.AppConfig) string {
+		b, err := json.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	dump := "[" + enc(sleeper(t, "one")) + `,
 	  {"name":"broken","script":"sh","instances":"many"},
 	  {"name":"neg","script":"sh","instances":-2},
-	  {"name":"two","script":"sh","args":["-c","exec sleep 600"],"cwd":"/tmp"}
-	]`
+	  ` + enc(sleeper(t, "two")) + "]"
 	if err := os.MkdirAll(common.Home(), 0o755); err != nil {
 		t.Fatal(err)
 	}
