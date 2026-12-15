@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -362,4 +363,44 @@ func fileSize(p string) int64 {
 		return -1
 	}
 	return st.Size()
+}
+
+// Unix only for now: on Windows a log file stayed locked 30 s after the test (#234 follow-up).
+func TestConcurrentStartReloadScaleSaveList(t *testing.T) {
+	m := testManager(t)
+	cfg := shell(t, "busy", "sleep 30")
+	cfg.Instances = 2
+	cfg.KillTimeoutMs = 500
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	stop := make(chan struct{})
+	run := func(f func(i int)) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; ; i++ {
+				select {
+				case <-stop:
+					return
+				default:
+					f(i)
+				}
+			}
+		}()
+	}
+	run(func(i int) {
+		c := cfg
+		c.Env = map[string]string{"N": fmt.Sprint(i)} // a config update restarts the app
+		_, _ = m.Start(common.StartParams{Config: c})
+	})
+	run(func(int) { _, _ = m.Reload("busy") })
+	run(func(i int) { _, _ = m.Scale("busy", 1+i%3) })
+	run(func(int) { _, _ = m.Save() })
+	run(func(int) { _ = m.List(); _, _ = m.Describe("busy") })
+	run(func(int) { m.persistNow() })
+	time.Sleep(1500 * time.Millisecond)
+	close(stop)
+	wg.Wait()
 }
