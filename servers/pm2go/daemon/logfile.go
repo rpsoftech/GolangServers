@@ -19,7 +19,9 @@ const (
 // logTail follows a log file that a child writes to directly (O_APPEND), so
 // the file stays valid when the daemon restarts. It reads new bytes by offset
 // and reports complete lines, and it rotates the file by copy-truncate when it
-// grows beyond maxSize. Rotated files are compressed as name.1.gz (newest) ...
+// grows beyond maxSize (on Windows too: the child opens the file with append
+// access and shared write, so truncating it works while it writes; rename and
+// remove of rotated files retry, see fsRetry). Rotated files are compressed as name.1.gz (newest) ...
 // name.N.gz.
 type logTail struct {
 	mu      sync.Mutex
@@ -183,7 +185,7 @@ func (t *logTail) rotate(f *os.File) {
 		os.Remove(pending)
 		return
 	}
-	if err := os.Truncate(t.path, 0); err != nil {
+	if err := fsRetry(func() error { return os.Truncate(t.path, 0) }); err != nil {
 		os.Remove(pending)
 		return
 	}
@@ -218,9 +220,12 @@ func (t *logTail) drain() {
 		t.queue = t.queue[1:]
 		t.qMu.Unlock()
 		// Shift name.N-1.gz -> name.N.gz; the oldest falls off.
-		_ = os.Remove(fmt.Sprintf("%s.%d.gz", t.path, t.retain))
+		// Windows: a scanner can hold an archive for a moment, so these retry.
+		oldest := fmt.Sprintf("%s.%d.gz", t.path, t.retain)
+		logFSError(fsRetry(func() error { return os.Remove(oldest) }))
 		for i := t.retain - 1; i >= 1; i-- {
-			_ = os.Rename(fmt.Sprintf("%s.%d.gz", t.path, i), fmt.Sprintf("%s.%d.gz", t.path, i+1))
+			from, to := fmt.Sprintf("%s.%d.gz", t.path, i), fmt.Sprintf("%s.%d.gz", t.path, i+1)
+			logFSError(fsRetry(func() error { return os.Rename(from, to) }))
 		}
 		gzipFile(pending, t.path+".1.gz")
 		t.gzWG.Done()
@@ -236,22 +241,25 @@ func gzipFile(src, dst string) {
 	if err != nil {
 		return
 	}
-	defer in.Close()
 	tmp := dst + ".tmp"
 	out, err := os.Create(tmp)
 	if err != nil {
+		in.Close()
 		return
 	}
 	zw := gzip.NewWriter(out)
 	_, cerr := io.Copy(zw, in)
+	in.Close() // Windows cannot remove a file that is still open
 	zerr := zw.Close()
 	oerr := out.Close()
 	if cerr != nil || zerr != nil || oerr != nil {
 		os.Remove(tmp)
 		return
 	}
-	if os.Rename(tmp, dst) == nil {
-		os.Remove(src)
+	rerr := fsRetry(func() error { return os.Rename(tmp, dst) })
+	logFSError(rerr)
+	if rerr == nil {
+		logFSError(fsRetry(func() error { return os.Remove(src) }))
 	}
 }
 
@@ -279,5 +287,13 @@ func (t *logTail) Close() {
 	if len(t.partial) > 0 && t.onLine != nil {
 		t.onLine(string(t.partial))
 		t.partial = nil
+	}
+}
+
+// logFSError reports a rotation step that still failed after its retries. A
+// missing file is normal while archives shift, so it is not reported.
+func logFSError(err error) {
+	if err != nil && !os.IsNotExist(err) {
+		fmt.Fprintln(os.Stderr, "pm2go: log rotation:", err)
 	}
 }

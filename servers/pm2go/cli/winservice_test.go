@@ -31,7 +31,9 @@ func TestParseWindowsStartup(t *testing.T) {
 	}{
 		{[]string{"hub"}, true, "does not run on Windows"},
 		{[]string{"nope"}, true, "unknown target"},
-		{[]string{"daemon", "--user"}, true, "no options"},
+		{[]string{"daemon", "--user"}, true, "not supported on Windows"},
+		{[]string{"--user"}, true, "not supported on Windows"},
+		{[]string{"daemon", "--x"}, true, "no options"},
 		{[]string{"status", "x"}, true, "no arguments"},
 		{[]string{"status"}, false, "unknown target"}, // unstartup has no status
 	} {

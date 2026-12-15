@@ -130,6 +130,7 @@ func newAdoptedChild(r procRecord) *child {
 	if r.StartedAt > 0 {
 		c.started = time.UnixMilli(r.StartedAt)
 	}
+	attachAdopted(r.PID) // Windows: a new job object, so stop ends the whole tree
 	exited := watchExit(r.PID, r.StartTime)
 	go func() { <-exited; reapAdopted(r.PID); c.exit.run(); c.waitCh <- nil }()
 	return c

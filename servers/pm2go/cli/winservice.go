@@ -90,6 +90,12 @@ const (
 // parseWindowsStartup maps the arguments of startup and unstartup. The hub does
 // not run on Windows.
 func parseWindowsStartup(args []string, install bool) (windowsStartupAction, error) {
+	for _, a := range args {
+		switch a {
+		case "--user", "--enable-linger", "--delegate":
+			return 0, fmt.Errorf("startup %s is not supported on Windows: it installs a systemd user unit. On Windows `pm2go startup` registers one machine-wide service (run it from an elevated shell)", a)
+		}
+	}
 	kind, rest := "daemon", args
 	if len(args) > 0 {
 		kind, rest = args[0], args[1:]

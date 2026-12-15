@@ -65,6 +65,10 @@ Worker sessions reported a PR as open while checks were still pending, and later
 
 - **No heavy work in `init()` of a package the CLI links** (December 2026). The hub package hashed a password with Argon2id at init, and the CLI links the hub, so `pm2go version` took 55 s on a VM with slow page faults. Check `GODEBUG=inittrace=1 pm2go version`: the sum of init clock times must stay in single digit milliseconds. Do expensive setup lazily (`sync.Once`).
 
+## 2026-12 A Windows service cannot send Ctrl+Break to a child by itself
+
+`GenerateConsoleCtrlEvent` only reaches processes that share the caller's console, and a service has no console. pm2go starts each child with `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` (its own windowless console) and sends the event from a short helper (`pm2go __ctrlbreak <pid>`) that attaches to that console first. Also: a Job Object with `KILL_ON_JOB_CLOSE` ends the children when the daemon dies, so a clean daemon exit must clear the flag before the next daemon adopts them. See `pm2go-windows.md`.
+
 ## 2026-12 New advisories can turn main red without a code change
 
 Main failed the govulncheck job (and so `ci-ok`) on a docs-only-risk commit because new advisories (GO-2026-7037, 7039, 7049, 7051, 7052) appeared for `golang.org/x/net` v0.63.0 and the Go standard library. Nothing in the code had changed. Check which Go the job really uses before bumping: the job installs the latest 1.26 patch (`go-version: "1.26"`), so a new patch release (1.26.12) fixes the standard library part, but only with `check-latest: true` on `setup-go` (the runner image caches an older patch and uses it otherwise, which kept the job red at 1.26.11). Then only `golang.org/x/net` needed `go get golang.org/x/net@v0.64.0`. The `go` line in `go.mod` stays at the floor. Reproduce locally with the same toolchain (`GOTOOLCHAIN=go1.26.12 bash ops-kit/ci/govulncheck.sh`), not your newest local Go, or the report lists advisories CI never sees. A `go.mod` change releases every component to STAGING, so keep such a fix to the one module.
