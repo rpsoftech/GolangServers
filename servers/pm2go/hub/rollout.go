@@ -134,6 +134,24 @@ func eligible(s ServerState, version int, channel string) (bool, string) {
 	return true, ""
 }
 
+// platformHasRelease refuses a host whose own platform (for example
+// windows/amd64) is known to have no release at the target version. Each host
+// installs the build of its own os and arch, never another one. Without
+// knowledge (no lookup yet) the host stays eligible and the host itself checks
+// when it applies.
+func platformHasRelease(fleet rolloutFleet, s ServerState, version int) (bool, string) {
+	pl, ok := fleet.(interface {
+		latestFor(ServerState) (latestInfo, bool)
+	})
+	if !ok {
+		return true, ""
+	}
+	if li, known := pl.latestFor(s); known && li.Version < version {
+		return false, fmt.Sprintf("no v%d release for %s/%s (newest is v%d)", version, li.OS, li.Arch, li.Version)
+	}
+	return true, ""
+}
+
 // ---- persistence ----
 
 func (ro *Rollouts) load(id int64) (*Rollout, error) {
@@ -271,7 +289,11 @@ func (ro *Rollouts) Start(req RolloutRequest, user string) (*Rollout, error) {
 		if len(want) > 0 && !want[s.Name] {
 			continue
 		}
-		if good, why := eligible(s, req.Version, req.Channel); good {
+		good, why := eligible(s, req.Version, req.Channel)
+		if good {
+			good, why = platformHasRelease(ro.fleet, s, req.Version)
+		}
+		if good {
 			ok = append(ok, s)
 		} else {
 			skipped = append(skipped, RolloutHost{Host: s.Name, State: hostSkipped, Error: why, From: s.Hello.Version})
