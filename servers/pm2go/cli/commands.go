@@ -54,7 +54,7 @@ Usage: pm2go <command> [args]
 start flags:
   --name, --cwd, --interpreter, --namespace, --env KEY=VAL (repeatable),
   --no-autorestart, --max-restarts N, --min-uptime MS, --restart-delay MS,
-  --exp-backoff-restart-delay MS, --kill-timeout MS, --only a,b (ecosystem),
+  --exp-backoff-restart-delay MS, --kill-timeout MS, --stop-command CMD, --only a,b (ecosystem),
   --env-profile NAME (ecosystem env_<NAME>), --instances N, --watch,
   --ignore-watch a,b, --cron-restart "0 4 * * *", --max-memory-restart MB,
   --log-max-size MB (-1 off), --log-retain N, --stop-exit-codes 0,2,
@@ -202,6 +202,7 @@ type startOpts struct {
 	dryRun, strict                     bool
 	monitorOnly                        bool
 	mExe, mPath, mCmd, mPid, mSvc      string
+	stopCmd                            string
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -218,6 +219,7 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.IntVar(&o.delay, "restart-delay", 0, "ms between restarts")
 	fs.IntVar(&o.backoff, "exp-backoff-restart-delay", 0, "base ms for exponential backoff")
 	fs.IntVar(&o.killT, "kill-timeout", 0, "ms before SIGKILL")
+	fs.StringVar(&o.stopCmd, "stop-command", "", "command that stops the app (run first, signal and kill follow after kill-timeout)")
 	fs.StringVar(&o.only, "only", "", "comma separated app names (ecosystem)")
 	fs.StringVar(&o.profile, "env-profile", "", "ecosystem env_<name> block")
 	fs.IntVar(&o.instances, "instances", 0, "number of instances")
@@ -334,6 +336,7 @@ func buildStartConfig(o *startOpts, target string, scriptArgs []string) (common.
 		}
 	}
 	c.UID, c.GID = common.IDRef(strings.TrimSpace(o.uid)), common.IDRef(strings.TrimSpace(o.gid))
+	c.StopCommand = strings.TrimSpace(o.stopCmd)
 	c.MergeLogs, c.Time, c.LogDateFormat = o.mergeLogs, o.timeStamps, o.logDateFormat
 	for _, f := range o.envFiles { // stored absolute: the daemon resolves relative paths against cwd, the user typed them against the shell's
 		abs, err := filepath.Abs(f)

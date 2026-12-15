@@ -91,7 +91,7 @@ func TestBuildStartConfigFlags(t *testing.T) {
 		"--max-restarts", "4", "--min-uptime", "100", "--restart-delay", "200", "--exp-backoff-restart-delay", "300",
 		"--kill-timeout", "400", "--instances", "3", "--watch", "--ignore-watch", "a, b,,c", "--cron-restart", "0 4 * * *",
 		"--max-memory-restart", "512", "--log-max-size", "-1", "--log-retain", "7", "--stop-exit-codes", "0, 2",
-		"--no-autorestart", "--env", "A=1", "--env", "B=x=y", "--", "--port", "80")
+		"--stop-command", " nginx -s quit ", "--no-autorestart", "--env", "A=1", "--env", "B=x=y", "--", "--port", "80")
 	c, err := buildStartConfig(o, target, rest)
 	if err != nil {
 		t.Fatal(err)
@@ -101,7 +101,7 @@ func TestBuildStartConfigFlags(t *testing.T) {
 		Name: "node", Script: "node server.js", Args: []string{"--port", "80"}, Cwd: dir, Interpreter: "bash",
 		Namespace: "ns", MaxRestarts: 4, MinUptimeMs: 100, RestartDelayMs: 200, ExpBackoffRestartDelayMs: 300,
 		KillTimeoutMs: 400, Instances: 3, Watch: true, IgnoreWatch: []string{"a", "b", "c"}, CronRestart: "0 4 * * *",
-		MaxMemoryRestartMB: 512, LogMaxSizeMB: -1, LogRetain: 7, StopExitCodes: []int{0, 2}, Autorestart: &f,
+		MaxMemoryRestartMB: 512, LogMaxSizeMB: -1, LogRetain: 7, StopExitCodes: []int{0, 2}, StopCommand: "nginx -s quit", Autorestart: &f,
 		Env: map[string]string{"A": "1", "B": "x=y"},
 	}
 	if !reflect.DeepEqual(c, want) {
