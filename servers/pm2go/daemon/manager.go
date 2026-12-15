@@ -154,6 +154,9 @@ func (m *Manager) Start(sp common.StartParams) ([]common.ProcessInfo, error) {
 	if err := validate(&cfg); err != nil {
 		return nil, err
 	}
+	if err := platformUnsupported(cfg); err != nil { // Windows: no shared socket, cgroups or uid/gid
+		return nil, err
+	}
 	if err := m.checkDependencyCycle(cfg); err != nil {
 		return nil, err
 	}

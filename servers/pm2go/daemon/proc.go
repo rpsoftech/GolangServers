@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -277,9 +278,11 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 		args := append(append(append([]string{}, cfg.InterpreterArgs...), cfg.Script), cfg.Args...)
 		cmd = exec.Command(cfg.Interpreter, args...)
 	case len(cfg.Args) == 0 && strings.ContainsAny(strings.TrimSpace(cfg.Script), " \t"):
-		cmd = exec.Command("sh", "-c", cfg.Script)
+		cmd = scriptCommand(cfg.Script)
 	default:
-		if i := detectInterpreter(cfg.Script); i != "" {
+		if c := windowsCommand(cfg.Script, cfg.Args); c != nil { // .bat, .cmd, .ps1 on Windows
+			cmd = c
+		} else if i := detectInterpreter(cfg.Script); i != "" {
 			cmd = exec.Command(i, append([]string{cfg.Script}, cfg.Args...)...)
 		} else {
 			cmd = exec.Command(cfg.Script, cfg.Args...)
@@ -563,6 +566,9 @@ func detectInterpreter(script string) string {
 	case ".py":
 		return "python3"
 	case ".sh":
+		if runtime.GOOS == "windows" {
+			return ""
+		}
 		return "sh"
 	}
 	return ""

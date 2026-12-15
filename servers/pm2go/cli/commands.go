@@ -91,7 +91,7 @@ func parseInterspersed(fs *flag.FlagSet, args []string) (pos, rest []string, err
 // Main runs the CLI and returns the exit code.
 func Main(args []string) int {
 	if len(args) == 0 {
-		fmt.Print(usage)
+		fmt.Print(usageText())
 		return 0
 	}
 	cmd, rest := args[0], args[1:]
@@ -128,6 +128,8 @@ func Main(args []string) int {
 		err = cmdReport(rest)
 	case "serve":
 		err = cmdServe(rest)
+	case hiddenCtrlBreakCmd:
+		err = cmdCtrlBreak(rest)
 	case hiddenServeCmd:
 		err = cmdServeRun(rest)
 	case "trigger":
@@ -168,9 +170,9 @@ func Main(args []string) int {
 	case "kill":
 		err = cmdKill()
 	case "help", "-h", "--help":
-		fmt.Print(usage)
+		fmt.Print(usageText())
 	default:
-		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", cmd, usage)
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", cmd, usageText())
 		return 2
 	}
 	if err != nil {

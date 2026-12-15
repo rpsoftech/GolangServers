@@ -64,3 +64,7 @@ Worker sessions reported a PR as open while checks were still pending, and later
 
 
 - **No heavy work in `init()` of a package the CLI links** (December 2026). The hub package hashed a password with Argon2id at init, and the CLI links the hub, so `pm2go version` took 55 s on a VM with slow page faults. Check `GODEBUG=inittrace=1 pm2go version`: the sum of init clock times must stay in single digit milliseconds. Do expensive setup lazily (`sync.Once`).
+
+## 2026-12 A Windows service cannot send Ctrl+Break to a child by itself
+
+`GenerateConsoleCtrlEvent` only reaches processes that share the caller's console, and a service has no console. pm2go starts each child with `CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW` (its own windowless console) and sends the event from a short helper (`pm2go __ctrlbreak <pid>`) that attaches to that console first. Also: a Job Object with `KILL_ON_JOB_CLOSE` ends the children when the daemon dies, so a clean daemon exit must clear the flag before the next daemon adopts them. See `pm2go-windows.md`.

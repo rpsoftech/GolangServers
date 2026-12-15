@@ -155,6 +155,7 @@ func Run(opts Options) error {
 		m.DisableState() // stop writing first: the next daemon must start empty
 		m.StopAll()
 	} else {
+		releaseJobs()  // Windows: the job objects must not end the applications with this daemon
 		m.persistNow() // leave the applications running for the next daemon
 	}
 	// Closing the listener already unlinked our socket. A replacement daemon

@@ -4,24 +4,24 @@ package daemon
 
 import (
 	"errors"
-	"os"
 	"syscall"
 )
 
 // namedSignals is the allow-list of signal names. Windows has no signal
-// delivery to other processes; only KILL does something.
+// delivery to other processes: KILL ends the process tree, and INT, TERM,
+// HUP and QUIT all map to the graceful stop (CTRL_BREAK_EVENT).
 var namedSignals = map[string]syscall.Signal{
 	"HUP": syscall.SIGHUP, "INT": syscall.SIGINT, "QUIT": syscall.SIGQUIT,
 	"TERM": syscall.SIGTERM, "KILL": syscall.SIGKILL,
 }
 
 func sendSignal(pid int, sig syscall.Signal) error {
-	if sig != syscall.SIGKILL {
-		return errors.New("only KILL can be sent on windows")
+	if sig == syscall.SIGKILL {
+		killTree(pid)
+		return nil
 	}
-	p, err := os.FindProcess(pid)
-	if err != nil {
-		return err
+	if !sendCtrlBreak(pid) {
+		return errors.New("could not send CTRL_BREAK_EVENT (the process has no console, or it is gone)")
 	}
-	return p.Kill()
+	return nil
 }

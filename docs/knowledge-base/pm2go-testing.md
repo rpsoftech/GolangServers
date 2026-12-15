@@ -50,7 +50,7 @@ Go side (`hub/ui_test.go`, `hub/ui_scripts_test.go`): every script in `index.htm
 
 ## Windows
 
-Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-2025` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why.
+Job `tests on windows` in `.github/workflows/pm2go.yml` runs `go test -count=1 ./servers/pm2go/...` on `windows-2025` (no `-race`: it needs cgo). It is blocking and part of `pm2go-ok` since 2026-11-30 (evidence in `ci-hygiene.md`). Tests that assume Unix (`sh`, signals, process groups, unix sockets, file modes) carry `//go:build !windows` or a `t.Skip` with the reason. Never skip without a reason string. See the issue file `pm2go-work/139-*.md` for the list of what failed first and why. Real Windows supervision tests live in `daemon/winsup_windows_test.go`: they re-run the test binary in a helper mode (`PMGO_WINHELPER`, handled by that file's `TestMain`) as the supervised application, so they need no `sh` or `sleep`. The Unix supervisor tests stay `!windows`; the Windows file repeats the policy checks (#226).
 
 ## Timing rules and the load check (#170)
 

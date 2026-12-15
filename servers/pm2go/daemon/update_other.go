@@ -13,4 +13,4 @@ func checkUnitKillMode() error { return nil }
 // execSelf: over-the-air updates are Linux only; Apply refuses elsewhere.
 func execSelf(exe string) error { return errors.New("restart by exec is not supported on windows") }
 
-func reapAdopted(pid int) {}
+func reapAdopted(pid int) { forgetJob(pid) }

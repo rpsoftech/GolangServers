@@ -107,6 +107,7 @@ func (p *Proc) spawn() (*child, error) {
 	}
 	go func() {
 		err := cmd.Wait()
+		forgetJob(c.pid) // Windows: closes the job, which ends descendants left behind
 		c.exit.run()
 		c.waitCh <- err
 	}()
@@ -122,7 +123,7 @@ func (p *Proc) spawn() (*child, error) {
 // the new pid right after the start.
 func (p *Proc) startInCgroup(cmd *exec.Cmd, cg *cgroup) error {
 	if cg == nil {
-		return cmd.Start()
+		return startCmd(cmd) // a Job Object on Windows
 	}
 	if cg.env.useFD {
 		done, err := cgroupAttach(cmd, cg.dir)
@@ -320,8 +321,11 @@ func (p *Proc) Reload() (bool, error) {
 // fault", ...), or "" when it exited by itself or the end is unknown. The exit
 // code is -1 in the signal case, which says nothing on its own.
 func (c *child) exitSignal() string {
-	if c.cmd == nil || c.cmd.ProcessState == nil || c.cmd.ProcessState.ExitCode() != -1 {
+	if c.cmd == nil || c.cmd.ProcessState == nil {
 		return ""
+	}
+	if code := c.cmd.ProcessState.ExitCode(); code != -1 {
+		return exitCodeName(code) // Windows crash codes such as 0xC0000005; "" elsewhere
 	}
 	// ProcessState.String() is "signal: killed" for a signal, on every platform
 	return strings.TrimPrefix(c.cmd.ProcessState.String(), "signal: ")
