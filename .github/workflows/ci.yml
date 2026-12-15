@@ -164,10 +164,12 @@ jobs:
 
       # Latest 1.26 patch release, not the go.mod floor (1.26.0): the floor has many
       # known standard library vulnerabilities that later patches fixed, and this job
-      # should report what the code itself needs. Raising the floor is a go.mod change.
+      # should report what the code itself needs. check-latest: the runner image caches an
+      # older patch and setup-go would use it. Raising the floor is a go.mod change.
       - uses: actions/setup-go@v7
         with:
           go-version: "1.26"
+          check-latest: true
           cache: true
 
       - name: Install dependencies
