@@ -142,6 +142,8 @@ Files with Unix-only tests are named `*_unix_test.go` (tag `!windows`). A test t
 | cgroup limits (`cgroup_proc_test.go`) | tagged `!windows` | Unix only: cgroup v2 (Linux) |
 | OTA update (`update_test.go`, `update_children_test.go`) | tagged `!windows` | Unix only: `otaSupported` is Linux only; #233 decides the Windows OTA |
 
+Seen in the first Windows run: with 50 rotations in a row (`TestFiftyRapidRotationsLoseNothing`) one archive held two lines, as if the log size was seen late. No line was lost or repeated, so the test checks the whole sequence of archives on Windows and keeps the one-line-per-archive check on Unix. Killed children also release their log files a moment after the kill, so the Windows test cleanup retries removing the logs directory for up to 30 s.
+
 Lesson: a Windows test that starts its own process must set `PMGO_NAME`, or the test binary runs as a normal test binary and fails with a flag error.
 
 ## Verification
