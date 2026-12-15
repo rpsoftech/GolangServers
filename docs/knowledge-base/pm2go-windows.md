@@ -77,7 +77,7 @@ Each job has `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, which gives two rules:
 
 ## Adoption
 
-The state file records pid, **creation time** (`GetProcessTimes`, FILETIME in decimal) and command line (`NtQueryInformationProcess`). After a restart the daemon adopts a process only when pid, creation time and command line all match; a reused pid has another creation time and is never signalled. The exit of an adopted process is observed by waiting on its process handle (no polling). The adopted process is put in a new Job Object (it stays in the old one too: nested jobs, Windows 8 and Server 2012 and later), so stop still ends its whole tree. Its exit code is unknown (-1), as on Linux.
+The state file records pid, **creation time** (`GetProcessTimes`, FILETIME in decimal) and command line (`NtQueryInformationProcess`). After a restart the daemon adopts a process only when pid, creation time and command line all match; a reused pid has another creation time and is never signalled. The exit of an adopted process is observed by waiting on its process handle (no polling). The adopted process and the descendants it already has are put in a new Job Object (they stay in the old one too: nested jobs, Windows 8 and Server 2012 and later), so stop still ends its whole tree. Its exit code is unknown (-1), as on Linux.
 
 ## Exit reason
 

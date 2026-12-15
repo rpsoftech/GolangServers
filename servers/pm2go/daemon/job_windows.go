@@ -150,8 +150,8 @@ func resumeProcess(pid int) error {
 	return nil
 }
 
-// attachAdopted puts a process found again after a daemon restart in a new
-// job. It stays in the job of the previous daemon too (nested jobs, Windows 8
+// attachAdopted puts a process found again after a daemon restart, and the
+// descendants it already has, in a new job. They stay in the job of the previous daemon too (nested jobs, Windows 8
 // and later); when that fails, stop walks the process tree instead.
 func attachAdopted(pid int) {
 	j, err := newJob()
@@ -162,6 +162,11 @@ func attachAdopted(pid int) {
 		windows.CloseHandle(j.h)
 		fmt.Fprintf(os.Stderr, "pm2go: adopted pid %d cannot join a job object: %v\n", pid, err)
 		return
+	}
+	// Processes it started before the new job existed are not members of it:
+	// add the ones that are still running, so stop ends them too.
+	for _, d := range descendantsOf(pid, processParents())[1:] {
+		_ = j.assign(d)
 	}
 	setJob(pid, j)
 }
