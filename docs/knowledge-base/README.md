@@ -6,6 +6,7 @@ Reference notes per component: design decisions, limits, lessons and release not
 |------|--------|
 | [mysql-backup-exe.md](mysql-backup-exe.md) | `servers/jwelly/mysql-backup-exe` |
 | [whatsapp-server.md](whatsapp-server.md) | `servers/whatsapp-server` and shared `functions/whatsapp` |
+| [tunnel-client.md](tunnel-client.md) | `servers/tunnel-client`: chisel reverse tunnel client, reconnect loop, shutdown, known gaps |
 | [soham-whatsapp.md](soham-whatsapp.md) | `servers/soham` relay server, WhatsApp client and `common` |
 | [release-pipeline.md](release-pipeline.md) | `utility/deploy` and `.github/workflows/release.yml` |
 | [pm2go.md](pm2go.md) | `servers/pm2go`: process manager, agent, hub, dashboard, alerts (behaviour and design) |
