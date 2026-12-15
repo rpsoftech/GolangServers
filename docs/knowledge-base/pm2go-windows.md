@@ -62,7 +62,7 @@ pm2go starts, stops, restarts and supervises `.exe` files, `.bat` and `.cmd` fil
 
 ## Stop and tree kill
 
-1. **Graceful**: `pm2go __ctrlbreak <pid>` runs as a short helper process. It attaches to the child's console (the daemon, often a service, has none) and sends `CTRL_BREAK_EVENT` to the child's process group. A program that handles it (Go `os.Interrupt`, Node `SIGINT`, Python `KeyboardInterrupt`) shuts down cleanly. A console program without a handler ends. A GUI program without a console ignores it.
+1. **Graceful**: `pm2go __ctrlbreak <pid>` runs as a short helper process. It attaches to the child's console (the daemon, often a service, has none) and sends `CTRL_BREAK_EVENT` to the child's process group. A program that handles it (Go `os.Interrupt`, Node `SIGINT`, Python `KeyboardInterrupt`) shuts down cleanly. A console program without a handler ends. A GUI program without a console ignores it. When the event cannot be delivered at all (the helper fails, or the process has no console) the tree is ended at once instead of waiting for `kill_timeout`. A Go test binary never runs as the helper (it would run its whole suite): the default helper returns nothing inside one, which means an immediate kill in tests.
 2. **Forced**: after `kill_timeout`, `TerminateJobObject` ends the whole tree, grandchildren included. If a process could not join a job (it was already in a job that forbids nesting), the tree is found by walking parent ids from a process snapshot and each process is terminated.
 3. `sendSignal`: `KILL` ends the tree, `TERM`, `INT`, `HUP`, `QUIT` all send the graceful CTRL_BREAK_EVENT. Other names are refused.
 4. A configured stop command (as the issue mentions) was **not** added: it needs a new field in `common.AppConfig`, a hot file shared with every component. CTRL_BREAK_EVENT plus the kill timeout covers console programs. Candidate for a follow-up.
@@ -87,7 +87,7 @@ The exit code is shown as the number. A code with the high bits set is also show
 
 Decision (#226): **keep copy-truncate**, add retries. It works on Windows because the log file is opened by Go (`O_APPEND` becomes `FILE_APPEND_DATA` only, with share read and write), and the child inherits that handle: the daemon can read, copy and truncate while the child writes, and the next append lands at the new end. The Linux limit stays: bytes written between the last size check and the truncate can be lost (microseconds). Rename-and-reopen was rejected: the child owns its handle (no pipe, so that it survives the daemon) and would have to reopen its files. A daemon-side copy through a pipe was rejected for the same survival reason.
 
-What does fail on Windows is renaming or removing a rotated file that an antivirus scanner or the search indexer holds open. `fsRetry` retries the truncate, remove and rename steps of rotation on a sharing violation, lock violation or access denied, 8 tries, waiting 20 ms doubling to 320 ms. Other errors are not retried.
+What does fail on Windows is renaming or removing a rotated file that an antivirus scanner or the search indexer holds open. `fsRetry` retries the truncate, remove and rename steps of rotation on a sharing violation, lock violation or access denied, 16 tries, waiting 20 ms doubling to 500 ms (about 6 s). Other errors are not retried.
 
 ## Not supported on Windows
 

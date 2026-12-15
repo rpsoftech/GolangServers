@@ -22,13 +22,18 @@ func setProcAttr(cmd *exec.Cmd) {
 }
 
 // signalGroup is the Windows stop: graceful sends CTRL_BREAK_EVENT to the
-// group, kill ends the whole tree through the job object.
+// group (or, when that cannot be delivered, ends the tree at once), kill ends
+// the whole tree through the job object.
 func signalGroup(pid int, kill bool) {
 	if kill {
 		killTree(pid)
 		return
 	}
-	sendCtrlBreak(pid)
+	if !sendCtrlBreak(pid) {
+		// The event cannot be delivered (no console, helper failed): waiting
+		// for kill_timeout would only delay the inevitable.
+		killTree(pid)
+	}
 }
 
 // DetachAttr starts the daemon detached from the console

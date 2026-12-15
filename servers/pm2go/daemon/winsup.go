@@ -117,9 +117,9 @@ func descendantsOf(root int, all []procParent) []int {
 // fsRetry runs op again when it fails with an error the platform treats as
 // transient. Antivirus scanners and indexers open files for a short time on
 // Windows and make rename, remove and truncate fail with a sharing violation.
-// It waits 20 ms, doubling up to 320 ms, for at most 8 tries.
+// It waits 20 ms, doubling up to 500 ms, for at most 16 tries (about 6 s).
 func fsRetry(op func() error) error {
-	return retryWith(op, isTransientFSError, 8, 20*time.Millisecond, 320*time.Millisecond)
+	return retryWith(op, isTransientFSError, 16, 20*time.Millisecond, 500*time.Millisecond)
 }
 
 func retryWith(op func() error, transient func(error) bool, tries int, first, ceiling time.Duration) error {

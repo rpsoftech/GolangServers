@@ -221,10 +221,11 @@ func (t *logTail) drain() {
 		t.qMu.Unlock()
 		// Shift name.N-1.gz -> name.N.gz; the oldest falls off.
 		// Windows: a scanner can hold an archive for a moment, so these retry.
-		_ = fsRetry(func() error { return os.Remove(fmt.Sprintf("%s.%d.gz", t.path, t.retain)) })
+		oldest := fmt.Sprintf("%s.%d.gz", t.path, t.retain)
+		logFSError(fsRetry(func() error { return os.Remove(oldest) }))
 		for i := t.retain - 1; i >= 1; i-- {
 			from, to := fmt.Sprintf("%s.%d.gz", t.path, i), fmt.Sprintf("%s.%d.gz", t.path, i+1)
-			_ = fsRetry(func() error { return os.Rename(from, to) })
+			logFSError(fsRetry(func() error { return os.Rename(from, to) }))
 		}
 		gzipFile(pending, t.path+".1.gz")
 		t.gzWG.Done()
@@ -254,8 +255,10 @@ func gzipFile(src, dst string) {
 		os.Remove(tmp)
 		return
 	}
-	if fsRetry(func() error { return os.Rename(tmp, dst) }) == nil {
-		_ = fsRetry(func() error { return os.Remove(src) })
+	rerr := fsRetry(func() error { return os.Rename(tmp, dst) })
+	logFSError(rerr)
+	if rerr == nil {
+		logFSError(fsRetry(func() error { return os.Remove(src) }))
 	}
 }
 
@@ -283,5 +286,13 @@ func (t *logTail) Close() {
 	if len(t.partial) > 0 && t.onLine != nil {
 		t.onLine(string(t.partial))
 		t.partial = nil
+	}
+}
+
+// logFSError reports a rotation step that still failed after its retries. A
+// missing file is normal while archives shift, so it is not reported.
+func logFSError(err error) {
+	if err != nil && !os.IsNotExist(err) {
+		fmt.Fprintln(os.Stderr, "pm2go: log rotation:", err)
 	}
 }

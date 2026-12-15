@@ -151,10 +151,10 @@ func (m *Manager) addProc(cfg common.AppConfig, instance int, env []string) *Pro
 // With instances > 1 it keeps exactly that many processes under the name.
 func (m *Manager) Start(sp common.StartParams) ([]common.ProcessInfo, error) {
 	cfg := sp.Config
-	if err := validate(&cfg); err != nil {
+	if err := platformUnsupported(cfg); err != nil { // Windows: no shared socket, cgroups or uid/gid
 		return nil, err
 	}
-	if err := platformUnsupported(cfg); err != nil { // Windows: no shared socket, cgroups or uid/gid
+	if err := validate(&cfg); err != nil {
 		return nil, err
 	}
 	if err := m.checkDependencyCycle(cfg); err != nil {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 	"time"
 
@@ -36,10 +37,18 @@ const CtrlBreakCommand = "__ctrlbreak"
 
 // ctrlBreakHelper builds the helper process. Tests replace it with their own
 // binary.
-var ctrlBreakHelper = func(ctx context.Context, pid int) *exec.Cmd {
+var ctrlBreakHelper = defaultCtrlBreakHelper
+
+// defaultCtrlBreakHelper runs this executable as `__ctrlbreak <pid>`. It
+// returns nil inside a Go test binary: that binary would run its whole test
+// suite as the "helper".
+func defaultCtrlBreakHelper(ctx context.Context, pid int) *exec.Cmd {
 	exe, err := os.Executable()
 	if err != nil {
 		exe = os.Args[0]
+	}
+	if strings.HasSuffix(strings.ToLower(exe), ".test.exe") {
+		return nil
 	}
 	return exec.CommandContext(ctx, exe, CtrlBreakCommand, fmt.Sprint(pid))
 }
@@ -69,6 +78,9 @@ func sendCtrlBreak(pid int) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	cmd := ctrlBreakHelper(ctx, pid)
+	if cmd == nil {
+		return false
+	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
 	out, err := cmd.CombinedOutput()
 	if err != nil {

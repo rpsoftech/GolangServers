@@ -44,7 +44,8 @@ func runWinHelper(mode string) {
 	mark := func(suffix, text string) { _ = os.WriteFile(base+suffix, []byte(text), 0o644) }
 	switch mode {
 	case "sleep":
-		select {}
+		time.Sleep(time.Hour) // select {} would end with a deadlock error
+
 	case "tree": // ignores Ctrl+Break and starts a grandchild in its own process group
 		ch := make(chan os.Signal, 4)
 		signal.Notify(ch, os.Interrupt)
@@ -75,7 +76,7 @@ func runWinHelper(mode string) {
 		n, _ := strconv.ParseUint(os.Getenv("PMGO_WINHELPER_CODE"), 10, 32)
 		os.Exit(int(n))
 	case "ctrlbreak":
-		pid, _ := strconv.Atoi(os.Args[1])
+		pid, _ := strconv.Atoi(os.Args[2])
 		if err := RunCtrlBreak(pid); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
@@ -87,7 +88,7 @@ func winManager(t *testing.T) *Manager {
 	t.Helper()
 	t.Setenv("PMGO_HOME", t.TempDir())
 	m := NewManager()
-	t.Cleanup(m.StopAll)
+	t.Cleanup(func() { m.StopAll(); _, _ = m.Delete("all") }) // delete closes the log files, so the temp dir can go
 	return m
 }
 
@@ -357,7 +358,7 @@ func TestWinRestartAndReloadReplaceTheProcess(t *testing.T) {
 func TestWinAdoptionKeepsTheProcessAndStillStopsTheTree(t *testing.T) {
 	useTestCtrlBreak(t)
 	t.Setenv("PMGO_HOME", t.TempDir())
-	old := NewManager()
+	old := NewManager() // its tailers still hold the log files until the cleanup
 	cfg, base := winCfg(t, "adopt", "tree", nil)
 	cfg.KillTimeoutMs = 1500
 	if _, err := old.Start(common.StartParams{Config: cfg}); err != nil {
@@ -373,7 +374,7 @@ func TestWinAdoptionKeepsTheProcessAndStillStopsTheTree(t *testing.T) {
 	old.DisableState()
 
 	nm := NewManager()
-	t.Cleanup(nm.StopAll)
+	t.Cleanup(func() { nm.StopAll(); _, _ = nm.Delete("all"); _, _ = old.Delete("all") })
 	if n := nm.Adopt(); n != 1 {
 		t.Fatalf("adopted %d processes, want 1", n)
 	}
