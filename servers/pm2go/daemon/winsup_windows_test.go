@@ -359,6 +359,9 @@ func TestWinAdoptionKeepsTheProcessAndStillStopsTheTree(t *testing.T) {
 	useTestCtrlBreak(t)
 	t.Setenv("PMGO_HOME", t.TempDir())
 	old := NewManager() // its tailers still hold the log files until the cleanup
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	old.EnableState(ctx)
 	cfg, base := winCfg(t, "adopt", "tree", nil)
 	cfg.KillTimeoutMs = 1500
 	if _, err := old.Start(common.StartParams{Config: cfg}); err != nil {
@@ -371,7 +374,7 @@ func TestWinAdoptionKeepsTheProcessAndStillStopsTheTree(t *testing.T) {
 	// what a clean daemon exit does: keep the applications, write the state
 	releaseJobs()
 	old.persistNow()
-	old.DisableState()
+	cancel() // the old daemon stops writing; its state file stays for the next one
 
 	nm := NewManager()
 	t.Cleanup(func() { nm.StopAll(); _, _ = nm.Delete("all"); _, _ = old.Delete("all") })

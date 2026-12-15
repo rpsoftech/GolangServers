@@ -241,14 +241,15 @@ func gzipFile(src, dst string) {
 	if err != nil {
 		return
 	}
-	defer in.Close()
 	tmp := dst + ".tmp"
 	out, err := os.Create(tmp)
 	if err != nil {
+		in.Close()
 		return
 	}
 	zw := gzip.NewWriter(out)
 	_, cerr := io.Copy(zw, in)
+	in.Close() // Windows cannot remove a file that is still open
 	zerr := zw.Close()
 	oerr := out.Close()
 	if cerr != nil || zerr != nil || oerr != nil {
