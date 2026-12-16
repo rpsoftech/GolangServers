@@ -47,6 +47,9 @@ func runWinHelper(mode string) {
 	case "sleep":
 		time.Sleep(time.Hour) // select {} would end with a deadlock error
 
+	case "marker": // records its pid and ends (a restarted daemon in the OTA tests)
+		mark(".started", strconv.Itoa(os.Getpid()))
+
 	case "tree": // ignores Ctrl+Break and starts a grandchild in its own process group
 		ch := make(chan os.Signal, 4)
 		signal.Notify(ch, os.Interrupt)

@@ -65,3 +65,23 @@ func reapAdopted(pid int) {
 	var ws syscall.WaitStatus
 	_, _ = syscall.Wait4(pid, &ws, syscall.WNOHANG, nil)
 }
+
+// installNew keeps the current binary as prev and puts next in its place. A
+// hard link leaves the running inode alone, then the rename is atomic.
+func installNew(exe, next, prev string) error {
+	os.Remove(prev)
+	if err := os.Link(exe, prev); err != nil {
+		if err := copyFile(exe, prev); err != nil {
+			return fmt.Errorf("keep the old binary: %w", err)
+		}
+	}
+	if err := os.Rename(next, exe); err != nil {
+		return fmt.Errorf("install the new binary: %w", err)
+	}
+	return nil
+}
+
+// restoreBinary moves prev over the binary (atomic rename).
+func restoreBinary(exe, prev string) error { return os.Rename(prev, exe) }
+
+const stagedExt = false
