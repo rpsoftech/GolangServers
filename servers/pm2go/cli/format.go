@@ -150,6 +150,9 @@ func printDescribe(w io.Writer, i common.ProcessInfo) {
 	row("max restarts", i.Config.MaxRestartsOrDefault())
 	row("min uptime", fmt.Sprintf("%dms", i.Config.MinUptimeOrDefault()))
 	row("kill timeout", fmt.Sprintf("%dms", i.Config.KillTimeoutOrDefault()))
+	if i.Config.StopCommand != "" {
+		row("stop command", i.Config.StopCommand)
+	}
 	row("out log", i.OutLog)
 	row("error log", i.ErrLog)
 	row("created", time.UnixMilli(i.CreatedAt).Format(time.RFC3339))
