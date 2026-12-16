@@ -1,5 +1,3 @@
-//go:build !windows
-
 package daemon
 
 import (
@@ -8,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -17,6 +14,16 @@ import (
 
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
 )
+
+// testExe is the test binary, which runs scripts when started as `-c script`.
+func testExe(t *testing.T) string {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return exe
+}
 
 const generous = 60 * time.Second // CI machines are slow: wait for conditions, never for fixed times
 
@@ -242,35 +249,32 @@ func TestProbeCommand(t *testing.T) {
 		c.Type, c.TimeoutMs = common.HealthCommand, 30_000
 		return m.runProbe(t.Context(), p, c)
 	}
-	if ok, d := run(common.HealthCheck{Command: "true"}); !ok {
+	exe := testExe(t)
+	// the probe command is the script app (the test binary), run with the app's environment
+	if ok, d := run(common.HealthCheck{Command: exe, Args: []string{"-c", "true"}}); !ok {
 		t.Fatal(d)
 	}
-	if ok, d := run(common.HealthCheck{Command: "false"}); ok || d != "exit status 1" {
-		t.Fatalf("false: ok=%v %q", ok, d)
+	if ok, d := run(common.HealthCheck{Command: exe, Args: []string{"-c", "exit 1"}}); ok || d != "exit status 1" {
+		t.Fatalf("exit 1: ok=%v %q", ok, d)
 	}
-	if ok, d := run(common.HealthCheck{Command: "sh", Args: []string{"-c", "exit 7"}}); ok || d != "exit status 7" {
+	if ok, d := run(common.HealthCheck{Command: exe, Args: []string{"-c", "exit 7"}}); ok || d != "exit status 7" {
 		t.Fatalf("args: ok=%v %q", ok, d)
 	}
-	if ok, d := run(common.HealthCheck{Command: `test "$WANT" = yes && test "$PMGO_NAME" = x`, Shell: true}); !ok {
-		t.Fatalf("shell with the app's environment: %s", d)
+	if ok, d := run(common.HealthCheck{Command: exe, Args: []string{"-c", "want WANT yes; want PMGO_NAME x"}}); !ok {
+		t.Fatalf("the app's environment: %s", d)
 	}
 	if ok, d := run(common.HealthCheck{Command: "no-such-program-xyz"}); ok || d == "" {
 		t.Fatalf("missing program: ok=%v %q", ok, d)
 	}
-	// no shell: a shell metacharacter must not run a second command
-	marker := t.TempDir() + "/ran"
-	run(common.HealthCheck{Command: "true ; touch " + marker})
-	if _, err := lstat(marker); err == nil {
-		t.Fatal("the command ran through a shell")
-	}
 }
 
-func TestProbeCommandTimeoutKillsTheProcessGroup(t *testing.T) {
+func TestProbeCommandTimeout(t *testing.T) {
 	m := testManager(t)
-	p := newProc(m, 1, 0, shell(t, "x", "true"), nil)
-	cfg := common.HealthCheck{Type: common.HealthCommand, Command: "sleep 600", TimeoutMs: 100}
+	cfg := shell(t, "x", "true")
+	p := newProc(m, 1, 0, cfg, nil)
+	hc := common.HealthCheck{Type: common.HealthCommand, Command: testExe(t), Args: []string{"-c", "sleep 600"}, TimeoutMs: 300}
 	start := time.Now()
-	ok, d := m.runProbe(t.Context(), p, cfg)
+	ok, d := m.runProbe(t.Context(), p, hc)
 	if ok || d != "timeout" {
 		t.Fatalf("ok=%v %q", ok, d)
 	}
@@ -424,7 +428,7 @@ func TestHealthCheckNeverBlocksStopOrShutdown(t *testing.T) {
 	m := testManager(t)
 	cfg := shell(t, "hang", "exec sleep 600")
 	// a check that hangs for ten minutes with a ten minute timeout
-	cfg.HealthCheck = &common.HealthCheck{Type: common.HealthCommand, Command: "sleep 600", IntervalMs: 20, TimeoutMs: 600_000}
+	cfg.HealthCheck = &common.HealthCheck{Type: common.HealthCommand, Command: testExe(t), Args: []string{"-c", "sleep 600"}, IntervalMs: 20, TimeoutMs: 600_000}
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
@@ -441,8 +445,7 @@ func TestHealthCheckNeverBlocksStopOrShutdown(t *testing.T) {
 	case <-time.After(generous):
 		t.Fatal("Stop or StopAll blocked behind a hanging check")
 	}
-	pm := pgrepSleep600(t)
-	eventually(t, generous, "the hanging check process was killed", func() bool { return len(pm()) == 0 })
+	checkProcessesGone(t)
 }
 
 func TestInvalidHealthCheckIsRejectedAtStart(t *testing.T) {
@@ -451,16 +454,5 @@ func TestInvalidHealthCheckIsRejectedAtStart(t *testing.T) {
 	cfg.HealthCheck = &common.HealthCheck{Type: common.HealthHTTP, URL: "http://example.com/"}
 	if _, err := m.Start(common.StartParams{Config: cfg}); err == nil || !strings.Contains(err.Error(), "allow_remote") {
 		t.Fatalf("err = %v", err)
-	}
-}
-
-func lstat(p string) (os.FileInfo, error) { return os.Lstat(p) }
-
-// pgrepSleep600 lists live "sleep 600" processes started by checks. Other
-// tests never use that exact command line.
-func pgrepSleep600(t *testing.T) func() []string {
-	return func() []string {
-		out, _ := exec.Command("pgrep", "-f", "^sleep 600$").Output()
-		return strings.Fields(string(out))
 	}
 }

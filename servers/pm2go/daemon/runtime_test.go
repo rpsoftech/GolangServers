@@ -1,5 +1,3 @@
-//go:build !windows
-
 package daemon
 
 import (
@@ -165,8 +163,7 @@ func TestReloadAbortsWhenInstanceDoesNotComeBack(t *testing.T) {
 	m := testManager(t)
 	// First run creates a per-instance marker and stays up. A second run (the
 	// reload) finds the marker and exits at once, so the instance ends errored.
-	script := `m="marker-$PMGO_INSTANCE_ID"; if [ -f "$m" ]; then exit 1; fi; touch "$m"; sleep 30`
-	cfg := shell(t, "flaky", script)
+	cfg := shell(t, "flaky", markerScript)
 	cfg.Instances = 2
 	off := false
 	cfg.Autorestart = &off

@@ -1,5 +1,3 @@
-//go:build !windows
-
 package daemon
 
 import (
@@ -13,7 +11,7 @@ import (
 func TestProcessInfoCarriesGitRevision(t *testing.T) {
 	dir := newRepo(t)
 	m := testManager(t)
-	if _, err := m.Start(common.StartParams{Config: common.AppConfig{Name: "gitapp", Script: "sleep 60", Cwd: dir}}); err != nil {
+	if _, err := m.Start(common.StartParams{Config: func() common.AppConfig { c := shell(t, "gitapp", "sleep 60"); c.Cwd = dir; return c }()}); err != nil {
 		t.Fatal(err)
 	}
 	first := gitRun(t, dir, "rev-parse", "HEAD")

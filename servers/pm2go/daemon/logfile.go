@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -140,6 +141,9 @@ func (t *logTail) feed(b []byte) {
 	t.partial = append([]byte(nil), data...)
 }
 
+// rotateSeq numbers rotated copies.
+var rotateSeq atomic.Uint64
+
 // rotateAfterCopy is a test hook: it runs after the first copy and before the
 // catch-up passes, so a test can append bytes inside the copy window.
 var rotateAfterCopy = func() {}
@@ -155,7 +159,9 @@ const maxCatchUpPasses = 8
 // size check and the truncate itself (microseconds) can still be lost.
 // Caller holds t.mu; f is the open log file.
 func (t *logTail) rotate(f *os.File) {
-	pending := fmt.Sprintf("%s.%d.rot", t.path, time.Now().UnixNano())
+	// The counter keeps two rotations in one clock tick apart: the Windows
+	// clock is coarse, equal names made O_EXCL fail and skipped a rotation.
+	pending := fmt.Sprintf("%s.%d.%d.rot", t.path, time.Now().UnixNano(), rotateSeq.Add(1))
 	out, err := os.OpenFile(pending, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o644)
 	if err != nil {
 		return
