@@ -6,8 +6,8 @@ pm2go uses the repository's existing signed OTA system (`utility/updater`) and r
 
 ## 1. Publishing
 
-- `pm2go` is a release component: `updater.PM2GoProjectName = "pm2go"` in `utility/updater/project.keys.go`, an entry in `utility/deploy/components.go` (package `./servers/pm2go`, binary `pm2go`, targets `linux/amd64` and `linux/arm64`).
-- Why only Linux: the daemon restart (exec, or exit under systemd) and the adoption of children are Linux features; macOS and Windows are development targets and the update commands refuse there ("not supported on this OS").
+- `pm2go` is a release component: `updater.PM2GoProjectName = "pm2go"` in `utility/updater/project.keys.go`, an entry in `utility/deploy/components.go` (package `./servers/pm2go`, binary `pm2go`, targets `linux/amd64`, `linux/arm64` and `windows/amd64`, #233).
+- Platforms: Linux updates by exec in place (or exit under systemd), Windows by rename and service restart (section 9). macOS is a development target and the update commands refuse there ("supported on Linux and Windows only"). Windows is `windows/amd64` only (the release zip has no arm64 build). One release has one version number for all targets; each host fetches the key of its own `os_arch`.
 - KV key: `<ENV>_pm2go_<os>_<arch>`, value `{version, url, sha256, signature}`, signed with the project ed25519 key over `SignedMessage(kvKey, version, sha256)`. Channels are `PRODUCTION`, `STAGING`, `DEVELOP` (`BuildEnv`).
 - Version number: `utility/deploy` builds with `-X main.version=<N> -X ...updater.BuildEnv=<ENV>`. `servers/pm2go/main.go` gets `var version string` and copies it into `cli.Version` when it is set. So `pm2go version`, `common.Hello.Version` and the KV version are the same number. A build without ldflags has `Version "dev"` (number 0) and an empty channel.
 - Dev and manual builds (`BuildEnv == ""`) never update. `pm2go version` and `pm2go update status` say so.
@@ -229,3 +229,14 @@ From the dashboard: server page, Updates card (Check now, Update, Roll back, Pol
 ### What was not verified
 
 The restart path was exercised on macOS (exec and supervisor-style restart with real children, same pids) and by the Linux CI run of the same tests. It has not been run under a real systemd unit or on a Linux arm64 machine; `pm2go-deploy.md` verification for issue #106 should include one update with a real unit.
+
+## 9. Windows (#233)
+
+Windows hosts use the same signed release source, the same commands, the same health gate and the same hub rollout. Only the swap and the restart differ, because a running `pm2go.exe` cannot be overwritten or deleted but can be renamed. Details and the service side are in `pm2go-windows.md`, section "OTA on Windows".
+
+- **Source and verification**: the signed KV release of key `<ENV>_pm2go_windows_amd64` (gzip of `pm2go.exe`), not the GitHub release zip. Verification is the existing chain: ed25519 signature over `(key, version, sha256)`, then the sha256 of the download, size caps, HTTPS only. That is stronger than `SHA256SUMS` (a checksum file from the same server proves no origin) and keeps one update mechanism. `install.ps1` stays the first install and the manual path and keeps using the release zip with `SHA256SUMS`.
+- **Swap** (`daemon/update_swap.go`, `swapByRename`): stage as `pm2go.exe.new.exe` (the name must end in `.exe` for the self-test), self-test it, write the pending file, rename `pm2go.exe` to `pm2go.exe.prev`, rename the staged file to `pm2go.exe`. A failure of the second rename puts the first back. Rollback (`restoreByRename`): rename the current exe to `pm2go.exe.old`, rename `.prev` over `pm2go.exe`, try to delete `.old` (it fails while that image still runs; the next swap or start deletes it).
+- **Restart**: the daemon shuts down the normal way (clean exit path, `releaseJobs` clears KILL_ON_JOB_CLOSE on every job object, state is saved), so the applications keep running and the next daemon adopts them. As a Windows service it then ends with `ErrServiceRestart`, exit code 1; the recovery action of the service (restart after 5 s) starts the new binary. Started from a console (not as a service) it starts a detached copy of itself. Rollback and the automatic rollback after `maxPendingAttempts` use the same path.
+- **Not on Windows**: `PMGO_SUPERVISED` and the systemd `KillMode` check do not exist; free space comes from `GetDiskFreeSpaceEx`.
+- **Hub**: the latest-version cache and `update_apply` are already per `(channel, os, arch)`; a rollout also skips a host whose platform is known to stop below the target version ("no v9 release for windows/amd64").
+- **Tests**: swap and restore by rename on every OS (`daemon/update_swap_test.go`); real rename of a running exe, rollback, service restart error, detached start and free space in the Windows CI job (`daemon/winota_windows_test.go`); hub per-platform tests in `hub/updates_test.go`.

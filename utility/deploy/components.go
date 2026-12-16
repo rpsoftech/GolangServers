@@ -34,10 +34,12 @@ var (
 		{"linux", "amd64"},
 		{"windows", "amd64"},
 	}
-	// pm2go's daemon restart and child adoption are Linux features.
-	linuxTargets = []Target{
+	// pm2go updates itself on Linux (exec in place) and on Windows (rename and
+	// service restart, windows/amd64 only: the release zip has no arm64 build).
+	pm2goTargets = []Target{
 		{"linux", "amd64"},
 		{"linux", "arm64"},
+		{"windows", "amd64"},
 	}
 	desktopTargets = []Target{
 		{"windows", "amd64"},
@@ -73,7 +75,7 @@ var components = []Component{
 		Name:    updater.PM2GoProjectName,
 		Package: "./servers/pm2go",
 		Binary:  "pm2go",
-		Targets: linuxTargets,
+		Targets: pm2goTargets,
 	},
 	{
 		Name:    updater.SohamWhatsappClientProjectName,

@@ -154,8 +154,10 @@ func executablePath() string {
 var otaOverride string
 
 // otaSupported is false where the restart and adoption machinery does not
-// exist (everything but Linux). Tests set it to run on a laptop.
-var otaSupported = runtime.GOOS == "linux" || otaOverride != ""
+// exist (everything but Linux and Windows). Tests set it to run on a laptop.
+var otaSupported = runtime.GOOS == "linux" || runtime.GOOS == "windows" || otaOverride != ""
+
+const otaUnsupportedMsg = "over-the-air updates are supported on Linux and Windows only (this is %s)"
 
 // ExecInstalled starts the binary at the install path in place of this
 // process (or returns when a supervisor will do it). Used after Recover
@@ -436,7 +438,7 @@ func (u *Updater) precheck(p common.UpdateParams, cfg common.UpdateConfig) (chan
 		return "", errors.New("version must be a positive number")
 	}
 	if !otaSupported {
-		return "", fmt.Errorf("over-the-air updates are supported on Linux only (this is %s)", runtime.GOOS)
+		return "", fmt.Errorf(otaUnsupportedMsg, runtime.GOOS)
 	}
 	channel = p.Channel
 	if channel == "" {
@@ -556,7 +558,7 @@ func (u *Updater) fail(action, to string, err error) error {
 
 func (u *Updater) run(ctx context.Context, p common.UpdateParams, cfg common.UpdateConfig, channel string) error {
 	exe := u.d.ExePath
-	newPath, prevPath := exe+".new", exe+".prev"
+	newPath, prevPath := newBinaryPath(exe, stagedExt), exe+".prev"
 	uc, err := u.source(cfg, channel)
 	if err != nil {
 		return u.fail("apply", "", err)
@@ -605,23 +607,17 @@ func (u *Updater) run(ctx context.Context, p common.UpdateParams, cfg common.Upd
 		os.Remove(newPath)
 		return u.fail("apply", to, fmt.Errorf("self-test of the new binary failed: %w", err))
 	}
-	// Keep the current binary. A hard link leaves the running inode alone.
-	os.Remove(prevPath)
-	if err := os.Link(exe, prevPath); err != nil {
-		if err := copyFile(exe, prevPath); err != nil {
-			os.Remove(newPath)
-			return u.fail("apply", to, fmt.Errorf("keep the old binary: %w", err))
-		}
-	}
 	pend := pendingUpdate{From: u.d.Version, To: to, Channel: channel, StartedAt: u.d.Now().UnixMilli()}
 	if err := writeJSONAtomic(common.UpdatePendingFile(), pend, 0o600); err != nil {
 		os.Remove(newPath)
 		return u.fail("apply", to, err)
 	}
-	if err := os.Rename(newPath, exe); err != nil {
+	// Keep the current binary as .prev and put the new one in its place
+	// (hard link and rename on Linux, rename and rename on Windows).
+	if err := installNew(exe, newPath, prevPath); err != nil {
 		os.Remove(common.UpdatePendingFile())
 		os.Remove(newPath)
-		return u.fail("apply", to, fmt.Errorf("install the new binary: %w", err))
+		return u.fail("apply", to, err)
 	}
 	u.mutateState(func(s *updateState) { s.LastState, s.LastError, s.Latest = "", "", rel.Version })
 	u.setPhase(common.UpdateRestarting)
@@ -646,7 +642,7 @@ func (u *Updater) Rollback(ctx context.Context, remote bool) error {
 	}
 	defer u.opMu.Unlock()
 	if !otaSupported {
-		return fmt.Errorf("over-the-air updates are supported on Linux only (this is %s)", runtime.GOOS)
+		return fmt.Errorf(otaUnsupportedMsg, runtime.GOOS)
 	}
 	if err := u.d.CheckUnit(); err != nil {
 		return err
@@ -674,7 +670,7 @@ func (u *Updater) restorePrev() error {
 	if _, err := os.Stat(prev); err != nil {
 		return errors.New("there is no previous version to roll back to")
 	}
-	if err := os.Rename(prev, u.d.ExePath); err != nil {
+	if err := restoreBinary(u.d.ExePath, prev); err != nil {
 		return fmt.Errorf("restore the previous binary: %w", err)
 	}
 	return nil
@@ -686,6 +682,9 @@ func (u *Updater) restorePrev() error {
 // returns true when it restored the previous binary and the caller must
 // start that one (execSelf).
 func (u *Updater) Recover() (restart bool, err error) {
+	if u.d.ExePath != "" {
+		_ = os.Remove(staleOldPath(u.d.ExePath)) // Windows: the image that ran before the last swap
+	}
 	p := readPending()
 	if p == nil {
 		return false, nil

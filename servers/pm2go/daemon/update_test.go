@@ -387,11 +387,11 @@ func TestRefusals(t *testing.T) {
 		}
 		f.untouched()
 	})
-	t.Run("not linux", func(t *testing.T) {
+	t.Run("unsupported OS", func(t *testing.T) {
 		f := newOTA(t, nil)
 		otaSupported = false
 		f.publishHelper(2, "ok")
-		if err := f.u.Apply(context.Background(), common.UpdateParams{}); err == nil || !strings.Contains(err.Error(), "Linux only") {
+		if err := f.u.Apply(context.Background(), common.UpdateParams{}); err == nil || !strings.Contains(err.Error(), "Linux and Windows only") {
 			t.Fatalf("err = %v", err)
 		}
 		f.untouched()

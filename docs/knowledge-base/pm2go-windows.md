@@ -105,12 +105,18 @@ Refused when the app is started, as one error that names every option, for examp
 
 **Run as another account** (item 5 of the issue) is **not implemented**: it needs a stored credential, `LogonUser` and `CreateProcessAsUser`, a place to keep the secret and a decision on the profile and desktop, which is a design of its own. `uid` and `gid` are refused with the message above. Split out as a follow-up.
 
-## OTA on Windows
+## OTA on Windows (#233)
 
-Unchanged: over-the-air updates are Linux only (`otaSupported`); the running exe cannot be replaced. Updating a Windows host is `install.ps1` (stops the service, swaps by rename, starts it). A rename-and-restart OTA is a follow-up.
+A Windows host updates itself from the hub (`update_apply`, rollout, auto mode) or by `pm2go update apply`, the same as Linux; design in `pm2go-ota.md`, section 9.
+
+- The running exe is renamed, not replaced: `pm2go.exe` becomes `pm2go.exe.prev`, the verified `pm2go.exe.new.exe` becomes `pm2go.exe`. `pm2go update rollback` and the automatic rollback (third start without a healthy gate) put `.prev` back by the same rename trick.
+- Restart: the daemon exits cleanly (applications keep running, `releaseJobs`), with exit code 1 under the service so the SCM recovery action starts the new binary after 5 s. The next daemon adopts the applications by pid, creation time and command line. Apps are not restarted, the hub sees the host offline for a few seconds.
+- Source: the signed release of `windows/amd64` (gzip of the exe, ed25519 signature and sha256), published by the normal release pipeline. Not the zip from the GitHub release: `install.ps1` keeps that for first installs.
+- Install directory: `C:\Program Files\pm2go` is writable for LocalSystem, so the service can update itself. An exe in a directory the daemon account cannot write is refused before the download.
+- `install.ps1` still works and is the first install path.
 
 ## Verification
 
 Automated in the Windows CI job (`tests on windows`): start, graceful stop, forced tree stop, restart and reload, exit code names, restart policy, `stop_exit_codes`, batch file with spaces and non-ASCII path, adoption after a (simulated) daemon exit, job close and release, creation time identity, rotation while the writer holds the file, retry under a sharing violation, and the real `pm2go __ctrlbreak` command. The shared Linux supervisor tests (`manager_test.go`, `restart_test.go`, ...) stay `!windows` because they use `sh`; the Windows file repeats the policy checks with the test binary as the application.
 
-**Not done on a real Windows server** by the author of this change (none available): see the pull request for what was run by hand. Not covered by any test: a GUI application, an app that creates its own console, a Server 2019 host, and the daemon killed while it supervises (modelled by closing the job handle in `TestWinJobClosedEndsTheTreeAndReleaseKeepsIt`).
+**Not done on a real Windows server** by the author of this change (none available): see the pull request for what was run by hand. OTA on Windows: swap of a running exe, rollback, restart error and detached start run in the Windows CI job; the full path (service restart by the SCM, adoption after it, hub rollout to a Windows host) was not run on a real Windows machine. Not covered by any test: a GUI application, an app that creates its own console, a Server 2019 host, and the daemon killed while it supervises (modelled by closing the job handle in `TestWinJobClosedEndsTheTreeAndReleaseKeepsIt`).
