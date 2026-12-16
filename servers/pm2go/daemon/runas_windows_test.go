@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -43,7 +44,7 @@ func init() {
 	_ = os.WriteFile(base+".user", []byte(who), 0o644)
 	_ = os.WriteFile(base+".profile", []byte(os.Getenv("USERPROFILE")), 0o644)
 	_ = os.WriteFile(base+".up", []byte("up"), 0o644)
-	select {} // ended by Ctrl+Break, the job or a kill
+	time.Sleep(time.Hour) // ended by Ctrl+Break, the job or a kill (select {} would end with a deadlock error)
 }
 
 func randHex(t *testing.T, n int) string {
