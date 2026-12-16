@@ -57,6 +57,7 @@ func (p *Proc) spawn() (*child, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer releaseCred(cmd) // run_as: the logon token is only needed to create the process
 	cg, err := p.cgroupFor()
 	if err != nil {
 		return nil, err

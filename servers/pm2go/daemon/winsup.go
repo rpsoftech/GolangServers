@@ -29,7 +29,7 @@ func unsupportedOnWindows(goos string, cfg common.AppConfig) error {
 	}
 	add(cfg.Listen != "" || cfg.ListenNetwork != "", "listen", "a shared listening socket needs inherited descriptors, which Windows cannot pass")
 	add(cfg.WaitReady, "wait_ready", "readiness is reported through an inherited descriptor")
-	add(cfg.UID != "" || cfg.GID != "", "uid/gid", "dropping to another user is Linux only; running as another Windows account is not implemented yet")
+	add(cfg.UID != "" || cfg.GID != "", "uid/gid", "dropping to another user is Linux only; use run_as to run as another Windows account")
 	add(cfg.MemoryLimit != "" || cfg.CPULimit != 0 || cfg.PidsLimit != 0, "memory_limit/cpu_limit/pids_limit", "cgroup limits are Linux only; max_memory_restart works on Windows")
 	if len(keys) == 0 {
 		return nil
@@ -38,7 +38,12 @@ func unsupportedOnWindows(goos string, cfg common.AppConfig) error {
 }
 
 // platformUnsupported is unsupportedOnWindows for the running OS.
-func platformUnsupported(cfg common.AppConfig) error { return unsupportedOnWindows(runtime.GOOS, cfg) }
+func platformUnsupported(cfg common.AppConfig) error {
+	if err := unsupportedOnWindows(runtime.GOOS, cfg); err != nil {
+		return err
+	}
+	return runAsPreflight(cfg) // run_as: right system, credential stored
+}
 
 // windowsInterpreter picks the program that runs a script by its extension:
 // batch files through cmd.exe, PowerShell scripts through powershell.exe.

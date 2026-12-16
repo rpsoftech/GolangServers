@@ -517,7 +517,7 @@
               },
               "raw": "{\n  \"action\": \"restart\",\n  \"target\": \"api\"\n}"
             },
-            "description": "Role: operator\n\nOperators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator). The config of `start` may carry `stop_command`, see the schema.",
+            "description": "Role: operator\n\nOperators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator). The config of `start` may carry `stop_command` and, for a Windows host, `run_as`, see the schema.",
             "header": [
               {
                 "key": "Content-Type",

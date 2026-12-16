@@ -153,6 +153,9 @@ func printDescribe(w io.Writer, i common.ProcessInfo) {
 	if i.Config.StopCommand != "" {
 		row("stop command", i.Config.StopCommand)
 	}
+	if i.Config.RunAs != "" {
+		row("run as", i.Config.RunAs) // the account name only; the password is never part of the config
+	}
 	row("out log", i.OutLog)
 	row("error log", i.ErrLog)
 	row("created", time.UnixMilli(i.CreatedAt).Format(time.RFC3339))

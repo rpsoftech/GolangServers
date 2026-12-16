@@ -35,6 +35,12 @@ func (m *Manager) checkBatch(cfgs []common.AppConfig) []common.Problem {
 	}
 	ps := common.Blocking(common.ValidateApps("", cfgs, false), false)
 	for _, c := range cfgs {
+		if c.RunAs != "" { // right system and a stored credential, before anything starts
+			if err := runAsPreflight(c); err != nil {
+				ps = append(ps, common.Problem{App: c.Name, Key: "run_as", Msg: err.Error()})
+			}
+			continue
+		}
 		if _, err := resolveCred(c); err != nil {
 			ps = append(ps, common.Problem{App: c.Name, Key: "uid", Msg: err.Error()})
 		}

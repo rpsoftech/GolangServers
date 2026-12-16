@@ -37,7 +37,13 @@ func (p *Proc) requestStop(pid int, timeout time.Duration) (cancel func()) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	go func() {
-		err := runStopCommand(ctx, cfg, cred, env)
+		var err error
+		if cred == nil { // an app adopted after a daemon restart was not built here: resolve its account again
+			cred, err = resolveCred(cfg)
+		}
+		if err == nil {
+			err = runStopCommand(ctx, cfg, cred, env)
+		}
 		if err == nil || ctx.Err() == context.Canceled {
 			return // stopped through the command, or the process is already gone
 		}
@@ -75,9 +81,10 @@ func runStopCommand(ctx context.Context, cfg common.AppConfig, cred *credential,
 		if err := applyCred(cmd, cred); err != nil {
 			return err
 		}
+		defer releaseCred(cmd) // run_as: the logon token is only needed to create the process
 	}
 	if err := cmd.Start(); err != nil {
-		return err
+		return startHint(cmd, err)
 	}
 	waited := make(chan error, 1)
 	go func() { waited <- cmd.Wait() }()

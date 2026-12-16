@@ -97,13 +97,13 @@ Refused when the app is started, as one error that names every option, for examp
 |--------|-----|
 | `listen`, `listen_network` (shared socket) | needs inherited descriptors |
 | `wait_ready` | readiness is an inherited descriptor |
-| `uid`, `gid` | Linux privilege drop |
+| `uid`, `gid` | Linux privilege drop. Use `run_as` (below) to run as another Windows account |
 | `memory_limit`, `cpu_limit`, `pids_limit` | cgroup v2. `max_memory_restart` works |
 | `startup --user`, `--enable-linger`, `--delegate` | systemd user units. `startup` registers the one Windows service |
 
 `pm2go help` on Windows no longer lists them. The dashboard has no form to set these options, and it shows limits only when the host reports them, so there was nothing to hide there.
 
-**Run as another account** (item 5 of the issue) is **not implemented**: it needs a stored credential, `LogonUser` and `CreateProcessAsUser`, a place to keep the secret and a decision on the profile and desktop, which is a design of its own. `uid` and `gid` are refused with the message above. Split out as a follow-up.
+**Run as another account** (#231) is `run_as`, a stored credential and `CreateProcessAsUser`: see [pm2go-run-as.md](pm2go-run-as.md). In short: `pm2go credential set .\svc` (elevated shell, DPAPI machine scope, directory limited to SYSTEM and Administrators), then `pm2go start app.exe --run-as .\svc`. The password is never in the config, `describe`, the hub or logs. The pm2go service (LocalSystem) can start processes as another account; a daemon run by hand from an administrator shell cannot (missing privilege).
 
 ## OTA on Windows (#233)
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/user"
+	"runtime"
 	"strconv"
 
 	"github.com/rpsoftech/golang-servers/servers/pm2go/common"
@@ -17,6 +18,11 @@ type credential struct {
 	user     string   // user name when known; "" when only the gid is set or the uid has no entry
 	home     string
 	label    string // shown on the dashboard, for example "deploy:staff"
+
+	// run_as on Windows (runas.go): the account, and the environment names the
+	// app sets itself, which the account's own values must not replace.
+	winAccount string
+	explicit   map[string]bool
 }
 
 // Seams of the credential layer. Tests replace them with fakes; the Linux
@@ -45,6 +51,9 @@ func isNumber(s string) (uint32, bool) {
 // when neither is set. Every failure is an error for the caller: running as
 // another user is never silently ignored.
 func resolveCred(cfg common.AppConfig) (*credential, error) {
+	if cfg.RunAs != "" {
+		return resolveRunAs(cfg)
+	}
 	uidS, gidS := string(cfg.UID), string(cfg.GID)
 	if uidS == "" && gidS == "" {
 		return nil, nil
@@ -148,6 +157,12 @@ func appendUnique(l []uint32, v uint32) []uint32 {
 
 // env returns the HOME, USER and LOGNAME of the user for keys not in set.
 func (c *credential) env(set map[string]bool) []string {
+	if c != nil && c.winAccount != "" { // the account's variables are merged when the token is applied
+		for k := range set {
+			c.explicit[k] = true
+		}
+		return nil
+	}
 	if c == nil || c.user == "" {
 		return nil
 	}
@@ -162,7 +177,7 @@ func (c *credential) env(set map[string]bool) []string {
 
 // chown gives the files the daemon created for the child to its user and group.
 func (c *credential) chown(paths ...string) error {
-	if c == nil {
+	if c == nil || c.winAccount != "" { // a Windows child writes through the handles it inherits
 		return nil
 	}
 	for _, p := range paths {
@@ -171,4 +186,24 @@ func (c *credential) chown(paths ...string) error {
 		}
 	}
 	return nil
+}
+
+// runAsGOOS is the system run_as is resolved for; tests change it.
+var runAsGOOS = runtime.GOOS
+
+// resolveRunAs turns run_as into a credential. The password is not read here:
+// it is opened when the child starts (applyCred).
+func resolveRunAs(cfg common.AppConfig) (*credential, error) {
+	if runAsGOOS != "windows" {
+		return nil, errRunAsPlatform
+	}
+	a, err := parseRunAs(cfg.RunAs)
+	if err != nil {
+		return nil, err
+	}
+	c := &credential{winAccount: a.String(), label: a.String(), explicit: map[string]bool{}}
+	for k := range cfg.Env {
+		c.explicit[k] = true
+	}
+	return c, nil
 }
