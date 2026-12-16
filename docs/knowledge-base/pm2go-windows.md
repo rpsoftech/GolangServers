@@ -65,7 +65,7 @@ pm2go starts, stops, restarts and supervises `.exe` files, `.bat` and `.cmd` fil
 1. **Graceful**: `pm2go __ctrlbreak <pid>` runs as a short helper process. It attaches to the child's console (the daemon, often a service, has none) and sends `CTRL_BREAK_EVENT` to the child's process group. A program that handles it (Go `os.Interrupt`, Node `SIGINT`, Python `KeyboardInterrupt`) shuts down cleanly. A console program without a handler ends. A GUI program without a console ignores it. When the event cannot be delivered at all (the helper fails, or the process has no console) the tree is ended at once instead of waiting for `kill_timeout`. A Go test binary never runs as the helper (it would run its whole suite): the default helper returns nothing inside one, which means an immediate kill in tests.
 2. **Forced**: after `kill_timeout`, `TerminateJobObject` ends the whole tree, grandchildren included. If a process could not join a job (it was already in a job that forbids nesting), the tree is found by walking parent ids from a process snapshot and each process is terminated.
 3. `sendSignal`: `KILL` ends the tree, `TERM`, `INT`, `HUP`, `QUIT` all send the graceful CTRL_BREAK_EVENT. Other names are refused.
-4. A configured stop command (as the issue mentions) was **not** added: it needs a new field in `common.AppConfig`, a hot file shared with every component. CTRL_BREAK_EVENT plus the kill timeout covers console programs. Candidate for a follow-up.
+4. A configured stop command (`stop_command`, #232) runs before the CTRL_BREAK_EVENT and replaces it when it succeeds; the signal and the kill after `kill_timeout` stay as fallback. Details: [pm2go-stop-command.md](pm2go-stop-command.md).
 
 ## No orphans, and daemon restarts
 

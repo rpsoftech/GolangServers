@@ -44,7 +44,7 @@ Agents dial out to the hub (no inbound port on hosts). The hub never connects to
 ## Supervisor behaviour
 
 - **Restart policy** matches PM2: a run shorter than `min_uptime` (default 1000 ms) is unstable. `max_restarts` (default 16) counts consecutive unstable runs, then status is `errored`. Stable runs reset the count. `exp_backoff_restart_delay` doubles per consecutive unstable run, capped at 15 s; otherwise `restart_delay`. `stop_exit_codes` end supervision.
-- **Stop**: SIGTERM to the process group, SIGKILL after `kill_timeout` (default 1600 ms). Each child has its own process group.
+- **Stop**: SIGTERM to the process group, SIGKILL after `kill_timeout` (default 1600 ms). Each child has its own process group. With `stop_command` the command runs first and the signal is only the fallback: [pm2go-stop-command.md](pm2go-stop-command.md).
 - **Resource limits** (`memory_limit`, `cpu_limit`, `pids_limit`) put an app into a cgroup v2 leaf on Linux, see `pm2go-cgroups.md`. A start with limits fails when cgroup v2 is unusable.
 - **Soft restarts** (`watch`, `cron_restart`, `max_memory_restart`, and a failing `health_check` with `action: restart`, see `pm2go-health.md`) kill and restart at once, count in `restarts`, never count as unstable, and are reported with their own reason.
 - **Instances**: `instances: N` runs N processes under one name (`PMGO_INSTANCE_ID` 0..N-1). `scale` changes the count live. `reload` restarts one instance at a time and waits for each to stay up for `min_uptime` (or to signal ready with `wait_ready`). To share one port between instances see **Shared socket and `wait_ready`**.

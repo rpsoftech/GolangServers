@@ -326,7 +326,7 @@ paths:
       operationId: sendCommand
       tags: [servers]
       summary: Send a process command to a host (restart, stop, reload, scale, flush, save, ...)
-      description: Operators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator).
+      description: Operators may restart, stop, reload, scale and flush. The actions `delete` and `start` need role admin, checked in the handler (403 for an operator). The config of `start` may carry `stop_command`, see the schema.
       x-pm2go-role: operator
       parameters: [{$ref: "#/components/parameters/ServerName"}]
       requestBody:
@@ -1655,7 +1655,7 @@ components:
         action: {type: string, enum: [restart, stop, reload, delete, flush, scale, start, save]}
         target: {type: string, description: Process name or id; not needed for save and start}
         count: {type: integer, description: Instances for scale}
-        config: {type: object, description: App config for start}
+        config: {type: object, description: "App config for start. Optional key `stop_command` (string): a command the daemon runs to stop the app, before the stop signal; signal and kill follow after `kill_timeout` when it fails or the app is still running"}
     LogLine:
       type: object
       properties: {ts: {type: integer}, proc: {type: string}, stream: {type: string}, line: {type: string}}

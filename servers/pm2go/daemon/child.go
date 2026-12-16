@@ -155,13 +155,13 @@ func readReady(r *os.File, ready chan struct{}) {
 	}
 }
 
-// terminate sends SIGTERM to the child's group and escalates to SIGKILL after
+// terminate runs the stop command, or sends SIGTERM to the child's group, and escalates to SIGKILL after
 // the kill timeout. It returns once the process is gone.
 func (p *Proc) terminate(c *child) {
 	p.mu.Lock()
 	timeout := time.Duration(p.cfg.KillTimeoutOrDefault()) * time.Millisecond
 	p.mu.Unlock()
-	signalGroup(c.pid, false)
+	defer p.requestStop(c.pid, timeout)()
 	select {
 	case <-c.waitCh:
 	case <-time.After(timeout):

@@ -70,6 +70,7 @@ type AppConfig struct {
 	MemoryLimit              ByteSize                     `json:"memory_limit,omitempty"`    // cgroup v2 memory.max, "512M", "2G" or bytes (Linux, see pm2go-cgroups.md)
 	CPULimit                 float64                      `json:"cpu_limit,omitempty"`       // cgroup v2 cpu.max in cores, for example 1.5
 	PidsLimit                int                          `json:"pids_limit,omitempty"`      // cgroup v2 pids.max
+	StopCommand              string                       `json:"stop_command,omitempty"`    // run first to stop the app, signal and kill follow after kill_timeout (stopcmd.go)
 	// Monitor-only entries (monitor.go): pm2go only watches a process that something else started.
 	MonitorOnly    bool          `json:"monitor_only,omitempty"`
 	Match          *MonitorMatch `json:"match,omitempty"`           // how to find the process of a monitor-only entry

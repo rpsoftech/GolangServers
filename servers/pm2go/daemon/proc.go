@@ -158,7 +158,7 @@ func (p *Proc) requestRestart(reason string) {
 	}
 }
 
-// Stop signals the child, waits for the kill timeout, then kills the group.
+// Stop runs the stop command or signals the child, waits for the kill timeout, then kills the group.
 func (p *Proc) Stop() {
 	p.mu.Lock()
 	if p.done == nil {
@@ -177,7 +177,7 @@ func (p *Proc) Stop() {
 	p.mu.Unlock()
 
 	if pid > 0 {
-		signalGroup(pid, false)
+		defer p.requestStop(pid, timeout)()
 	}
 	select {
 	case <-done:
