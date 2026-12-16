@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/user"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -36,8 +35,10 @@ func init() {
 		return
 	}
 	who := "?"
-	if u, err := user.Current(); err == nil {
-		who = u.Username
+	if tu, err := windows.GetCurrentProcessToken().GetTokenUser(); err == nil {
+		if acct, dom, _, err := tu.User.Sid.LookupAccount(""); err == nil {
+			who = dom + `\` + acct
+		}
 	}
 	_ = os.WriteFile(base+".user", []byte(who), 0o644)
 	_ = os.WriteFile(base+".profile", []byte(os.Getenv("USERPROFILE")), 0o644)
