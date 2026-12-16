@@ -67,10 +67,7 @@ func Run(opts Options) error {
 		fmt.Fprintln(os.Stderr, "pm2go: update recovery:", err)
 	} else if restart {
 		fmt.Fprintln(os.Stderr, "pm2go: the new version did not start healthy; restarting the previous one")
-		if err := execSelf(upd.d.ExePath); err != nil {
-			return err
-		}
-		return nil
+		return execSelf(upd.d.ExePath)
 	}
 	_ = os.Remove(sock)
 	ln, err := net.Listen("unix", sock)
@@ -172,6 +169,9 @@ func Run(opts Options) error {
 		// An update replaced the binary: start it in this process's place.
 		// The applications keep running and the new daemon adopts them.
 		if err := execSelf(upd.d.ExePath); err != nil {
+			if errors.Is(err, ErrServiceRestart) {
+				return err // the service manager starts the new binary
+			}
 			// The new binary cannot be started: put the old one back.
 			if rerr := upd.restorePrev(); rerr == nil {
 				upd.recordRollback(&pendingUpdate{From: opts.Version}, fmt.Errorf("could not start the new binary: %w", err), true)
