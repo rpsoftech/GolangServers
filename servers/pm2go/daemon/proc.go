@@ -331,6 +331,7 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 		}
 	}
 	if err := p.ensureLogs(true); err != nil {
+		releaseCred(cmd) // run_as: the logon token is not needed any more
 		return nil, err
 	}
 	// The child writes straight to the files (no pipe), so it survives the daemon.
@@ -601,6 +602,12 @@ func (p *Proc) info() common.ProcessInfo {
 // daemon's own user. It is looked up once per uid and gid setting. Caller
 // holds p.mu.
 func (p *Proc) userLabel() string {
+	if p.cfg.RunAs != "" {
+		if a, err := common.ParseAccount(p.cfg.RunAs); err == nil {
+			return a.String()
+		}
+		return p.cfg.RunAs
+	}
 	if p.cfg.UID == "" && p.cfg.GID == "" {
 		return ""
 	}

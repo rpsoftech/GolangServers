@@ -143,6 +143,38 @@ jobs:
       - name: Test
         run: go test -count=1 -timeout 15m ./servers/pm2go/...
 
+      # run_as (#231) again with -v: the tests that need a new local user or the
+      # SeAssignPrimaryTokenPrivilege skip themselves when the runner cannot, and the
+      # log must show which ran (docs/knowledge-base/pm2go-run-as.md).
+      - name: Windows run_as tests (verbose)
+        run: go test -count=1 -timeout 10m -run "TestWinRunAs|TestWinCredential|TestWinLogon" -v ./servers/pm2go/daemon
+
+      # The token path of run_as needs SeAssignPrimaryTokenPrivilege, which an administrator
+      # does not hold but LocalSystem (the account of the pm2go service) does. Run the test
+      # binary as SYSTEM through a one-shot scheduled task, and fail unless the test passed
+      # (not skipped): this is the real CreateProcessAsUser path (#231).
+      - name: Windows run_as token path as SYSTEM
+        shell: pwsh
+        run: |
+          $dir = $env:RUNNER_TEMP
+          go test -c -o "$dir\daemon.test.exe" ./servers/pm2go/daemon
+          $log = "$dir\runas-system.log"
+          Remove-Item $log -ErrorAction SilentlyContinue
+          Set-Content -Path "$dir\runas-system.cmd" -Value "@echo off`r`n`"$dir\daemon.test.exe`" -test.v -test.timeout 8m -test.run `"TestWinRunAs|TestWinCredential|TestWinLogon`" > `"$log`" 2>&1`r`necho EXIT=%ERRORLEVEL% >> `"$log`""
+          schtasks /create /tn pm2go-runas-test /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /tr "cmd /c `"$dir\runas-system.cmd`"" /f
+          if ($LASTEXITCODE -ne 0) { throw "cannot create the scheduled task" }
+          schtasks /run /tn pm2go-runas-test
+          $end = (Get-Date).AddMinutes(9)
+          while ((Get-Date) -lt $end) {
+            Start-Sleep -Seconds 5
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern '^EXIT=' -Quiet)) { break }
+          }
+          schtasks /delete /tn pm2go-runas-test /f
+          if (-not (Test-Path $log)) { throw "the task wrote no log" }
+          Get-Content $log
+          if (-not (Select-String -Path $log -Pattern '^EXIT=0' -Quiet)) { throw "the run_as tests failed or timed out" }
+          if (-not (Select-String -Path $log -Pattern '^--- PASS: TestWinRunAsStartsAsTheAccountAndStops' -Quiet)) { throw "the token path test did not pass (skipped?)" }
+
       # The runner is elevated: register a real (throw-away) Windows service, check that the
       # daemon answers, that a killed daemon is restarted by the Service Control Manager and
       # that unstartup removes it (docs/knowledge-base/pm2go-windows.md).

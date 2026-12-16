@@ -31,6 +31,7 @@ Usage: pm2go <command> [args]
   ecosystem|init [--yaml] [--force]   write a sample ecosystem.json or ecosystem.yaml
   serve <dir> [port] [--spa] [--name N] [--host ADDR]   serve a static directory as an app
   report [--lines N]      diagnostics for bug reports (no secrets)
+  credential set|list|verify|rm <account>   passwords of the accounts apps run as (--run-as, Windows)
   link --hub URL (--key-file FILE | --key-stdin) [--name MACHINE] [--hub-ca FILE]   connect this host to a hub (--key KEY works but shows in ps)
   unlink                  disconnect from the hub
   hub [--listen :8080]    run the web dashboard server (--check-config, --log-level, --log-format; hub test-alert)
@@ -54,7 +55,7 @@ Usage: pm2go <command> [args]
 start flags:
   --name, --cwd, --interpreter, --namespace, --env KEY=VAL (repeatable),
   --no-autorestart, --max-restarts N, --min-uptime MS, --restart-delay MS,
-  --exp-backoff-restart-delay MS, --kill-timeout MS, --stop-command CMD, --only a,b (ecosystem),
+  --exp-backoff-restart-delay MS, --kill-timeout MS, --stop-command CMD, --run-as ACCOUNT (Windows), --only a,b (ecosystem),
   --env-profile NAME (ecosystem env_<NAME>), --instances N, --watch,
   --ignore-watch a,b, --cron-restart "0 4 * * *", --max-memory-restart MB,
   --log-max-size MB (-1 off), --log-retain N, --stop-exit-codes 0,2,
@@ -99,6 +100,8 @@ func Main(args []string) int {
 	switch cmd {
 	case "daemon":
 		err = cmdDaemon(rest)
+	case "credential", "credentials":
+		err = cmdCredential(rest)
 	case "hub":
 		hub.Version = Version
 		err = hub.Run(rest)
@@ -203,6 +206,7 @@ type startOpts struct {
 	monitorOnly                        bool
 	mExe, mPath, mCmd, mPid, mSvc      string
 	stopCmd                            string
+	runAs                              string
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -220,6 +224,7 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.IntVar(&o.backoff, "exp-backoff-restart-delay", 0, "base ms for exponential backoff")
 	fs.IntVar(&o.killT, "kill-timeout", 0, "ms before SIGKILL")
 	fs.StringVar(&o.stopCmd, "stop-command", "", "command that stops the app (run first, signal and kill follow after kill-timeout)")
+	fs.StringVar(&o.runAs, "run-as", "", `Windows account the app runs as (DOMAIN\user, .\user or user@domain); its password: pm2go credential set`)
 	fs.StringVar(&o.only, "only", "", "comma separated app names (ecosystem)")
 	fs.StringVar(&o.profile, "env-profile", "", "ecosystem env_<name> block")
 	fs.IntVar(&o.instances, "instances", 0, "number of instances")
@@ -337,6 +342,7 @@ func buildStartConfig(o *startOpts, target string, scriptArgs []string) (common.
 	}
 	c.UID, c.GID = common.IDRef(strings.TrimSpace(o.uid)), common.IDRef(strings.TrimSpace(o.gid))
 	c.StopCommand = strings.TrimSpace(o.stopCmd)
+	c.RunAs = strings.TrimSpace(o.runAs)
 	c.MergeLogs, c.Time, c.LogDateFormat = o.mergeLogs, o.timeStamps, o.logDateFormat
 	for _, f := range o.envFiles { // stored absolute: the daemon resolves relative paths against cwd, the user typed them against the shell's
 		abs, err := filepath.Abs(f)
