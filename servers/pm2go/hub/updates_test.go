@@ -595,3 +595,63 @@ func TestLatestCache(t *testing.T) {
 		t.Fatalf("latest = %+v", l)
 	}
 }
+
+// A Windows host is asked about, and offered, the windows/amd64 release only.
+func TestLatestCacheAsksEachPlatformOnce(t *testing.T) {
+	e := setup(t)
+	e.reg.upd.now = func() time.Time { return e.clock }
+	asked := map[string]int{}
+	e.reg.upd.fetch = func(_ context.Context, ch, osName, arch string) (int, error) {
+		asked[osName+"/"+arch]++
+		if osName == "windows" {
+			return 5, nil
+		}
+		return 9, nil
+	}
+	for n, osName := range map[string]string{"lin": "linux", "win1": "windows", "win2": "windows"} {
+		e.setSnapshot(n, 1)
+		e.reg.mu.Lock()
+		e.reg.servers[n].Hello = common.Hello{Machine: n, OS: osName, Arch: "amd64", Version: "3"}
+		e.reg.servers[n].Update = &common.UpdateStatus{Version: "3", VersionNum: 3, Channel: "STAGING", Published: true, OS: osName, Arch: "amd64"}
+		e.reg.mu.Unlock()
+	}
+	e.reg.RefreshLatest(context.Background())
+	if asked["windows/amd64"] != 1 || asked["linux/amd64"] != 1 || len(asked) != 2 {
+		t.Fatalf("lookups = %v", asked)
+	}
+	st, _ := e.reg.State("win1")
+	if v := e.reg.updateViewOf(st); v.Latest != 5 {
+		t.Fatalf("windows host sees latest %d, want its own platform's 5", v.Latest)
+	}
+	// A rollout to v9 skips the Windows host: its platform stops at v5.
+	ro, f, _ := newRolloutEnv(t, "lin", "win")
+	f.mutate("win", func(s *ServerState) { s.Hello.OS, s.Update.OS = "windows", "windows" })
+	r, err := ro.Start(RolloutRequest{Version: 9, Channel: "STAGING"}, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hs := hostStates(t, ro, r.ID); hs["win"] != hostWaiting || hs["lin"] != hostWaiting {
+		t.Fatalf("without platform knowledge both stay eligible: %v", hs)
+	}
+	ro2, f2, _ := newRolloutEnv(t, "lin", "win")
+	f2.mutate("win", func(s *ServerState) { s.Hello.OS, s.Update.OS = "windows", "windows" })
+	ro2.fleet = platformFleet{f2, map[string]int{"windows": 5, "linux": 9}}
+	r2, err := ro2.Start(RolloutRequest{Version: 9, Channel: "STAGING"}, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hs := hostStates(t, ro2, r2.ID); hs["win"] != hostSkipped || hs["lin"] != hostWaiting {
+		t.Fatalf("windows host must be skipped: %v", hs)
+	}
+}
+
+// platformFleet adds the per-platform release knowledge the registry has.
+type platformFleet struct {
+	*updFleet
+	latest map[string]int
+}
+
+func (p platformFleet) latestFor(s ServerState) (latestInfo, bool) {
+	v, ok := p.latest[s.Hello.OS]
+	return latestInfo{Version: v, OS: s.Hello.OS, Arch: s.Hello.Arch}, ok
+}

@@ -21,7 +21,7 @@ Format: `- <date>: <decision>. Why: <reason>.`
 - 2026-12-15: adoption identity is pid plus creation time (FILETIME) plus command line; exit is observed by waiting on the process handle; adopted processes join a new job. Why: Windows equivalent of the Linux start-time check.
 - 2026-12-15: `listen`, `wait_ready`, `uid`/`gid`, cgroup limits are refused at start on Windows with one error naming every option; `startup --user` is refused; help hides them. Why: they cannot work (inherited descriptors, uid drop, cgroups, systemd).
 - 2026-12-15: run as another account is not implemented. Why: needs a stored credential and `CreateProcessAsUser` design; follow-up.
-- 2026-12-15: OTA stays Linux only; `install.ps1` is the Windows update path. Why: the running exe cannot be replaced; rename-and-restart is a follow-up.
+- 2026-12-15: OTA stayed Linux only in this issue; rename-and-restart OTA was done in #233.
 - 2026-12-15: the Linux supervisor tests stay `!windows`; Windows has its own tests using the test binary as the application. Why: those tests use `sh` and Unix signals.
 
 ## Log
