@@ -143,6 +143,12 @@ jobs:
       - name: Test
         run: go test -count=1 -timeout 15m ./servers/pm2go/...
 
+      # run_as (#231) again with -v: the tests that need a new local user or the
+      # SeAssignPrimaryTokenPrivilege skip themselves when the runner cannot, and the
+      # log must show which ran (docs/knowledge-base/pm2go-run-as.md).
+      - name: Windows run_as tests (verbose)
+        run: go test -count=1 -timeout 10m -run "TestWinRunAs|TestWinCredential|TestWinLogon" -v ./servers/pm2go/daemon
+
       # The runner is elevated: register a real (throw-away) Windows service, check that the
       # daemon answers, that a killed daemon is restarted by the Service Control Manager and
       # that unstartup removes it (docs/knowledge-base/pm2go-windows.md).
