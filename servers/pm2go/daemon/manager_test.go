@@ -1,5 +1,3 @@
-//go:build !windows
-
 package daemon
 
 import (
@@ -14,8 +12,9 @@ import (
 func testManager(t *testing.T) *Manager {
 	t.Helper()
 	t.Setenv("PMGO_HOME", t.TempDir())
+	prepareForTest(t)
 	m := NewManager()
-	t.Cleanup(m.StopAll)
+	t.Cleanup(func() { stopForTest(m) })
 	return m
 }
 
@@ -36,11 +35,6 @@ func waitFor(t *testing.T, m *Manager, name string, pred func(common.ProcessInfo
 	}
 	t.Fatalf("condition not met for %s, last: status=%s restarts=%d unstable=%d", name, last.Status, last.Restarts, last.Unstable)
 	return last
-}
-
-func shell(t *testing.T, name, script string) common.AppConfig {
-	t.Helper()
-	return common.AppConfig{Name: name, Script: "sh", Args: []string{"-c", script}, Cwd: t.TempDir()}
 }
 
 func TestCrashLoopEndsErrored(t *testing.T) {
@@ -163,7 +157,7 @@ func TestSaveAndResurrect(t *testing.T) {
 	}
 	m.StopAll()
 	m2 := NewManager()
-	t.Cleanup(m2.StopAll)
+	t.Cleanup(func() { stopForTest(m2) })
 	infos, err := m2.Resurrect()
 	if err != nil || len(infos) != 1 {
 		t.Fatalf("resurrect = %v, %v", infos, err)

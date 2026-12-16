@@ -115,8 +115,49 @@ A Windows host updates itself from the hub (`update_apply`, rollout, auto mode) 
 - Install directory: `C:\Program Files\pm2go` is writable for LocalSystem, so the service can update itself. An exe in a directory the daemon account cannot write is refused before the download.
 - `install.ps1` still works and is the first install path.
 
+## Supervisor tests on Windows (#234)
+
+The Unix supervisor tests in `daemon/` run on Windows too. They used `sh`, `sleep`, `seq` and `ls`, so they were tagged `!windows`. Now there is one helper application, the **script app** (`daemon/scriptapp_test.go`): the test binary started again as `<test binary> -c <script>` with `PMGO_NAME` set (the daemon sets it for every app; tests that start a process by hand set it too). It runs a tiny subset of sh, and exits with status 99 and a message on stderr for anything else, so a missing feature fails a test at once instead of hanging it:
+
+`exit N`, `true`, `sleep SECONDS`, `exec CMD`, `echo TEXT [>&2]`, `printf 'A\nB\n'`, `seq A B`, `trap '' TERM` (ignore the stop signal, Ctrl+Break on Windows), `while true; do ...; done`, `$VAR` expansion, plus four test commands: `want NAME VALUE` (fail unless the variable has the value), `marker FILE` (create the file or fail when it exists), `emit N` (the "chatty" loop of the log tests).
+
+`shell(t, name, script)` builds an app config for it. On Unix it still uses the real `sh`, so Linux and macOS runs are unchanged. `PMGO_TEST_SCRIPTAPP=1 go test ./servers/pm2go/daemon` makes `shell` use the script app on Unix too: use it to check a new script on a Unix machine before CI runs it on Windows. `shell_windows_test.go` also makes the graceful stop send Ctrl+Break through the test binary (`useTestCtrlBreak`) and deletes every app at the end of a test, because an open log file keeps `t.TempDir` from being removed on Windows.
+
+Files with Unix-only tests are named `*_unix_test.go` (tag `!windows`). A test that is still `!windows` has a reason:
+
+| Tests | Where | Result on Windows |
+|-------|-------|-------------------|
+| start, crash loop, restart policy, `stop_exit_codes`, stop and kill of a stubborn child, restart, update config, delete, save and resurrect, logs and env injection, start failure, namespaces (`manager_test.go`) | portable | runs |
+| instances and scale, `max_memory_restart`, watch, events and log hook, reload, bad cron, reload abort (`runtime_test.go`) | portable | runs |
+| dependencies: wait, timeout, `healthy`, cycles, restart all in reverse order, reload all, resurrect order, adopted dependent (`order_test.go`) | portable | runs |
+| batch start: rollback, validate first, order, corrupt dump entry (`batch_test.go`) | portable | runs |
+| health: state machine, HTTP and TCP probes, command probe with exit codes and the app's environment, probe timeout, actions, start period, stop never blocked by a hanging check (`health_test.go`) | portable | runs |
+| `reset`, env masking, env merge (`extra_rpc_test.go`) | portable | runs |
+| env precedence and env files, merged and separate logs, shared log file, timestamps, first-run log files (`procopts_test.go`) | portable | runs |
+| log tail rotation by copy-truncate, partial lines, 10 000 lines, 50 rapid rotations, lines written during the copy, state file, corrupt state, adoption (pid, counters, logs, delete, died while the daemon was down), stopped entries (`restart_test.go`) | portable | runs (file mode check skipped: Windows has no mode bits) |
+| exit code has no signal (`exitsignal_test.go`), git revision in the process info (`gitinfo_proc_test.go`), assembler of SDK profile chunks (`sdkprofile_test.go`) | portable | runs |
+| exit signal recorded, `wait_ready` timeout note | `exitsignal_unix_test.go` | Unix only: Windows has no exit signals, and `wait_ready` is refused (inherited descriptor) |
+| signal allow list, signal reaches only the process | `extra_rpc_unix_test.go` | Unix only: only Ctrl+Break exists as a stop signal; `pm2go signal` is refused |
+| `ready` dependency condition | `order_unix_test.go` | Unix only: readiness is an inherited descriptor |
+| command probe through `sh -c`, shell metacharacters, process group kill of the probe | `health_unix_test.go` | Unix only: no `sh`; the exit code, environment and timeout cases run on Windows |
+| credential resolution, `uid` and `gid`, real credential, chown of logs | `procopts_unix_test.go` | Unix only: refused on Windows (see above) |
+| child log is a regular file (`ls /dev/fd`), pid reuse (`sleep` by hand), daemon killed and restarted, SIGTERM leaves apps running, rotation failure on a read-only directory, concurrent start, reload, scale and save (see below) | `restart_unix_test.go` | Unix only: `/dev/fd`, Unix signals and directory modes. The Windows file covers adoption identity (`TestWinProcessIdentityByPidAndCreationTime`), a dead daemon (`TestWinJobClosedEndsTheTreeAndReleaseKeepsIt`) and a locked file (`TestWinFsRetrySurvivesASharingViolation`) |
+| SDK capture of real apps | `sdkprofile_unix_test.go` | Unix only: the SDK socket checks the peer process (Linux and macOS only) |
+| SDK server, tracing end to end (`sdkserver_test.go`, `sdktrace_test.go`) | tagged `!windows` | Unix only: same peer check, and the test app is built for Unix sockets |
+| shared listening socket, `wait_ready` (`shared_test.go`) | tagged `!windows` | Unix only: refused on Windows |
+| cgroup limits (`cgroup_proc_test.go`) | tagged `!windows` | Unix only: cgroup v2 (Linux) |
+| OTA update (`update_test.go`, `update_children_test.go`) | tagged `!windows` | Unix only: `otaSupported` is Linux only; #233 decides the Windows OTA |
+
+Seen in the first Windows runs (#234):
+
+- **Rotation bug, fixed.** Rotated copies were named with `time.Now().UnixNano()`. The Windows clock is coarse, so two rotations in one tick got the same name, `O_EXCL` failed and the second rotation was skipped (its lines stayed in the live file until the next rotation: one archive held two lines, and the last line was not in any archive yet). The name now carries a counter (`rotateSeq` in `logfile.go`). The Windows test still checks the whole sequence (archives plus the live file) instead of one line per archive.
+- **Not understood, test stays Unix only.** `TestConcurrentStartReloadScaleSaveList` (start, reload, scale, save and list at the same time) passes the run itself on Windows, but afterwards a log file of one instance stayed locked for 30 s, so the test directory could not be removed. Something kept a handle or a child alive after a concurrent reload or scale. Needs a Windows machine to find out: follow-up.
+- Killed children let go of their log files a moment after the kill, so the Windows test cleanup retries removing the logs directory for up to 30 s.
+
+Lesson: a Windows test that starts its own process must set `PMGO_NAME`, or the test binary runs as a normal test binary and fails with a flag error.
+
 ## Verification
 
-Automated in the Windows CI job (`tests on windows`): start, graceful stop, forced tree stop, restart and reload, exit code names, restart policy, `stop_exit_codes`, batch file with spaces and non-ASCII path, adoption after a (simulated) daemon exit, job close and release, creation time identity, rotation while the writer holds the file, retry under a sharing violation, and the real `pm2go __ctrlbreak` command. The shared Linux supervisor tests (`manager_test.go`, `restart_test.go`, ...) stay `!windows` because they use `sh`; the Windows file repeats the policy checks with the test binary as the application.
+Automated in the Windows CI job (`tests on windows`): start, graceful stop, forced tree stop, restart and reload, exit code names, restart policy, `stop_exit_codes`, batch file with spaces and non-ASCII path, adoption after a (simulated) daemon exit, job close and release, creation time identity, rotation while the writer holds the file, retry under a sharing violation, and the real `pm2go __ctrlbreak` command. The shared supervisor tests (`manager_test.go`, `restart_test.go`, ...) also run on Windows since #234: see the next section.
 
 **Not done on a real Windows server** by the author of this change (none available): see the pull request for what was run by hand. OTA on Windows: swap of a running exe, rollback, restart error and detached start run in the Windows CI job; the full path (service restart by the SCM, adoption after it, hub rollout to a Windows host) was not run on a real Windows machine. Not covered by any test: a GUI application, an app that creates its own console, a Server 2019 host, and the daemon killed while it supervises (modelled by closing the job handle in `TestWinJobClosedEndsTheTreeAndReleaseKeepsIt`).
