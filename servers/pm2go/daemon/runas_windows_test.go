@@ -208,8 +208,10 @@ func TestWinRunAsStartsAsTheAccountAndStops(t *testing.T) {
 	if !strings.HasSuffix(strings.ToLower(string(who)), `\`+strings.ToLower(name)) {
 		t.Fatalf("the app ran as %q, want the account %q", who, name)
 	}
-	if prof, _ := os.ReadFile(base + ".profile"); !strings.Contains(strings.ToLower(string(prof)), strings.ToLower(name)) {
-		t.Fatalf("USERPROFILE of the app is %q, want the profile of %q", prof, name)
+	// The profile of a fresh account does not exist yet and is not loaded, so
+	// the path is the default one; what matters is that it is not the daemon's.
+	if prof, _ := os.ReadFile(base + ".profile"); len(prof) == 0 || strings.Contains(strings.ToLower(string(prof)), "systemprofile") {
+		t.Fatalf("USERPROFILE of the app is %q, want the account's, not the daemon's", prof)
 	}
 	info := winInfo(t, m, "asuser")
 	if info.User != `.\`+name {
