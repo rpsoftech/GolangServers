@@ -104,6 +104,11 @@ func localUser(t *testing.T) (name, password string) {
 		t.Skipf("cannot create a local user (needs an administrator): %v: %s", err, out)
 	}
 	t.Cleanup(func() { _ = exec.Command("net", "user", name, "/delete").Run() })
+	// A plain local user may not log on as a batch job. Performance Log Users
+	// holds that right in the default policy (the same step an operator takes).
+	if out, err := exec.Command("net", "localgroup", "Performance Log Users", name, "/add").CombinedOutput(); err != nil {
+		t.Skipf("cannot give the test user the batch logon right: %v: %s", err, out)
+	}
 	return name, password
 }
 
@@ -187,8 +192,11 @@ func TestWinRunAsStartsAsTheAccountAndStops(t *testing.T) {
 			return true
 		}
 		i := winInfo(t, m, "asuser")
-		if i.Status == common.StatusErrored || strings.Contains(i.Error, "privilege") {
-			t.Skipf("the process could not start as another account on this runner: status %s, error %q", i.Status, i.Error)
+		if strings.Contains(i.Error, "SeAssignPrimaryTokenPrivilege") {
+			t.Skipf("this runner does not hold the privilege to start a process as another account: %q", i.Error)
+		}
+		if i.Status == common.StatusErrored {
+			t.Fatalf("the app did not start: status %s, error %q", i.Status, i.Error)
 		}
 		return false
 	})
