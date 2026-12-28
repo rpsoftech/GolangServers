@@ -10,8 +10,8 @@ import (
 )
 
 // EventTap, when set, gets every whatsmeow event of every connection before
-// the connection handles it, and a MessageSent for every message this server
-// sends. Set it once at startup, before anything connects. It runs on the
+// the connection handles it, and SendStarted, MessageSent and SendFinished for
+// the messages this server sends. Set it once at startup, before anything connects. It runs on the
 // goroutine that reads from WhatsApp or sends, so it must return quickly.
 var EventTap func(connection *WhatsappConnection, evt any)
 
@@ -55,15 +55,20 @@ func phoneNumber(lookup phoneLookup, addresses []types.JID) string {
 }
 
 type (
+	// SendStarted is given to EventTap before a message goes out. Receipts can
+	// come before the send returns, and also for a send that ends in an error.
+	// A SendFinished with the same id always follows.
+	SendStarted struct {
+		ID types.MessageID
+	}
 	// MessageSent is given to EventTap when WhatsApp has taken a message that
-	// this server sent. whatsmeow has no event for that. A SendFinished with
-	// the same id always follows.
+	// this server sent. whatsmeow has no event for that.
 	MessageSent struct {
 		ID        types.MessageID
 		Timestamp time.Time
 	}
 	// SendFinished is given to EventTap when a send call is over, with the ids
-	// of all messages it sent. Only now can the caller learn these ids.
+	// of all messages it started. Only now can the caller learn these ids.
 	SendFinished struct {
 		IDs []types.MessageID
 	}
@@ -74,25 +79,38 @@ type (
 type reportingClient struct {
 	mediaClient
 	connection *WhatsappConnection
-	sent       []types.MessageID
+	newID      func() types.MessageID
+	started    []types.MessageID
 }
 
 func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
-	sent, err := c.mediaClient.SendMessage(ctx, to, message, extra...)
-	if err == nil && EventTap != nil {
-		c.sent = append(c.sent, sent.ID)
+	if EventTap == nil {
+		return c.mediaClient.SendMessage(ctx, to, message, extra...)
+	}
+	var options whatsmeow.SendRequestExtra
+	if len(extra) > 0 {
+		options = extra[0]
+	}
+	if options.ID == "" {
+		options.ID = c.newID()
+	}
+	c.started = append(c.started, options.ID)
+	EventTap(c.connection, &SendStarted{ID: options.ID})
+	sent, err := c.mediaClient.SendMessage(ctx, to, message, options)
+	if err == nil {
 		EventTap(c.connection, &MessageSent{ID: sent.ID, Timestamp: sent.Timestamp})
 	}
 	return sent, err
 }
 
 func (c *reportingClient) finish() {
-	if len(c.sent) > 0 && EventTap != nil {
-		EventTap(c.connection, &SendFinished{IDs: c.sent})
+	if len(c.started) > 0 && EventTap != nil {
+		EventTap(c.connection, &SendFinished{IDs: c.started})
 	}
 }
 
 // sender returns the client for one send call.
 func (connection *WhatsappConnection) sender() *reportingClient {
-	return &reportingClient{mediaClient: connection.getClient(), connection: connection}
+	client := connection.getClient()
+	return &reportingClient{mediaClient: client, connection: connection, newID: client.GenerateMessageID}
 }

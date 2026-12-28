@@ -80,7 +80,7 @@ type Dispatcher struct {
 
 	statusDelay time.Duration
 
-	stopping chan struct{} // closed by Flush: no more waiting
+	stopping chan struct{} // closed by Flush: no more waiting for a retry
 	stopOnce sync.Once
 	ctx      context.Context
 	cancel   context.CancelFunc
@@ -184,9 +184,13 @@ func (d *Dispatcher) runLane(lane string) {
 		d.lanes[lane] = waiting[1:]
 		d.mu.Unlock()
 
-		// Flush cuts this wait short; the call then goes out at once.
+		// Only a status waits here. Flush does not cut this short: the portal
+		// would not know the message yet and ignore the status.
 		if delay := time.Until(next.notBefore); delay > 0 {
-			d.wait(delay)
+			select {
+			case <-time.After(delay):
+			case <-d.ctx.Done():
+			}
 		}
 		d.deliver(next)
 
@@ -225,7 +229,7 @@ func (d *Dispatcher) isStopping() bool {
 	}
 }
 
-// wait sleeps for delay, or until Flush cuts it short.
+// wait sleeps for delay before a retry, or until Flush cuts it short.
 func (d *Dispatcher) wait(delay time.Duration) {
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
@@ -272,15 +276,16 @@ func (d *Dispatcher) post(j job) (retryAfter time.Duration, err error) {
 	return min(time.Duration(max(seconds, 0))*time.Second, maxRetryAfter), err
 }
 
-// Flush ends all waiting: each call goes out at once, and one that fails is not
-// tried again. New calls are still taken. Use it as soon as the server starts
+// Flush ends the waiting for a retry: each of these calls goes out at once, and
+// a call that fails from now on is not tried again. A status still waits for its
+// delay. New calls are still taken. Use it as soon as the server starts
 // to stop, because the process may be killed soon after.
 func (d *Dispatcher) Flush() {
 	d.stopOnce.Do(func() { close(d.stopping) })
 }
 
 // Close stops taking calls and gives each waiting call one attempt, until ctx
-// ends.
+// ends. Give it more time than statusDelay.
 func (d *Dispatcher) Close(ctx context.Context) {
 	d.mu.Lock()
 	d.closed = true

@@ -173,6 +173,7 @@ type fakeClient struct {
 	notOnWhatsApp map[string]bool
 	uploadErr     error
 	sendErr       error
+	sendTimings   whatsmeow.MessageDebugTimings // with sendErr
 
 	uploads int
 	sent    []sentMessage
@@ -197,7 +198,7 @@ func (f *fakeClient) Upload(context.Context, []byte, whatsmeow.MediaType) (whats
 
 func (f *fakeClient) SendMessage(_ context.Context, to types.JID, message *waE2E.Message, _ ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
 	if f.sendErr != nil {
-		return whatsmeow.SendResponse{ID: "ID-FAILED"}, f.sendErr
+		return whatsmeow.SendResponse{ID: "ID-FAILED", DebugTimings: f.sendTimings}, f.sendErr
 	}
 	f.sent = append(f.sent, sentMessage{to: to, msg: message})
 	return whatsmeow.SendResponse{ID: fmt.Sprintf("ID-%d", len(f.sent))}, nil

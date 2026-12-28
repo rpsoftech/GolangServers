@@ -2,6 +2,9 @@ package utility_functions
 
 import (
 	"bytes"
+	"encoding/binary"
+	"errors"
+	"hash/crc32"
 	"image"
 	"image/jpeg"
 	"image/png"
@@ -54,6 +57,24 @@ func TestImageThumbnailOfAVerySmallPicture(t *testing.T) {
 	thumb, err := ImageThumbnail(bytes.Clone(buf.Bytes())[:buf.Len():buf.Len()])
 	if err != nil || len(thumb) == 0 {
 		t.Errorf("got %d bytes, %v; want a thumbnail", len(thumb), err)
+	}
+}
+
+// A small file can hold a picture that needs gigabytes of memory. It must be
+// refused from its header, before it is decoded.
+func TestImageThumbnailRefusesHugePictures(t *testing.T) {
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	// The header chunk: 8 bytes signature, 4 length, 4 type, then width,
+	// height and 5 more bytes, then the checksum.
+	data := buf.Bytes()
+	binary.BigEndian.PutUint32(data[16:], 20000)
+	binary.BigEndian.PutUint32(data[20:], 20000)
+	binary.BigEndian.PutUint32(data[29:], crc32.ChecksumIEEE(data[12:29]))
+	if thumb, err := ImageThumbnail(data); !errors.Is(err, errTooManyPixels) || len(thumb) != 0 {
+		t.Errorf("got %d bytes, %v; want no data and errTooManyPixels", len(thumb), err)
 	}
 }
 

@@ -69,18 +69,29 @@ func TestSendTextErrorHasNoMessageID(t *testing.T) {
 // sent" would make the caller send it again.
 func TestSendWithoutConfirmationKeepsTheID(t *testing.T) {
 	useTempLog(t, time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local))
+	unconfirmed := SendResult{ID: "ID-FAILED", Unconfirmed: true}
+	written := whatsmeow.MessageDebugTimings{Send: time.Millisecond}
+	answered := whatsmeow.MessageDebugTimings{Resp: time.Millisecond} // Send can be 0 on Windows
+	disconnected := &whatsmeow.DisconnectedError{Action: "message send"}
 	cases := []struct {
-		err  error
-		want SendResult
+		err     error
+		timings whatsmeow.MessageDebugTimings
+		want    SendResult
 	}{
-		{context.DeadlineExceeded, SendResult{ID: "ID-FAILED", Unconfirmed: true}},
-		{whatsmeow.ErrMessageTimedOut, SendResult{ID: "ID-FAILED", Unconfirmed: true}},
-		{&whatsmeow.DisconnectedError{Action: "message send"}, SendResult{ID: "ID-FAILED", Unconfirmed: true}},
-		{whatsmeow.ErrNotConnected, SendResult{}},
-		{fmt.Errorf("%w 479", whatsmeow.ErrServerReturnedError), SendResult{}},
+		{context.DeadlineExceeded, written, unconfirmed},
+		{context.DeadlineExceeded, whatsmeow.MessageDebugTimings{}, unconfirmed},
+		{whatsmeow.ErrMessageTimedOut, written, unconfirmed},
+		{disconnected, written, unconfirmed},
+		{disconnected, answered, unconfirmed},
+		{whatsmeow.ErrNotConnected, written, SendResult{}},
+		{fmt.Errorf("%w 479", whatsmeow.ErrServerReturnedError), written, SendResult{}},
+		// Before the message is written, the same kinds of error mean that it
+		// did not go out.
+		{fmt.Errorf("failed to get device list: %w", whatsmeow.ErrIQDisconnected), whatsmeow.MessageDebugTimings{}, SendResult{}},
+		{fmt.Errorf("failed to get device list: %w", context.DeadlineExceeded), whatsmeow.MessageDebugTimings{}, SendResult{}},
 	}
 	for _, tc := range cases {
-		client := &fakeClient{sendErr: tc.err}
+		client := &fakeClient{sendErr: tc.err, sendTimings: tc.timings}
 		text := sendTextWith(context.Background(), client, []string{"111"}, "hi")
 		media := sendMediaFileWith(context.Background(), client, []string{"111"}, []byte("x"), "a.txt", "")
 		if text["111"] != tc.want || media["111"] != tc.want {

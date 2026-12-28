@@ -61,7 +61,7 @@ func (r SendResults) Sent() map[string]bool {
 // failedSend is the result of a send that ended with err. The message may have
 // gone out when the wait for WhatsApp's answer was cut short.
 func failedSend(sent whatsmeow.SendResponse, err error) SendResult {
-	if errors.Is(err, whatsmeow.ErrServerReturnedError) {
+	if errors.Is(err, whatsmeow.ErrServerReturnedError) || !written(sent, err) {
 		return SendResult{}
 	}
 	var disconnected *whatsmeow.DisconnectedError
@@ -71,4 +71,17 @@ func failedSend(sent whatsmeow.SendResponse, err error) SendResult {
 		return SendResult{ID: sent.ID, Unconfirmed: sent.ID != ""}
 	}
 	return SendResult{}
+}
+
+// written reports whether whatsmeow got as far as writing the message to the
+// socket. Before that it makes queries of its own (LID, device list), which
+// fail with the same kinds of error, but wrapped in a text.
+func written(sent whatsmeow.SendResponse, err error) bool {
+	timings := sent.DebugTimings
+	if timings.Send > 0 || timings.Resp > 0 || timings.Retry > 0 {
+		return true
+	}
+	// Send can be 0 for a written message, because the clock on Windows is
+	// coarse. The wait for the answer returns these errors as they are.
+	return err == whatsmeow.ErrMessageTimedOut || err == context.DeadlineExceeded || err == context.Canceled
 }

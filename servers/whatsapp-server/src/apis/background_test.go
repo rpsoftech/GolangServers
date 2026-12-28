@@ -15,80 +15,86 @@ import (
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 )
 
-// waitingSender reads what it got only after release is closed, like a send
-// that is still running when the next request comes in.
-type waitingSender struct {
+// keepingSender keeps the strings it got, like whatsmeow, which keeps the last
+// messages to send them again.
+type keepingSender struct {
 	*stubSender
-	release chan struct{}
-	got     chan string
+	kept chan []string
 }
 
-func (s *waitingSender) record(values ...any) whatsapp_core.SendResults {
-	<-s.release
-	s.got <- fmt.Sprint(values...)
-	return nil
+func (s *keepingSender) keep(to []string, values ...string) whatsapp_core.SendResults {
+	s.kept <- append(slices.Clone(to), values...)
+	return s.result(to)
 }
 
-func (s *waitingSender) SendTextMessage(_ context.Context, to []string, msg string) whatsapp_core.SendResults {
-	return s.record(to, msg)
+func (s *keepingSender) SendTextMessage(_ context.Context, to []string, msg string) whatsapp_core.SendResults {
+	return s.keep(to, msg)
 }
 
-func (s *waitingSender) SendMediaFileBase64(_ context.Context, to []string, data, fileName, msg string) whatsapp_core.SendResults {
-	return s.record(to, data, fileName, msg)
+func (s *keepingSender) SendMediaFileBase64(_ context.Context, to []string, data, fileName, msg string) whatsapp_core.SendResults {
+	return s.keep(to, data, fileName, msg)
 }
 
-func (s *waitingSender) SendMediaFileFromURL(_ context.Context, to []string, url, fileName, msg string) whatsapp_core.SendResults {
-	return s.record(to, url, fileName, msg)
+func (s *keepingSender) SendMediaFileFromURL(_ context.Context, to []string, url, fileName, msg string) whatsapp_core.SendResults {
+	return s.keep(to, url, fileName, msg)
 }
 
-func (s *waitingSender) SendMediaFileFromURLs(_ context.Context, to, urls []string, msg string) {
-	s.record(to, urls, msg)
+func (s *keepingSender) SendMediaFileFromURLs(_ context.Context, to, urls []string, msg string) {
+	s.keep(to, append(slices.Clone(urls), msg)...)
 }
 
-// Fiber reuses the memory of a form body for the next request. A background
-// send must keep its own number and text.
-func TestBackgroundFormSendKeepsItsValues(t *testing.T) {
+// Fiber reuses the memory of a form body for the next request. A message must
+// keep its own number, text and file, in the background and after the answer.
+func TestFormSendKeepsItsValues(t *testing.T) {
 	forms := map[string][2]string{
 		"/send_message":            {"to=919876543210&msg=order-A", "to=911111111111&msg=order-B"},
 		"/send_media_64":           {"to=919876543210&msg=order-A&filename=a.pdf&base64=AAAA", "to=911111111111&msg=order-B&filename=b.pdf&base64=BBBB"},
-		"/send_media_url":          {"to=919876543210&msg=order-A&url=https://a.example/a.pdf", "to=911111111111&msg=order-B&url=https://b.example/b.pdf"},
+		"/send_media_url":          {"to=919876543210&msg=order-A&url=https://a.example/a.pdf&filename=a.pdf", "to=911111111111&msg=order-B&url=https://b.example/b.pdf&filename=b.pdf"},
 		"/send_media_url_multiple": {"to=919876543210&msg=order-A&url=https://a.example/a.pdf", "to=911111111111&msg=order-B&url=https://b.example/b.pdf"},
 	}
+	want := map[string]string{
+		"/send_message":            "[919876543210 order-A]",
+		"/send_media_64":           "[919876543210 AAAA a.pdf order-A]",
+		"/send_media_url":          "[919876543210 https://a.example/a.pdf a.pdf order-A]",
+		"/send_media_url_multiple": "[919876543210 https://a.example/a.pdf order-A]",
+	}
 	for path, bodies := range forms {
-		t.Run(path, func(t *testing.T) {
-			sender := &waitingSender{stubSender: newStub(), release: make(chan struct{}), got: make(chan string, 2)}
-			app := newTestApp(t, sender.stubSender)
-			getConnection = func(string) (whatsappSender, bool) { return sender, true } // newTestApp puts it back
-			listener, err := net.Listen("tcp", "127.0.0.1:0")
-			if err != nil {
-				t.Fatal(err)
-			}
-			go app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true})
-			t.Cleanup(func() { app.Shutdown() })
-
-			client := &http.Client{Timeout: 5 * time.Second}
-			for _, body := range bodies {
-				req, _ := http.NewRequest(http.MethodPost, "http://"+listener.Addr().String()+path, strings.NewReader(body))
-				req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-				req.Header.Set("Headless", "true")
-				resp, err := client.Do(req)
+		for _, headless := range []string{"true", "false"} {
+			t.Run(path+" headless "+headless, func(t *testing.T) {
+				sender := &keepingSender{stubSender: newStub(), kept: make(chan []string, 1)}
+				app := newTestApp(t, sender.stubSender)
+				getConnection = func(string) (whatsappSender, bool) { return sender, true } // newTestApp puts it back
+				listener, err := net.Listen("tcp", "127.0.0.1:0")
 				if err != nil {
 					t.Fatal(err)
 				}
-				answer, _ := io.ReadAll(resp.Body)
-				resp.Body.Close()
-				if resp.StatusCode != http.StatusOK {
-					t.Fatalf("answer %d %s", resp.StatusCode, answer)
+				go app.Listener(listener, fiber.ListenConfig{DisableStartupMessage: true})
+				t.Cleanup(func() { app.Shutdown() })
+
+				client := &http.Client{Timeout: 5 * time.Second}
+				var first []string
+				for i, body := range bodies {
+					req, _ := http.NewRequest(http.MethodPost, "http://"+listener.Addr().String()+path, strings.NewReader(body))
+					req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+					req.Header.Set("Headless", headless)
+					resp, err := client.Do(req)
+					if err != nil {
+						t.Fatal(err)
+					}
+					answer, _ := io.ReadAll(resp.Body)
+					resp.Body.Close()
+					if resp.StatusCode != http.StatusOK {
+						t.Fatalf("answer %d %s", resp.StatusCode, answer)
+					}
+					if kept := <-sender.kept; i == 0 {
+						first = kept
+					}
 				}
-			}
-			close(sender.release)
-			got := []string{<-sender.got, <-sender.got}
-			slices.Sort(got)
-			if !strings.Contains(got[0], "911111111111") || !strings.Contains(got[0], "order-B") || strings.Contains(got[0], "a.example") ||
-				!strings.Contains(got[1], "919876543210") || !strings.Contains(got[1], "order-A") || strings.Contains(got[1], "b.example") {
-				t.Errorf("the sends got %q", got)
-			}
-		})
+				if got := fmt.Sprint(first); got != want[path] {
+					t.Errorf("after the second request the first send holds %s, want %s", got, want[path])
+				}
+			})
+		}
 	}
 }
 
