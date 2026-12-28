@@ -60,7 +60,7 @@ pm2go starts, stops, restarts and supervises `.exe` files, `.bat` and `.cmd` fil
 - The child gets `CREATE_NEW_PROCESS_GROUP` (its group id is its pid, the target of CTRL_BREAK_EVENT) and `CREATE_NO_WINDOW` (a console without a window, so the event can be delivered and no window opens under the service). It is created suspended, put in its Job Object and then resumed (`NtResumeProcess`), so no grandchild can start outside the job.
 - Python apps, the PATH that finds a program, and apps that need the desktop (session 0): [pm2go-python.md](pm2go-python.md).
 - CPU, memory, handles and `max_memory_restart` count every process in the app's job, because `python.exe` of a virtual environment, `py.exe` and batch files only start the real program as a child.
-- A health check with `shell: true` runs through `cmd.exe`.
+- A health check with `shell: true` runs through `cmd.exe`, even when an `sh` (Git for Windows) is in PATH: write it in `cmd` syntax, for example `if not "%PMGO_INSTANCE_ID%"=="0" exit 1`.
 - stdout and stderr go straight to the log files (no pipe), as on Linux, so the child survives a daemon restart.
 
 ## Stop and tree kill
