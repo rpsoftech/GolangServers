@@ -172,6 +172,31 @@ func attachAdopted(pid int) {
 	setJob(pid, j)
 }
 
+// jobMembers lists the processes in the job of an app, or nil without a job.
+func jobMembers(pid int) []int {
+	jobMu.Lock() // held during the query: forgetJob closes the handle
+	defer jobMu.Unlock()
+	j := jobs[pid]
+	if j == nil {
+		return nil
+	}
+	const room = 1024 // more members than this are not counted
+	var list struct {
+		assigned, listed uint32
+		ids              [room]uintptr
+	}
+	err := windows.QueryInformationJobObject(j.h, windows.JobObjectBasicProcessIdList,
+		uintptr(unsafe.Pointer(&list)), uint32(unsafe.Sizeof(list)), nil)
+	if err != nil && !errors.Is(err, windows.ERROR_MORE_DATA) {
+		return nil
+	}
+	out := make([]int, 0, list.listed)
+	for _, id := range list.ids[:min(list.listed, room)] {
+		out = append(out, int(id))
+	}
+	return out
+}
+
 // killTree ends the process and everything it started.
 func killTree(pid int) {
 	if j := jobOf(pid); j != nil {

@@ -139,3 +139,19 @@ func TestWinProcsAskedOnlyForTracked(t *testing.T) {
 		t.Fatalf("asked %v: the provider must only read the tracked pids", f.asked)
 	}
 }
+
+// A virtual environment's python.exe starts the real Python as a child: the
+// app's usage is the sum over its job, and members that are gone do not matter.
+func TestWinSampleTreesSumsTheJob(t *testing.T) {
+	f := &fakeWin{byPid: map[int]winProcInfo{
+		10: {workingSet: 5, threads: 1, handles: 2},
+		11: {workingSet: 100, threads: 7, handles: 30},
+		20: {workingSet: 9, threads: 3, handles: 4},
+	}}
+	s := newWinSampler(f)
+	members := map[int][]int{10: {10, 11, 12}, 20: nil}
+	got := s.sampleTrees([]int{10, 20}, func(root int) []int { return members[root] })
+	if len(got) != 2 || got[10].rss != 105 || got[10].threads != 8 || got[10].fds != 32 || got[20].rss != 9 {
+		t.Fatalf("%+v", got)
+	}
+}

@@ -59,7 +59,7 @@ type HealthCheck struct {
 	Address       string   `json:"address,omitempty"`        // tcp: host:port
 	Command       string   `json:"command,omitempty"`        // command: program (split on spaces) or, with shell, a shell line
 	Args          []string `json:"args,omitempty"`           // command: arguments; with them Command is the program name only
-	Shell         bool     `json:"shell,omitempty"`          // command: run through sh -c
+	Shell         bool     `json:"shell,omitempty"`          // command: run through sh -c (cmd.exe on Windows)
 	IntervalMs    int      `json:"interval,omitempty"`       // default 10000
 	TimeoutMs     int      `json:"timeout,omitempty"`        // default 5000
 	Retries       int      `json:"retries,omitempty"`        // consecutive failures before action, default 3

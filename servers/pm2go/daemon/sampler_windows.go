@@ -20,9 +20,10 @@ type SystemSample = common.SystemSample
 
 func (s *Sampler) SampleSystem() SystemSample { return s.w.sampleSystem() }
 
-// SampleProcs returns usage per pid. Windows has no process groups: the number
-// is the process itself.
-func (s *Sampler) SampleProcs(pids []int) map[int]usage { return s.w.sampleProcs(pids) }
+// SampleProcs returns usage per app, summed over the members of its Job
+// Object like the process group on Linux: python.exe of a virtual environment,
+// py.exe and batch files only start the real program as a child.
+func (s *Sampler) SampleProcs(pids []int) map[int]usage { return s.w.sampleTrees(pids, jobMembers) }
 
-// SampleProcsPID is the same as SampleProcs here, with separate state.
+// SampleProcsPID returns usage of single processes, with separate state.
 func (s *Sampler) SampleProcsPID(pids []int) map[int]usage { return s.wp.sampleProcs(pids) }

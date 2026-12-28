@@ -272,29 +272,12 @@ func touchLog(path string) error {
 // buildCmd prepares the child. Caller holds p.mu.
 func (p *Proc) buildCmd() (*exec.Cmd, error) {
 	cfg := p.cfg
-	var cmd *exec.Cmd
-	switch {
-	case cfg.Interpreter != "":
-		args := append(append(append([]string{}, cfg.InterpreterArgs...), cfg.Script), cfg.Args...)
-		cmd = exec.Command(cfg.Interpreter, args...)
-	case len(cfg.Args) == 0 && strings.ContainsAny(strings.TrimSpace(cfg.Script), " \t"):
-		cmd = scriptCommand(cfg.Script)
-	default:
-		if c := windowsCommand(cfg.Script, cfg.Args); c != nil { // .bat, .cmd, .ps1 on Windows
-			cmd = c
-		} else if i := detectInterpreter(cfg.Script); i != "" {
-			cmd = exec.Command(i, append([]string{cfg.Script}, cfg.Args...)...)
-		} else {
-			cmd = exec.Command(cfg.Script, cfg.Args...)
-		}
-	}
-	cmd.Dir = cfg.Cwd
 	cred, err := resolveCred(cfg)
 	if err != nil {
 		return nil, err
 	}
 	p.runAs = cred
-	// Precedence, later wins: daemon environment < env_file < env < the user's
+	// Precedence, later wins: interpreter defaults < daemon environment < env_file < env < the user's
 	// HOME, USER and LOGNAME (only when not set before) < PMGO_*.
 	fileEnv, err := loadEnvFiles(cfg.Cwd, cfg.EnvFile, func(msg string) {
 		fmt.Fprintf(os.Stderr, "pm2go: warning: %q: %s\n", cfg.Name, msg)
@@ -302,7 +285,7 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 	if err != nil {
 		return nil, err
 	}
-	env := append([]string{}, p.env...)
+	env := append(interpreterEnv(runtime.GOOS, cfg), p.env...)
 	env = append(env, fileEnv...)
 	set := map[string]bool{}
 	for _, kv := range fileEnv {
@@ -323,7 +306,26 @@ func (p *Proc) buildCmd() (*exec.Cmd, error) {
 	if sock := p.m.sdkSocket(); sock != "" {
 		env = append(env, common.EnvSDKSocket+"="+sock)
 	}
-	cmd.Env = env
+	var cmd *exec.Cmd
+	switch {
+	case cfg.Interpreter != "":
+		args := append(append(append([]string{}, cfg.InterpreterArgs...), cfg.Script), cfg.Args...)
+		cmd = exec.Command(cfg.Interpreter, args...)
+		useEnvPath(cmd, env)
+	case len(cfg.Args) == 0 && strings.ContainsAny(strings.TrimSpace(cfg.Script), " \t"):
+		cmd = scriptCommand(cfg.Script)
+	default:
+		if c := windowsCommand(cfg.Script, cfg.Args); c != nil { // .bat, .cmd, .ps1 on Windows
+			cmd = c
+		} else if i := scriptInterpreter(cfg.Script, env); i != "" {
+			cmd = exec.Command(i, append([]string{cfg.Script}, cfg.Args...)...)
+			useEnvPath(cmd, env)
+		} else {
+			cmd = exec.Command(cfg.Script, cfg.Args...)
+			useEnvPath(cmd, env)
+		}
+	}
+	cmd.Dir, cmd.Env = cfg.Cwd, env
 	setProcAttr(cmd)
 	if cred != nil {
 		if err := applyCred(cmd, cred); err != nil {
@@ -560,12 +562,15 @@ func (p *Proc) wait(stopCh chan struct{}, d time.Duration) bool {
 	}
 }
 
+// pythonInterpreter stands for the Python found on this host.
+const pythonInterpreter = "python"
+
 func detectInterpreter(script string) string {
 	switch strings.ToLower(filepath.Ext(script)) {
 	case ".js", ".mjs", ".cjs":
 		return "node"
 	case ".py":
-		return "python3"
+		return pythonInterpreter // resolved by findPython
 	case ".sh":
 		if runtime.GOOS == "windows" {
 			return ""

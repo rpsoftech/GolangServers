@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -106,11 +107,11 @@ func (m *Manager) Env(target string, showSecrets bool) ([]common.EnvResult, erro
 	return out, nil
 }
 
-// childEnv mirrors the environment Proc.buildCmd gives the child (base
-// environment, PMGO_* identity variables, SDK socket, config env, later
+// childEnv mirrors the environment Proc.buildCmd gives the child
+// (interpreter defaults, base environment, PMGO_* identity variables, SDK socket, config env, later
 // entries win). Caller holds p.mu. Keep it in step with buildCmd.
 func childEnv(p *Proc) []string {
-	env := append([]string{}, p.env...)
+	env := append(interpreterEnv(runtime.GOOS, p.cfg), p.env...)
 	env = append(env,
 		fmt.Sprintf("%s=%s", common.EnvName, p.cfg.Name),
 		fmt.Sprintf("%s=%d", common.EnvID, p.id),

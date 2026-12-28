@@ -22,8 +22,8 @@ import (
 // helper process attaches to the child's console and sends the event:
 // `pm2go __ctrlbreak <pid>`. The child runs with CREATE_NO_WINDOW, which gives
 // it a console without a window. A program without a console handler is
-// ended by the event; a program that handles it (Go os.Interrupt, Node SIGINT,
-// Python KeyboardInterrupt) can shut down cleanly. If it does not exit within
+// ended by the event; a program that handles it (Go os.Interrupt, Node
+// SIGBREAK, Python signal.SIGBREAK) can shut down cleanly. If it does not exit within
 // kill_timeout, the job is terminated.
 
 var (
