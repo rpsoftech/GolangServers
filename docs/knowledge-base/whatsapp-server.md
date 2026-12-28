@@ -97,15 +97,16 @@ In `server.config.json`, one entry per API token:
 - `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
 - The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
 - A person who turned read receipts off never gives `read`.
-- Statuses may fill only half of the queue, so a flood of them cannot push out visitors' messages.
+- Statuses have their own queue limit and their own requests, so a flood of them cannot push out or hold up visitors' messages.
 - whatsmeow has no event for "sent", so the core gives `EventTap` its own `MessageSent`.
 
 ### Delivery (#240)
 
 - One event per request, with `Content-Type: application/json` and `X-Webhook-Secret`.
 - No answer (timeout after 30 seconds, connection error) or a 5xx is tried again with the same body, after 2s, 5s, 15s, 30s, 1m, 2m and 5m. Then the event is dropped and logged. Any other answer that is not 2xx, including a redirect, is dropped at once.
-- Events of one chat go out in order, so a visitor's second answer cannot overtake the first. A chat that is being retried does not hold up other chats. At most 8 requests are open at a time.
-- The queue is in memory and holds 10000 events. On shutdown each waiting event gets one attempt; what is left is lost.
+- Events of one chat go out in order, so a visitor's second answer cannot overtake the first. A chat that is being retried does not hold up other chats.
+- **Tokens share nothing.** Each token may have 8 message requests and 4 status requests open at a time. A portal that accepts calls and never answers keeps each request open for 30 seconds; with one shared limit, 8 such calls stopped the webhooks of every customer on the server. Do not add a limit across tokens.
+- The queue is in memory. Per token it holds 10000 messages and 5000 statuses; events above that are dropped and logged. On shutdown each waiting event gets one attempt; what is left is lost.
 - Logs name the call and the message id, never the secret, the full token or the message text.
 
 ## Design decisions

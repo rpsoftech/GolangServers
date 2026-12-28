@@ -104,12 +104,12 @@ func TestCloseSendsWaitingStatusAtOnce(t *testing.T) {
 	p.next(t)
 }
 
-// Statuses may fill only half of the queue, so a flood of them cannot push
-// out what visitors write.
+// Statuses have their own limit, so a flood of them cannot push out what
+// visitors write.
 func TestStatusesLeaveRoomForMessages(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
-	d.pending = maxPendingStatus
+	d.destinations[testToken].statuses.pending = maxPendingStatus
 	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
 	d.HandleEvent(testToken, testPhone, toStall(text("hi")))
 	drain(t, d)

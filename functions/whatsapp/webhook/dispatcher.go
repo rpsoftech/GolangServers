@@ -18,13 +18,14 @@ const (
 	// requestTimeout covers a portal that fetches from another API (up to 10
 	// seconds) while it handles a message.
 	requestTimeout = 30 * time.Second
-	// maxParallel is the number of requests open at the same time.
-	maxParallel = 8
-	// maxPending caps the queue, so a portal that is down for long cannot use
-	// up the memory. New events are dropped above it.
-	maxPending = 10000
-	// maxPendingStatus is the part of the queue that statuses may use. A
-	// flood of them must not push out what visitors write.
+	// maxParallel is the number of message requests one token may have open at
+	// the same time, and maxParallelStatus the number of status requests.
+	maxParallel       = 8
+	maxParallelStatus = 4
+	// maxPending caps the waiting messages of one token, so a portal that is
+	// down for long cannot use up the memory. New events are dropped above
+	// it. maxPendingStatus is the same for statuses.
+	maxPending       = 10000
 	maxPendingStatus = maxPending / 2
 )
 
@@ -35,9 +36,31 @@ var retryDelays = []time.Duration{
 	time.Minute, 2 * time.Minute, 5 * time.Minute,
 }
 
+// budget limits the calls of one kind for one token. Nothing is shared
+// between tokens: a portal that hangs must not hold up another customer's
+// portal. Messages and statuses have their own budgets, so a flood of statuses
+// cannot hold up or push out what visitors write.
+type budget struct {
+	slots      chan struct{} // one entry per open request
+	maxPending int
+	pending    int // guarded by Dispatcher.mu
+}
+
+func newBudget(maxParallel, maxPending int) *budget {
+	return &budget{slots: make(chan struct{}, maxParallel), maxPending: maxPending}
+}
+
+// destination is where the calls of one token go, with their limits.
+type destination struct {
+	target
+	messages *budget
+	statuses *budget
+}
+
 // job is one webhook call.
 type job struct {
 	target    target
+	budget    *budget
 	call      string // incoming, outgoing or status
 	messageID string
 	body      []byte
@@ -50,10 +73,9 @@ type job struct {
 // The queue is in memory: calls that are still waiting when the process ends
 // are lost.
 type Dispatcher struct {
-	targets map[string]target
-	client  *http.Client
-	delays  []time.Duration
-	slots   chan struct{}
+	destinations map[string]destination
+	client       *http.Client
+	delays       []time.Duration
 
 	statusDelay time.Duration
 
@@ -64,22 +86,29 @@ type Dispatcher struct {
 
 	mu      sync.Mutex
 	closed  bool
-	pending int
+	pending int // calls of all tokens that are not finished
 	lanes   map[string][]job
 }
 
 // NewDispatcher makes a dispatcher for the webhook settings, keyed by token.
 func NewDispatcher(configs map[string]whatsapp_interfaces.WebhookConfig) *Dispatcher {
 	ctx, cancel := context.WithCancel(context.Background())
+	destinations := make(map[string]destination, len(configs))
+	for token, to := range loadTargets(configs) {
+		destinations[token] = destination{
+			target:   to,
+			messages: newBudget(maxParallel, maxPending),
+			statuses: newBudget(maxParallelStatus, maxPendingStatus),
+		}
+	}
 	return &Dispatcher{
-		targets: loadTargets(configs),
+		destinations: destinations,
 		client: &http.Client{
 			Timeout: requestTimeout,
 			// A redirect could carry the secret to another host.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 		delays: retryDelays,
-		slots:  make(chan struct{}, maxParallel),
 
 		statusDelay: statusDelay,
 
@@ -92,7 +121,7 @@ func NewDispatcher(configs map[string]whatsapp_interfaces.WebhookConfig) *Dispat
 
 // Enabled reports whether token has a working webhook setting.
 func (d *Dispatcher) Enabled(token string) bool {
-	_, ok := d.targets[token]
+	_, ok := d.destinations[token]
 	return ok
 }
 
@@ -104,7 +133,7 @@ func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
 
 // enqueueAfter is enqueue for a call that must wait for delay first.
 func (d *Dispatcher) enqueueAfter(delay time.Duration, token, call, lane, messageID string, payload any) {
-	to, ok := d.targets[token]
+	to, ok := d.destinations[token]
 	if !ok {
 		return
 	}
@@ -113,20 +142,21 @@ func (d *Dispatcher) enqueueAfter(delay time.Duration, token, call, lane, messag
 		log.Printf("[webhook] %s %s: %v", call, messageID, err)
 		return
 	}
-	next := job{target: to, call: call, messageID: messageID, body: body, notBefore: time.Now().Add(delay)}
-	lane = token + "|" + lane
-	limit := maxPending
+	limits := to.messages
 	if call == callStatus {
-		limit = maxPendingStatus
+		limits = to.statuses
 	}
+	next := job{target: to.target, budget: limits, call: call, messageID: messageID, body: body, notBefore: time.Now().Add(delay)}
+	lane = token + "|" + lane
 
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.closed || d.pending >= limit {
-		log.Printf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, d.pending)
+	if d.closed || limits.pending >= limits.maxPending {
+		log.Printf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, limits.pending)
 		return
 	}
 	d.pending++
+	limits.pending++
 	waiting, running := d.lanes[lane]
 	d.lanes[lane] = append(waiting, next)
 	if !running {
@@ -158,6 +188,7 @@ func (d *Dispatcher) runLane(lane string) {
 
 		d.mu.Lock()
 		d.pending--
+		next.budget.pending--
 		d.mu.Unlock()
 	}
 }
@@ -196,8 +227,8 @@ func (d *Dispatcher) wait(delay time.Duration) bool {
 // post makes one request. retry says whether a failure is worth another
 // attempt: no answer or a 5xx is, any other answer is not.
 func (d *Dispatcher) post(j job) (retry bool, err error) {
-	d.slots <- struct{}{}
-	defer func() { <-d.slots }()
+	j.budget.slots <- struct{}{}
+	defer func() { <-j.budget.slots }()
 
 	req, err := http.NewRequestWithContext(d.ctx, http.MethodPost, j.target.baseURL+j.call, bytes.NewReader(j.body))
 	if err != nil {

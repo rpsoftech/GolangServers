@@ -246,7 +246,7 @@ func TestQueueIsCapped(t *testing.T) {
 	out := captureLog(t)
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
-	d.pending = maxPending
+	d.destinations[testToken].messages.pending = maxPending
 	d.enqueue(testToken, "incoming", "a", "ID1", nil)
 	drain(t, d)
 	if len(p.calls) != 0 || !strings.Contains(out.String(), "ID1 dropped") {
