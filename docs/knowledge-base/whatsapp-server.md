@@ -43,6 +43,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 ## Design decisions
 
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry.
+- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler.
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
 - **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required.
