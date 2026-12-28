@@ -137,6 +137,18 @@ func (r *orderRecorder) hook(e common.Event) {
 	}
 }
 
+// await waits for n starts, then returns the order. The event of a start is
+// recorded just after the status changes to online.
+func (r *orderRecorder) await(t *testing.T, n int) string {
+	t.Helper()
+	eventually(t, generous, "start events recorded", func() bool {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return len(r.order) >= n
+	})
+	return r.take()
+}
+
 func (r *orderRecorder) take() string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -166,7 +178,7 @@ func TestRestartAllStopsInReverseAndStartsInOrder(t *testing.T) {
 	for _, n := range []string{"db", "api", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	rec.take()
+	rec.await(t, 3)
 	if _, err := m.Restart("all"); err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +191,7 @@ func TestRestartAllStopsInReverseAndStartsInOrder(t *testing.T) {
 	if got != "web,api,db" {
 		t.Fatalf("stop order = %s, want dependents first", got)
 	}
-	if o := rec.take(); o != "db,api,web" {
+	if o := rec.await(t, 3); o != "db,api,web" {
 		t.Fatalf("start order = %s", o)
 	}
 }
@@ -193,11 +205,11 @@ func TestReloadAllFollowsStartOrder(t *testing.T) {
 	for _, n := range []string{"db", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	rec.take()
+	rec.await(t, 2)
 	if _, err := m.Reload("all"); err != nil {
 		t.Fatal(err)
 	}
-	if o := rec.take(); o != "db,web" {
+	if o := rec.await(t, 2); o != "db,web" {
 		t.Fatalf("reload order = %s, want db before web", o)
 	}
 }
@@ -224,7 +236,7 @@ func TestResurrectOrdersByDependency(t *testing.T) {
 	for _, n := range []string{"db", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	if o := rec.take(); o != "db,web" {
+	if o := rec.await(t, 2); o != "db,web" {
 		t.Fatalf("online order = %s", o)
 	}
 	if infos := m.List(); infos[0].Name != "db" {
