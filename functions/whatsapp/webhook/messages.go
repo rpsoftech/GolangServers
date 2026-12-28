@@ -45,6 +45,8 @@ func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
 		d.handleMessage(token, phone, evt)
 	case *events.Receipt:
 		d.handleReceipt(token, evt)
+	case *whatsapp_core.SendStarted:
+		d.handleSendStarted(token, evt)
 	case *whatsapp_core.MessageSent:
 		d.handleSent(token, evt)
 	case *whatsapp_core.SendFinished:

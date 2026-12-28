@@ -118,15 +118,68 @@ func TestStatusWaitsForTheEndOfTheSendCall(t *testing.T) {
 	}
 }
 
-func TestCloseSendsWaitingStatusAtOnce(t *testing.T) {
+// A receipt can come while the send still waits for WhatsApp's answer, also for
+// a send that then ends without one.
+func TestReceiptDuringTheSendIsHeld(t *testing.T) {
+	for name, confirmed := range map[string]bool{"confirmed": true, "unconfirmed": false} {
+		t.Run(name, func(t *testing.T) {
+			p := newPortal(t, nil)
+			d := newTestDispatcher(t, p)
+			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendStarted{ID: "ID1"})
+			d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "ID1"))
+			want := []string{"delivered"}
+			if confirmed {
+				d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
+				want = []string{"sent", "delivered"}
+			}
+			drain(t, d)
+			if len(p.calls) != 0 {
+				t.Fatalf("the portal got %+v before the send call was over", p.calls)
+			}
+			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
+			for _, status := range want {
+				if got := p.next(t); !strings.Contains(got.body, status) {
+					t.Errorf("got %s, want status %s", got.body, status)
+				}
+			}
+			drain(t, d)
+			if len(d.held) != 0 {
+				t.Errorf("%d messages are still held", len(d.held))
+			}
+		})
+	}
+}
+
+// The portal needs its time to store the id also while the server stops.
+func TestStatusKeepsItsDelayAtShutdown(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
-	d.statusDelay = time.Hour
+	d.statusDelay = 300 * time.Millisecond
+	d.Flush()
+	start := time.Now()
 	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	d.Close(ctx)
 	p.next(t)
+	if waited := time.Since(start); waited < d.statusDelay {
+		t.Errorf("the status came after %s, want at least %s", waited, d.statusDelay)
+	}
+}
+
+// A status that waits longer than Close may take does not hold up the stop.
+func TestCloseEndsInTimeWithAWaitingStatus(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	d.statusDelay = time.Hour
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	d.Close(ctx)
+	drain(t, d)
+	if len(p.calls) != 0 {
+		t.Errorf("the portal got %+v, want nothing", p.calls)
+	}
 }
 
 // Statuses have their own limit, so a flood of them cannot push out what

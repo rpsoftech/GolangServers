@@ -29,11 +29,20 @@ type messageStatus struct {
 	Timestamp int64  `json:"timestamp"`
 }
 
-// handleSent holds the statuses of a message until its send call is over.
-func (d *Dispatcher) handleSent(token string, evt *whatsapp_core.MessageSent) {
+// handleSendStarted holds the statuses of a message until its send call is over.
+func (d *Dispatcher) handleSendStarted(token string, evt *whatsapp_core.SendStarted) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.held[token+"|"+evt.ID] = []messageStatus{{MessageID: evt.ID, Status: statusSent, Timestamp: evt.Timestamp.Unix()}}
+	d.held[token+"|"+evt.ID] = nil
+}
+
+// handleSent puts sent before a receipt that was quicker.
+func (d *Dispatcher) handleSent(token string, evt *whatsapp_core.MessageSent) {
+	sent := messageStatus{MessageID: evt.ID, Status: statusSent, Timestamp: evt.Timestamp.Unix()}
+	key := token + "|" + evt.ID
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.held[key] = append([]messageStatus{sent}, d.held[key]...)
 }
 
 // handleSendFinished lets the held statuses of a send call go.

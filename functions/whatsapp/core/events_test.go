@@ -3,10 +3,13 @@ package whatsapp_core
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"go.mau.fi/whatsmeow"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
@@ -69,34 +72,55 @@ func TestEventTapSeesEvents(t *testing.T) {
 	}
 }
 
-func TestEventTapSeesSentMessages(t *testing.T) {
+// idClient answers the id it was given, as whatsmeow does.
+type idClient struct{ *fakeClient }
+
+func (c idClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
+	sent, err := c.fakeClient.SendMessage(ctx, to, message)
+	sent.ID = extra[0].ID
+	return sent, err
+}
+
+// The tap learns the id before the message goes out, because a receipt can come
+// before the send returns. SendFinished names the ids of failed sends too.
+func TestEventTapSeesTheWholeSendCall(t *testing.T) {
 	useTempLog(t, time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local))
 	var got []string
 	EventTap = func(connection *WhatsappConnection, evt any) {
 		switch evt := evt.(type) {
+		case *SendStarted:
+			got = append(got, connection.Token+" started "+evt.ID)
 		case *MessageSent:
-			got = append(got, connection.Token+" "+evt.ID)
+			got = append(got, "sent "+evt.ID)
 		case *SendFinished:
 			got = append(got, "finished "+strings.Join(evt.IDs, "+"))
 		}
 	}
 	t.Cleanup(func() { EventTap = nil })
-	connection := &WhatsappConnection{Token: "token-1"}
 
 	client := &fakeClient{}
-	reporting := &reportingClient{mediaClient: client, connection: connection}
-	sendTextWith(context.Background(), reporting, []string{"111", "222"}, "hi")
-	reporting.finish()
-	if want := "token-1 ID-1,token-1 ID-2,finished ID-1+ID-2"; strings.Join(got, ",") != want {
-		t.Errorf("tap got %v, want %s", got, want)
+	send := func(to ...string) (string, SendResults) {
+		got = nil
+		n := 0
+		reporting := &reportingClient{
+			mediaClient: idClient{client}, connection: &WhatsappConnection{Token: "token-1"},
+			newID: func() string { n++; return fmt.Sprintf("NEW-%d", n) },
+		}
+		results := sendTextWith(context.Background(), reporting, to, "hi")
+		reporting.finish()
+		return strings.Join(got, ","), results
 	}
 
-	got = nil
-	client.sendErr = errors.New("send boom")
-	reporting = &reportingClient{mediaClient: client, connection: connection}
-	sendTextWith(context.Background(), reporting, []string{"111"}, "hi")
-	reporting.finish()
-	if len(got) != 0 {
-		t.Errorf("tap got %v for a failed send, want nothing", got)
+	events, results := send("111", "222")
+	if want := "token-1 started NEW-1,sent NEW-1,token-1 started NEW-2,sent NEW-2,finished NEW-1+NEW-2"; events != want {
+		t.Errorf("tap got %s, want %s", events, want)
+	}
+	if results["111"].ID != "NEW-1" || results["222"].ID != "NEW-2" {
+		t.Errorf("results = %v, want the ids the tap got", results)
+	}
+
+	client.sendErr = whatsmeow.ErrMessageTimedOut
+	if events, _ := send("111"); events != "token-1 started NEW-1,finished NEW-1" {
+		t.Errorf("tap got %s for a send without an answer", events)
 	}
 }

@@ -58,8 +58,7 @@ func invalidBody(err error) *interfaces.RequestError {
 
 // normalizeRecipients checks every entry of to and returns a copy with
 // whitespace and an optional leading "+" removed. The core send functions
-// add the "+" themselves. The numbers are copies: Fiber reuses the memory of a
-// form body for later requests, and a background send outlives its request.
+// add the "+" themselves. The numbers are copies, see cloneAll.
 func normalizeRecipients(to []string) ([]string, error) {
 	if len(to) == 0 {
 		return nil, invalidInput("Number Not Found", nil)
@@ -94,7 +93,10 @@ func recipientsFor(c fiber.Ctx, to []string) ([]string, error) {
 	return unique, nil
 }
 
-// cloneAll copies values that must outlive the request.
+// cloneAll copies values that must outlive the request. Fiber reuses the memory
+// of a form body for later requests. Every message outlives its request, not
+// only one sent in the background: whatsmeow keeps the last messages and
+// encrypts them again when a phone could not read one.
 func cloneAll(values []string) []string {
 	out := make([]string, len(values))
 	for i, value := range values {
