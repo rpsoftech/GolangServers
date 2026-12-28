@@ -30,6 +30,8 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/send_results.go` | `SendResults`: message id per number, its JSON form |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
+| `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
+| `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
 | `functions/whatsapp/webhook/target.go` | checks the webhook settings |
 | `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
@@ -64,6 +66,20 @@ In `server.config.json`, one entry per API token:
 - **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
 - `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
 - A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens.
+
+### Messages (#241)
+
+| Event | Call | Body |
+|-------|------|------|
+| message to the number | `POST <portal>/api/v1/public/whatsapp/incoming` | `message_id`, `from`, `name`, `text`, `timestamp` |
+| message sent by hand | `POST <portal>/api/v1/public/whatsapp/outgoing` | `message_id`, `to`, `text`, `timestamp` |
+
+- "By hand" is any message from the number that this server did not send: the phone, WhatsApp Web, or another program linked to the same number. WhatsApp does not play back the messages this server sends itself.
+- `text` holds the caption of a picture, video or file, and the label of a pressed button. It is empty for a picture without a caption, a voice note, a sticker, a location or a contact.
+- `timestamp` is WhatsApp's time in Unix seconds. After a time offline, WhatsApp delivers the missed messages with their old times and they are reported too.
+- Left out: groups, status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list.
+- WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is dropped and logged, because the portal knows visitors only by number.
+- `EventTap` runs on the goroutine that reads from WhatsApp. Never block in it; put work in the queue.
 
 ### Delivery (#240)
 
