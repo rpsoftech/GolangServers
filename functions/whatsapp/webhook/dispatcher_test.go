@@ -149,7 +149,7 @@ func TestRetryOnlyWhenTheFailureMayPass(t *testing.T) {
 		{http.StatusServiceUnavailable, 3},
 		{http.StatusBadRequest, 1},
 		{http.StatusUnauthorized, 1},
-		{http.StatusTooManyRequests, 1},
+		{http.StatusTooManyRequests, 3},
 		{http.StatusFound, 1}, // a redirect is neither followed nor retried
 	}
 	for _, tc := range cases {
@@ -223,6 +223,39 @@ func TestLanesKeepOrderAndDoNotBlockEachOther(t *testing.T) {
 	}
 }
 
+func TestRetryAfterOfThePortalIsFollowed(t *testing.T) {
+	portal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "7")
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	t.Cleanup(portal.Close)
+	d := NewDispatcher(map[string]whatsapp_interfaces.WebhookConfig{testToken: {PortalURL: portal.URL, Secret: testSecret}})
+	to := d.destinations[testToken]
+	if wait, err := d.post(job{target: to.target, budget: to.messages, call: callIncoming}); err == nil || wait != 7*time.Second {
+		t.Errorf("got a wait of %s and error %v, want 7s and an error", wait, err)
+	}
+}
+
+// A call that waits for a retry gets one last attempt when the server stops.
+func TestFlushSendsACallThatWaitsForARetry(t *testing.T) {
+	p := newPortal(t, func(_ received, n int) int {
+		if n == 1 {
+			return http.StatusBadGateway
+		}
+		return http.StatusOK
+	})
+	d := newTestDispatcher(t, p, time.Hour, time.Hour)
+	d.enqueue(testToken, callIncoming, "a", "ID1", "one")
+	p.next(t)
+	d.Flush()
+	p.next(t)
+	d.enqueue(testToken, callIncoming, "a", "ID2", "two") // still taken
+	if got := p.next(t); got.body != `"two"` {
+		t.Errorf("got %s, want the call made after Flush", got.body)
+	}
+	drain(t, d)
+}
+
 func TestCloseCutsRetryWaitsAndRefusesNewCalls(t *testing.T) {
 	p := newPortal(t, func(received, int) int { return http.StatusBadGateway })
 	d := newTestDispatcher(t, p, time.Hour)
@@ -237,8 +270,8 @@ func TestCloseCutsRetryWaitsAndRefusesNewCalls(t *testing.T) {
 	}
 	d.enqueue(testToken, "incoming", "a", "ID2", nil)
 	d.Close(ctx) // a second Close is harmless
-	if len(p.calls) != 1 {
-		t.Errorf("the portal got %d calls, want 1", len(p.calls))
+	if len(p.calls) != 2 {
+		t.Errorf("the portal got %d calls, want the first and one last attempt", len(p.calls))
 	}
 }
 
@@ -246,7 +279,7 @@ func TestQueueIsCapped(t *testing.T) {
 	out := captureLog(t)
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
-	d.pending = maxPending
+	d.destinations[testToken].messages.pending = maxPending
 	d.enqueue(testToken, "incoming", "a", "ID1", nil)
 	drain(t, d)
 	if len(p.calls) != 0 || !strings.Contains(out.String(), "ID1 dropped") {

@@ -11,7 +11,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - `POST /v1/send_message`, `/v1/send_media` (multipart), `/v1/send_media_64`, `/v1/send_media_url`, `/v1/send_media_url_multiple` send messages. They need a logged-in session.
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
 - `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1` and differ only in the answer. Connecting and the QR code stay under `/v1`.
-- A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
+- A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
 - Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
 
@@ -27,7 +27,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `servers/whatsapp-server/src/apis/start.number.go` | `/v1/start` |
 | `servers/whatsapp-server/src/apis/qr-browser.api.go` | QR page for `/scan/:id` |
 | `functions/whatsapp/core/interfaces.go` | `WhatsappConnection`: sends, uploads, log file |
-| `functions/whatsapp/core/send_results.go` | `SendResults`: message id per number, its JSON form |
+| `functions/whatsapp/core/send_results.go` | `SendResults`: result per number, its JSON form |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
@@ -66,7 +66,9 @@ In `server.config.json`, one entry per API token:
 
 - **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
 - `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
-- A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens.
+- A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens. An entry whose token is not in `tokens` (a typing mistake) is logged the same way.
+- The secret must not hold a control character: Go refuses to send such a header, so every call would fail.
+- **A value of the wrong type never deletes settings.** An entry that cannot be read is logged and off, the other entries work, and `Save` writes `webhooks` back as it was typed. The log line names the masked token, never the value.
 
 ### Messages (#241)
 
@@ -78,7 +80,7 @@ In `server.config.json`, one entry per API token:
 - "By hand" is any message from the number that this server did not send: the phone, WhatsApp Web, or another program linked to the same number. WhatsApp does not play back the messages this server sends itself.
 - `text` holds the caption of a picture, video or file, and the label of a pressed button. It is empty for a picture without a caption, a voice note, a sticker, a location or a contact.
 - `timestamp` is WhatsApp's time in Unix seconds. After a time offline, WhatsApp delivers the missed messages with their old times and they are reported too.
-- Left out: groups, status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list.
+- Left out: notes to oneself (the "message yourself" chat), groups, status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list.
 - WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is dropped and logged, because the portal knows visitors only by number.
 - `EventTap` runs on the goroutine that reads from WhatsApp. Never block in it; put work in the queue.
 
@@ -93,34 +95,40 @@ In `server.config.json`, one entry per API token:
 | `read` | the other person opened the chat, or played the voice note |
 
 - **Only a `/v2` caller can use a status.** It names the message by its id, and `/v1` sends do not answer ids.
-- **Every status waits 3 seconds.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. A caller that sends to many numbers in one call gets the answer only after the last one, so early statuses can still be lost there; the portal sends one at a time.
+- **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. The core therefore gives `EventTap` a `SendFinished` with all ids of the call, and the dispatcher holds their statuses until then.
 - `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
 - The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
 - A person who turned read receipts off never gives `read`.
-- Statuses may fill only half of the queue, so a flood of them cannot push out visitors' messages.
+- Statuses have their own queue limit and their own requests, so a flood of them cannot push out or hold up visitors' messages.
 - whatsmeow has no event for "sent", so the core gives `EventTap` its own `MessageSent`.
 
 ### Delivery (#240)
 
 - One event per request, with `Content-Type: application/json` and `X-Webhook-Secret`.
-- No answer (timeout after 30 seconds, connection error) or a 5xx is tried again with the same body, after 2s, 5s, 15s, 30s, 1m, 2m and 5m. Then the event is dropped and logged. Any other answer that is not 2xx, including a redirect, is dropped at once.
-- Events of one chat go out in order, so a visitor's second answer cannot overtake the first. A chat that is being retried does not hold up other chats. At most 8 requests are open at a time.
-- The queue is in memory and holds 10000 events. On shutdown each waiting event gets one attempt; what is left is lost.
+- No answer (timeout after 30 seconds, connection error), a 5xx or a 429 is tried again with the same body, after 2s, 5s, 15s, 30s, 1m, 2m and 5m. Then the event is dropped and logged. A `Retry-After` in seconds makes the wait longer, up to 5 minutes. Any other answer that is not 2xx, including a redirect, is dropped at once.
+- Events of one chat go out in order, so a visitor's second answer cannot overtake the first. A chat that is being retried does not hold up other chats.
+- **Tokens share nothing.** Each token may have 8 message requests and 4 status requests open at a time. A portal that accepts calls and never answers keeps each request open for 30 seconds; with one shared limit, 8 such calls stopped the webhooks of every customer on the server. Do not add a limit across tokens.
+- The queue is in memory. Per token it holds 10000 messages and 5000 statuses; events above that are dropped and logged. On shutdown each waiting event gets one attempt, also one that waits for a retry; what is left is lost.
+- **Give the server time to stop.** The webhooks go out as soon as the stop signal arrives (`Flush`), before the server waits for open requests. Then it waits up to 10 seconds for the requests and up to 5 seconds for the webhooks. pm2go kills an app 1600 ms after the signal by default, so start this server with `"kill_timeout": 20000` in the ecosystem file or `--kill-timeout 20000`. With the default, webhooks to a slow portal are still lost.
 - Logs name the call and the message id, never the secret, the full token or the message text.
 
 ## Design decisions
 
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry.
+- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the background sends copy the numbers, text, file name, URL and file data, because Fiber also reuses the memory of a form body.
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
-- **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required.
+- **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required. `/v2` sends once to a number that is listed twice, because its answer has one entry per number. `/v1` sends as often as the number is listed, as before.
 - **`/v1` answers never change (#247).** Projects that use this server compare the answer with `true` or decode booleans. Anything that would change what a `/v1` caller gets goes under `/v2`, and a project moves when it is ready. A test holds the `/v1` answer.
-- **Message ids in send answers (#239).** Core sends return `SendResults`, number to message id, with an empty id for "not sent". `answerSend` writes it as ids for `/v2` and as booleans for `/v1`; the soham client answers booleans too, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
+- **Message ids in send answers (#239).** Core sends return `SendResults`, number to `SendResult`, with an empty id for "not sent". `answerSend` writes it as ids for `/v2` and as booleans for `/v1`; the soham client answers booleans too, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
+- **Unconfirmed is not "not sent".** When the wait for WhatsApp's answer is cut short (timeout, lost connection), the message may have gone out. `false` would make a caller send it again, so `/v2` answers the id with the status `unconfirmed`. No `sent` webhook comes for it, but `delivered` and `read` still can. `/v1` still answers `false`.
 - **Webhook per token, not per server.** One server can hold numbers of several customers. A server-wide setting would send all their messages to one portal.
 - **Uploads.** Each upload goes to a new `os.CreateTemp("./tmp", "upload-*<ext>")` file and is removed after the send, so two uploads with the same name never collide.
 - **Log file.** `AppendToOutPutFile` recomputes `<midnight-unix>.log.csv` on each write, so the file rotates daily.
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this.
 - **Local no-auth.** `ALLOW_LOCAL_NO_AUTH=true` skips the token only for loopback clients. Spoofed `X-Forwarded-For` is ignored unless a proxy is trusted.
+- **Picture thumbnails.** `ImageThumbnail` makes a new go-thumbnail generator for each picture, because the generator keeps the size of the last one. It returns no data on an error, recovers from a panic in a decoder, and refuses very long pictures and thumbnails above 512 KB. Never use the picture itself as its thumbnail: it travels inside the message.
+- **Video thumbnails.** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. Without ffmpeg on the PATH a video goes out without a thumbnail.
 - **Outbound URLs.** Web media is fetched with `utility_functions.FetchUserURL`, which blocks loopback, private, link-local, metadata and CGNAT addresses, also after redirects, and caps the size.
 - **Shared code.** `functions/whatsapp` is also built into the soham client. Keep exported signatures stable, or update both servers in one PR.
 

@@ -2,10 +2,12 @@ package whatsapp_interfaces
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"maps"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/rpsoftech/golang-servers/env"
@@ -33,9 +35,12 @@ type (
 		Tokens map[string]string `json:"tokens" validate:"required"`
 		JID    map[string]string `json:"JID"`
 		// Webhooks maps a token to its webhook. A token without one reports
-		// nothing.
-		Webhooks       map[string]WebhookConfig `json:"webhooks,omitempty"`
-		configFilePath string                   `json:"-"`
+		// nothing. The server never changes them.
+		Webhooks map[string]WebhookConfig `json:"webhooks,omitempty"`
+		// webhooksInFile is the webhooks value as an admin typed it. Save
+		// writes it back, so an entry with a mistake is not lost.
+		webhooksInFile json.RawMessage
+		configFilePath string `json:"-"`
 	}
 )
 
@@ -44,8 +49,15 @@ func ReadConfigFileAndReturniserverConfig(configFilePath string) *IServerConfig 
 
 	dat, err := os.ReadFile(configFilePath)
 	env.Check(err)
+	// A value of the wrong type is left out and does not stop the server.
 	err = json.Unmarshal(dat, config)
-	// env.Check(err)
+	var wrongType *json.UnmarshalTypeError
+	if errors.As(err, &wrongType) {
+		if field, _, _ := strings.Cut(wrongType.Field, "."); field != "webhooks" {
+			log.Printf("[config] a value in %q has the wrong type and is ignored", field)
+		}
+	}
+	config.readWebhooks(dat)
 	if errs := validator.Validator.Validate(config); len(errs) > 0 {
 		panic(fmt.Errorf("CONFIG_ERROR %#v", errs))
 	}
@@ -54,6 +66,33 @@ func ReadConfigFileAndReturniserverConfig(configFilePath string) *IServerConfig 
 	}
 	config.configFilePath = configFilePath
 	return config
+}
+
+// readWebhooks reads the webhooks entry by entry, so a mistake in one does not
+// touch the others. Mistakes are logged without the value: it may be a secret.
+func (sc *IServerConfig) readWebhooks(dat []byte) {
+	var file struct {
+		Webhooks json.RawMessage `json:"webhooks"`
+	}
+	sc.Webhooks = nil
+	if json.Unmarshal(dat, &file) != nil || len(file.Webhooks) == 0 || string(file.Webhooks) == "null" {
+		return
+	}
+	sc.webhooksInFile = file.Webhooks
+	var entries map[string]json.RawMessage
+	if json.Unmarshal(file.Webhooks, &entries) != nil {
+		log.Print("[config] webhooks must be an object with one entry per token: all webhooks are off")
+		return
+	}
+	sc.Webhooks = make(map[string]WebhookConfig, len(entries))
+	for token, entry := range entries {
+		var webhook WebhookConfig
+		if json.Unmarshal(entry, &webhook) != nil {
+			log.Printf("[config] webhooks: the entry of token %.4s*** is off: it must be an object with the texts portalUrl and secret", token)
+			continue
+		}
+		sc.Webhooks[token] = webhook
+	}
 }
 
 func (sc *IServerConfig) GetConfigPath() string {
@@ -124,7 +163,18 @@ func (sc *IServerConfig) DeleteJID(token string) {
 func (sc *IServerConfig) Save() {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
-	byteJson, err := json.MarshalIndent(sc, "", "    ")
+	webhooks := sc.webhooksInFile
+	if webhooks == nil && len(sc.Webhooks) > 0 {
+		var err error
+		if webhooks, err = json.Marshal(sc.Webhooks); err != nil {
+			return
+		}
+	}
+	byteJson, err := json.MarshalIndent(struct {
+		Tokens   map[string]string `json:"tokens"`
+		JID      map[string]string `json:"JID"`
+		Webhooks json.RawMessage   `json:"webhooks,omitempty"`
+	}{sc.Tokens, sc.JID, webhooks}, "", "    ")
 	if err != nil {
 		return
 	}

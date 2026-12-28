@@ -47,6 +47,8 @@ func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
 		d.handleReceipt(token, evt)
 	case *whatsapp_core.MessageSent:
 		d.handleSent(token, evt)
+	case *whatsapp_core.SendFinished:
+		d.handleSendFinished(token, evt)
 	}
 }
 
@@ -66,6 +68,10 @@ func (d *Dispatcher) handleMessage(token string, phone phoneOf, evt *events.Mess
 		to := phone(info.Chat, info.RecipientAlt)
 		if to == "" {
 			log.Printf("[webhook] %s %s dropped: no phone number for %s", callOutgoing, info.ID, info.Chat)
+			return
+		}
+		// A note to oneself is not an answer to a visitor.
+		if info.Chat.User == info.Sender.User || phone(info.Sender, info.SenderAlt) == to {
 			return
 		}
 		d.enqueue(token, callOutgoing, to, info.ID, outgoingMessage{

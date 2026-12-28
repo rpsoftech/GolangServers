@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	whatsapp_functions "github.com/rpsoftech/golang-servers/functions/whatsapp"
@@ -60,7 +61,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -79,7 +80,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		connection.SendMediaFileFromURLs(ctx, to, urls, msg)
-	}(body.URL, body.Msg)
+	}(cloneAll(body.URL), strings.Clone(body.Msg))
 	return c.JSON(fiber.Map{
 		"success": true,
 		"msg":     "Media are queued for sending",
@@ -94,7 +95,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -113,7 +114,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			connection.SendMediaFileFromURL(ctx, to, url, fileName, msg)
-		}(body.URL, body.FileName, body.Msg)
+		}(strings.Clone(body.URL), strings.Clone(body.FileName), strings.Clone(body.Msg))
 		return c.JSON(fiber.Map{
 			"success": true,
 		})
@@ -147,7 +148,7 @@ func SendMediaFile(c fiber.Ctx) error {
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -173,7 +174,7 @@ func SendMediaFile(c fiber.Ctx) error {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			connection.SendMediaFileWithPath(ctx, to, destination, fileName, msg)
-		}(file.Filename, body.Msg)
+		}(strings.Clone(file.Filename), strings.Clone(body.Msg))
 		return c.JSON(fiber.Map{
 			"success": true,
 		})
@@ -202,7 +203,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -221,7 +222,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			connection.SendMediaFileBase64(ctx, to, data, fileName, msg)
-		}(body.Base64, body.FileName, body.Msg)
+		}(strings.Clone(body.Base64), strings.Clone(body.FileName), strings.Clone(body.Msg))
 		return c.JSON(fiber.Map{
 			"success": true,
 		})
@@ -243,7 +244,7 @@ func SendMessage(c fiber.Ctx) error {
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -267,7 +268,7 @@ func SendMessage(c fiber.Ctx) error {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			connection.SendTextMessage(ctx, to, msg)
-		}(body.Msg)
+		}(strings.Clone(body.Msg))
 		return c.JSON(fiber.Map{
 			"success": true,
 		})

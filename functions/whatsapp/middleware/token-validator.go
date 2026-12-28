@@ -2,6 +2,7 @@ package whatsapp_middleware
 
 import (
 	"net"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/rpsoftech/golang-servers/env"
@@ -39,7 +40,9 @@ func TokenDecrypter(c fiber.Ctx) error {
 			Name:       "ERROR_INVALID_TOKEN",
 		})
 	} else {
-		c.Locals(whatsapp_interfaces.REQ_LOCAL_NUMBER_KEY, tokenString[0])
+		// Fiber reuses the memory of a header value for later requests. A
+		// connection keeps its token for as long as it lives, so store a copy.
+		c.Locals(whatsapp_interfaces.REQ_LOCAL_NUMBER_KEY, strings.Clone(tokenString[0]))
 	}
 	return c.Next()
 }

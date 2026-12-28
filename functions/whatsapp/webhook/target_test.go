@@ -22,6 +22,8 @@ func TestParseTarget(t *testing.T) {
 		{"empty address", "", "s", ""},
 		{"empty secret", "https://portal.example.com", " ", ""},
 		{"line break in secret", "https://portal.example.com", "a\nb", ""},
+		{"control character in secret", "https://portal.example.com", "a\x01b", ""},
+		{"delete character in secret", "https://portal.example.com", "a\x7fb", ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,5 +48,20 @@ func TestBadSettingTurnsOffOnlyThatToken(t *testing.T) {
 	})
 	if !d.Enabled("good") || d.Enabled("bad") || d.Enabled("missing") {
 		t.Errorf("enabled: good %v, bad %v, missing %v; want only good", d.Enabled("good"), d.Enabled("bad"), d.Enabled("missing"))
+	}
+}
+
+func TestSettingOfAnUnknownTokenIsLoggedAndLeftOut(t *testing.T) {
+	out := captureLog(t)
+	config := whatsapp_interfaces.WebhookConfig{PortalURL: "https://portal.example.com", Secret: testSecret}
+	got := ForKnownTokens(
+		map[string]whatsapp_interfaces.WebhookConfig{testToken: config, "tokne-1234567": config},
+		map[string]string{testToken: "919876543210"},
+	)
+	if len(got) != 1 || got[testToken] != config {
+		t.Errorf("got %d settings, want only the one of the known token", len(got))
+	}
+	if !strings.Contains(out.String(), "tokn***: webhook is off") || strings.Contains(out.String(), "tokne-1234567") {
+		t.Errorf("log = %q, want a line with the masked token", out)
 	}
 }

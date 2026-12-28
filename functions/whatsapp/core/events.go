@@ -54,28 +54,45 @@ func phoneNumber(lookup phoneLookup, addresses []types.JID) string {
 	return ""
 }
 
-// MessageSent is given to EventTap when WhatsApp has taken a message that
-// this server sent. whatsmeow has no event for that.
-type MessageSent struct {
-	ID        types.MessageID
-	Timestamp time.Time
-}
+type (
+	// MessageSent is given to EventTap when WhatsApp has taken a message that
+	// this server sent. whatsmeow has no event for that. A SendFinished with
+	// the same id always follows.
+	MessageSent struct {
+		ID        types.MessageID
+		Timestamp time.Time
+	}
+	// SendFinished is given to EventTap when a send call is over, with the ids
+	// of all messages it sent. Only now can the caller learn these ids.
+	SendFinished struct {
+		IDs []types.MessageID
+	}
+)
 
-// reportingClient tells EventTap about each message it sends.
+// reportingClient tells EventTap about each message of one send call. Call
+// finish when the call is over.
 type reportingClient struct {
 	mediaClient
 	connection *WhatsappConnection
+	sent       []types.MessageID
 }
 
-func (c reportingClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
+func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
 	sent, err := c.mediaClient.SendMessage(ctx, to, message, extra...)
 	if err == nil && EventTap != nil {
+		c.sent = append(c.sent, sent.ID)
 		EventTap(c.connection, &MessageSent{ID: sent.ID, Timestamp: sent.Timestamp})
 	}
 	return sent, err
 }
 
-// sender returns the client to send messages with.
-func (connection *WhatsappConnection) sender() mediaClient {
-	return reportingClient{mediaClient: connection.getClient(), connection: connection}
+func (c *reportingClient) finish() {
+	if len(c.sent) > 0 && EventTap != nil {
+		EventTap(c.connection, &SendFinished{IDs: c.sent})
+	}
+}
+
+// sender returns the client for one send call.
+func (connection *WhatsappConnection) sender() *reportingClient {
+	return &reportingClient{mediaClient: connection.getClient(), connection: connection}
 }
