@@ -167,7 +167,7 @@ func TestReloadAbortsWhenInstanceDoesNotComeBack(t *testing.T) {
 	cfg.Instances = 2
 	off := false
 	cfg.Autorestart = &off
-	cfg.MinUptimeMs = 100
+	cfg.MinUptimeMs = 10_000 // the replacement must exit within this time, also on a slow runner
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}

@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -280,6 +281,9 @@ func TestWinJobClosedEndsTheTreeAndReleaseKeepsIt(t *testing.T) {
 			defer killTree(pid)
 			winEventually(t, "tree up", func() bool { return fileExists(base + ".up") })
 			grand := readPID(t, base+".grandchild")
+			if got := jobMembers(pid); !slices.Contains(got, pid) || !slices.Contains(got, grand) {
+				t.Fatalf("job members %v, want %d and %d", got, pid, grand)
+			}
 			if release {
 				releaseJobs() // what a clean daemon exit does
 			}

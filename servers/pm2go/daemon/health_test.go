@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -413,8 +414,12 @@ func TestInstancesAreCheckedIndividually(t *testing.T) {
 	cfg := shell(t, "pair", "exec sleep 600")
 	cfg.Instances = 2
 	cfg.Cwd = dir
-	// instance 0 has the marker file, instance 1 does not
-	cfg.HealthCheck = &common.HealthCheck{Type: common.HealthCommand, Shell: true, Command: `test "$PMGO_INSTANCE_ID" = 0`, IntervalMs: 30, Retries: 1, TimeoutMs: 30_000}
+	// the check passes for instance 0 only
+	line := `test "$PMGO_INSTANCE_ID" = 0`
+	if runtime.GOOS == "windows" { // shell: true is cmd.exe there
+		line = `if not "%PMGO_INSTANCE_ID%"=="0" exit 1`
+	}
+	cfg.HealthCheck = &common.HealthCheck{Type: common.HealthCommand, Shell: true, Command: line, IntervalMs: 30, Retries: 1, TimeoutMs: 30_000}
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}

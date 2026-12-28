@@ -186,6 +186,41 @@ func (s *winSampler) sampleProcs(pids []int) map[int]procUsage {
 	return out
 }
 
+// sampleTrees is sampleProcs summed over the members of each root. members
+// may leave the root out or return nothing; the root itself always counts.
+func (s *winSampler) sampleTrees(roots []int, members func(root int) []int) map[int]procUsage {
+	rootOf := map[int]int{}
+	var all []int
+	add := func(pid, root int) {
+		if _, taken := rootOf[pid]; !taken {
+			rootOf[pid] = root
+			all = append(all, pid)
+		}
+	}
+	for _, r := range roots {
+		add(r, r)
+	}
+	for _, r := range roots {
+		for _, pid := range members(r) {
+			add(pid, r)
+		}
+	}
+	out := map[int]procUsage{}
+	for pid, u := range s.sampleProcs(all) {
+		t := out[rootOf[pid]]
+		t.cpu += u.cpu
+		t.rss += u.rss
+		t.fds += u.fds
+		t.threads += u.threads
+		t.ioRead += u.ioRead
+		t.ioWrite += u.ioWrite
+		t.ioReadBps += u.ioReadBps
+		t.ioWriteBps += u.ioWriteBps
+		out[rootOf[pid]] = t
+	}
+	return out
+}
+
 func delta(cur, prev uint64) uint64 {
 	if cur < prev {
 		return 0

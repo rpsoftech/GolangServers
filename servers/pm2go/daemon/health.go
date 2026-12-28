@@ -293,7 +293,9 @@ func probeCommand(ctx context.Context, cfg common.HealthCheck, p *Proc) error {
 	var cmd *exec.Cmd
 	switch {
 	case cfg.Shell:
-		cmd = exec.CommandContext(ctx, "sh", "-c", cfg.Command)
+		sh := scriptCommand(cfg.Command) // sh, or cmd.exe on Windows
+		cmd = exec.CommandContext(ctx, sh.Path, sh.Args[1:]...)
+		cmd.SysProcAttr = sh.SysProcAttr
 	case len(cfg.Args) > 0:
 		cmd = exec.CommandContext(ctx, cfg.Command, cfg.Args...)
 	default:
@@ -303,6 +305,7 @@ func probeCommand(ctx context.Context, cfg common.HealthCheck, p *Proc) error {
 	acfg, _ := p.config()
 	cmd.Dir = acfg.Cwd
 	cmd.Env = p.checkEnv()
+	useEnvPath(cmd, cmd.Env)
 	setProcAttr(cmd)
 	cmd.Stdout, cmd.Stderr = &limitedWriter{}, &limitedWriter{}
 	cmd.Cancel = func() error {
