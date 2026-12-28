@@ -146,6 +146,7 @@ func newTestApp(t *testing.T, stub *stubSender) *fiber.App {
 	app.Post("/send_media_64", SendMediaFileWithBase64)
 	app.Post("/send_media_url", SendMediaFileWithWebLink)
 	app.Post("/send_media_url_multiple", SendMediaFileWithWebLinks)
+	addV2Sends(app.Group("/v2"))
 	return app
 }
 
@@ -348,24 +349,46 @@ func TestMediaHandlersValidateEveryRecipient(t *testing.T) {
 	}
 }
 
-// The answer carries the WhatsApp message id per number, and false for a
-// number that was not sent to.
-func TestSendAnswersCarryMessageIDs(t *testing.T) {
+// Version 1 answers true or false per number, as its callers expect. Version 2
+// answers the WhatsApp message id, and false for a number not sent to.
+func TestSendAnswerPerVersion(t *testing.T) {
 	const to = `["919876543210", "` + notSentNumber + `"]`
-	bodies := map[string]string{
-		"/send_message":   `{"to": ` + to + `, "msg": "hi"}`,
-		"/send_media_64":  `{"to": ` + to + `, "fileName": "a.pdf", "base64": "aGVsbG8="}`,
-		"/send_media_url": `{"to": ` + to + `, "url": "https://example.com/a.pdf"}`,
+	requests := map[string]func(path string) *http.Request{
+		"/send_message": func(path string) *http.Request {
+			return jsonRequest(path, `{"to": `+to+`, "msg": "hi"}`, false)
+		},
+		"/send_media_64": func(path string) *http.Request {
+			return jsonRequest(path, `{"to": `+to+`, "fileName": "a.pdf", "base64": "aGVsbG8="}`, false)
+		},
+		"/send_media_url": func(path string) *http.Request {
+			return jsonRequest(path, `{"to": `+to+`, "url": "https://example.com/a.pdf"}`, false)
+		},
+		"/send_media": func(path string) *http.Request {
+			var buf bytes.Buffer
+			form := multipart.NewWriter(&buf)
+			form.WriteField("to", to)
+			part, _ := form.CreateFormFile("file", "a.pdf")
+			part.Write([]byte("hello"))
+			form.Close()
+			req := httptest.NewRequest(http.MethodPost, path, &buf)
+			req.Header.Set("Content-Type", form.FormDataContentType())
+			return req
+		},
 	}
-	for path, body := range bodies {
-		t.Run(path, func(t *testing.T) {
-			app := newTestApp(t, newStub())
-			resp := do(t, app, jsonRequest(path, body, false))
-			want := `{"` + notSentNumber + `":false,"919876543210":"ID-919876543210"}`
-			if resp.status != http.StatusOK || strings.TrimSpace(string(resp.body)) != want {
-				t.Fatalf("got %d %s, want 200 %s", resp.status, resp.body, want)
-			}
-		})
+	answers := map[string]string{
+		"":    `{"` + notSentNumber + `":false,"919876543210":true}`,
+		"/v2": `{"` + notSentNumber + `":false,"919876543210":"ID-919876543210"}`,
+	}
+	for path, request := range requests {
+		for version, want := range answers {
+			t.Run(version+path, func(t *testing.T) {
+				app := newTestApp(t, newStub())
+				resp := do(t, app, request(version+path))
+				if resp.status != http.StatusOK || strings.TrimSpace(string(resp.body)) != want {
+					t.Fatalf("got %d %s, want 200 %s", resp.status, resp.body, want)
+				}
+			})
+		}
 	}
 }
 
@@ -572,7 +595,7 @@ func TestSuccessfulMediaSendReturnsResult(t *testing.T) {
 	stub := newStub()
 	app := newTestApp(t, stub)
 	resp := do(t, app, jsonRequest("/send_media_64", `{"to": ["919876543210"], "fileName": "a.pdf", "base64": "aGVsbG8="}`, false))
-	if resp.status != http.StatusOK || !strings.Contains(string(resp.body), `"919876543210":"ID-919876543210"`) {
+	if resp.status != http.StatusOK || !strings.Contains(string(resp.body), `"919876543210":true`) {
 		t.Fatalf("got %d %s", resp.status, resp.body)
 	}
 	waitCall(t, stub)

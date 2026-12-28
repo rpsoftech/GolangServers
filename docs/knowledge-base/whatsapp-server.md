@@ -10,7 +10,9 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - `GET /v1/qr_code` and `GET /scan/:id` show the QR code to scan.
 - `POST /v1/send_message`, `/v1/send_media` (multipart), `/v1/send_media_64`, `/v1/send_media_url`, `/v1/send_media_url_multiple` send messages. They need a logged-in session.
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
-- A send answers a JSON object from number to result: the WhatsApp message id as a string when it was sent, `false` when it was not. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no ids.
+- `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1` and differ only in the answer. Connecting and the QR code stay under `/v1`.
+- A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
+- Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
 
 ## Code map
@@ -20,6 +22,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `servers/whatsapp-server/main.go` | startup, auto-connect, shutdown |
 | `servers/whatsapp-server/server.go` | `setupFiberServer`: logger, routes, 404 |
 | `servers/whatsapp-server/src/apis/index.go` | send handlers |
+| `servers/whatsapp-server/src/apis/v2.go` | `/v2` send routes, answer per version |
 | `servers/whatsapp-server/src/apis/helpers.go` | `to`/`msg` parsing, recipient checks, timeouts, uploads, `isHeadless` |
 | `servers/whatsapp-server/src/apis/start.number.go` | `/v1/start` |
 | `servers/whatsapp-server/src/apis/qr-browser.api.go` | QR page for `/scan/:id` |
@@ -48,7 +51,8 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
 - **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required.
-- **Message ids in send answers (#239).** Core sends return `SendResults`, number to message id, with an empty id for "not sent". The HTTP answer changed from `true` to the id; `false` did not change. A caller that compares with `true`, or decodes into a map of booleans, must be changed. The soham client answers booleans as before, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
+- **`/v1` answers never change (#247).** Projects that use this server compare the answer with `true` or decode booleans. Anything that would change what a `/v1` caller gets goes under `/v2`, and a project moves when it is ready. A test holds the `/v1` answer.
+- **Message ids in send answers (#239).** Core sends return `SendResults`, number to message id, with an empty id for "not sent". `answerSend` writes it as ids for `/v2` and as booleans for `/v1`; the soham client answers booleans too, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
 - **Uploads.** Each upload goes to a new `os.CreateTemp("./tmp", "upload-*<ext>")` file and is removed after the send, so two uploads with the same name never collide.
 - **Log file.** `AppendToOutPutFile` recomputes `<midnight-unix>.log.csv` on each write, so the file rotates daily.
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this.
