@@ -14,6 +14,7 @@ import (
 	"github.com/rpsoftech/golang-servers/env"
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
+	whatsapp_webhook "github.com/rpsoftech/golang-servers/functions/whatsapp/webhook"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
 	"github.com/rpsoftech/golang-servers/utility/updater"
 	"go.mau.fi/whatsmeow/store/sqlstore"
@@ -46,6 +47,12 @@ func main() {
 	whatsapp_core.OutPutFilePath = ReturnOutPutFilePath(env.FindAndReturnCurrentDir())
 	container := whatsapp_core.InitSqlContainer()
 
+	// Set before the first connect, so no message is missed.
+	webhooks := whatsapp_webhook.NewDispatcher(whatsapp_config.WhatsappNumberConfigMap.WebhooksSnapshot())
+	whatsapp_core.EventTap = func(connection *whatsapp_core.WhatsappConnection, evt any) {
+		webhooks.HandleEvent(connection.Token, connection.PhoneNumber, evt)
+	}
+
 	if whatsapp_config.Env.AUTO_CONNECT_TO_WHATSAPP {
 		autoConnect(container)
 	}
@@ -68,11 +75,17 @@ func main() {
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
 
-	if err := app.ShutdownWithContext(shutdownCtx); err != nil {
-		whatsapp_core.DisconnectAll()
+	err := app.ShutdownWithContext(shutdownCtx)
+	whatsapp_core.DisconnectAll()
+
+	// 6. Allow up to 5 seconds for webhooks that are still waiting
+	webhookCtx, webhookCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer webhookCancel()
+	webhooks.Close(webhookCtx)
+
+	if err != nil {
 		log.Fatalf("Server forced to shutdown: %v", err)
 	}
-	whatsapp_core.DisconnectAll()
 
 	log.Println("Server successfully stopped.")
 }

@@ -222,6 +222,9 @@ func (connection *WhatsappConnection) closeTheConnection() {
 }
 
 func (connection *WhatsappConnection) eventHandler(evt interface{}) {
+	if EventTap != nil {
+		EventTap(connection, evt)
+	}
 	ctx := context.Background()
 	switch v := evt.(type) {
 	case *events.LoggedOut:
@@ -244,9 +247,6 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 		connection.setSyncFinished(false)
 	case *events.OfflineSyncCompleted:
 		connection.setSyncFinished(true)
-	// case *events.Message:
-	// evt := evt.(*events.Message)
-	// log.Println(evt.Info)
 	case *events.Receipt:
 		evt := evt.(*events.Receipt)
 		log.Println(evt.Chat.User)
