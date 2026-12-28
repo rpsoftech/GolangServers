@@ -124,7 +124,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if result == nil {
 		return sendFailed(http.StatusBadGateway, "Error While Downloading File From URL")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func SendMediaFile(c fiber.Ctx) error {
@@ -185,7 +185,7 @@ func SendMediaFile(c fiber.Ctx) error {
 	if result == nil {
 		return sendFailed(http.StatusInternalServerError, "Error While Reading Uploaded File")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func removeUpload(path string) {
@@ -232,7 +232,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if result == nil {
 		return sendFailed(http.StatusBadRequest, "Invalid Base64 Data")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func SendMessage(c fiber.Ctx) error {
@@ -274,7 +274,7 @@ func SendMessage(c fiber.Ctx) error {
 	}
 	ctx, cancel := context.WithTimeout(c.Context(), timeout)
 	defer cancel()
-	return c.JSON(connection.SendTextMessage(ctx, to, body.Msg))
+	return answerSend(c, connection.SendTextMessage(ctx, to, body.Msg))
 }
 
 // GetQrCode returns the QR Code of the connection based on the number in the request context
