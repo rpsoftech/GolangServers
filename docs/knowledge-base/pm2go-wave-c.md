@@ -26,7 +26,7 @@ Prompt text, in this order:
 4. Branch and PR from the table. Rename the local branch before pushing (no random suffix). PR base `feat/pm2go-process-manager`, never `main`. Body contains `Closes #N`, PR template filled honestly (what was not run).
 5. Status only in the session's own `pm2go-work/N-*.md`. Do not edit `pm2go-work-log.md`, `pm2go-status.md` or generated `graph/*`. `go.mod` untouched.
 6. Done means: `go test -race -count=1 ./servers/pm2go/...`, `gofmt -l servers/pm2go` empty, vet for linux, windows and darwin, docs written, UI checked in a browser when the UI changes, both CI workflows (`pm2go` and `CI`) green on the head including `ci-ok` and `pm2go-ok` (`gh pr checks`; fix failures; CI is slower and more loaded than a laptop: no short fixed timeouts, fake clocks).
-7. Rules: never mention Claude, Anthropic or any AI tool anywhere (commits, PR text, comments, branch names), no co-author trailers or generated-with lines, commits authored only by the repo owner's identity, clean up test processes (`pgrep -fl pm2go` empty), never touch directories outside the repo and temp dirs (use a temp data dir for local hubs).
+7. Rules: never mention the tools used to write the work anywhere (commits, PR text, comments, branch names), no co-author trailers or generated-with lines, commits authored only by the repo owner's identity, clean up test processes (`pgrep -fl pm2go` empty), never touch directories outside the repo and temp dirs (use a temp data dir for local hubs).
 
 ## After the wave (coordinator)
 
