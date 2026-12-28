@@ -62,9 +62,9 @@ func setupTestServer(t *testing.T) (*lockedBuffer, func(*http.Request) (*http.Re
 	return logs, do
 }
 
-func TestV1WithoutTokenIs403(t *testing.T) {
+func TestApiWithoutTokenIs403(t *testing.T) {
 	_, do := setupTestServer(t)
-	for _, path := range []string{"/v1/qr_code", "/v1/status", "/v1/send_message", "/v1/anything"} {
+	for _, path := range []string{"/v1/qr_code", "/v1/status", "/v1/send_message", "/v1/anything", "/v2/send_message", "/v2/anything"} {
 		for _, method := range []string{http.MethodGet, http.MethodPost} {
 			resp, body := do(httptest.NewRequest(method, path, nil))
 			if resp.StatusCode != http.StatusForbidden {
@@ -79,18 +79,33 @@ func TestV1WithoutTokenIs403(t *testing.T) {
 	}
 }
 
-func TestV1WithUnknownTokenIs401(t *testing.T) {
+func TestApiWithUnknownTokenIs401(t *testing.T) {
 	_, do := setupTestServer(t)
-	req := httptest.NewRequest(http.MethodGet, "/v1/qr_code", nil)
-	req.Header.Set(env.RequestTokenHeaderKey, "wrong")
-	if resp, body := do(req); resp.StatusCode != http.StatusUnauthorized {
-		t.Fatalf("status = %d, want 401 (body %s)", resp.StatusCode, body)
+	for _, path := range []string{"/v1/qr_code", "/v2/send_message"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set(env.RequestTokenHeaderKey, "wrong")
+		if resp, body := do(req); resp.StatusCode != http.StatusUnauthorized {
+			t.Errorf("%s: status = %d, want 401 (body %s)", path, resp.StatusCode, body)
+		}
+	}
+}
+
+// A token whose number is not logged in may not send, in either version.
+func TestSendNeedsLoggedInNumber(t *testing.T) {
+	_, do := setupTestServer(t)
+	for _, path := range []string{"/v1/send_message", "/v2/send_message"} {
+		req := httptest.NewRequest(http.MethodPost, path, nil)
+		req.Header.Set(env.RequestTokenHeaderKey, secretToken)
+		resp, body := do(req)
+		if resp.StatusCode != http.StatusUnauthorized || !strings.Contains(body, "ERROR_CONNECTION_LOGGED_OUT") {
+			t.Errorf("%s: got %d %s, want 401 ERROR_CONNECTION_LOGGED_OUT", path, resp.StatusCode, body)
+		}
 	}
 }
 
 func TestNotFoundFallback(t *testing.T) {
 	_, do := setupTestServer(t)
-	for _, path := range []string{"/", "/nope", "/scan", "/scan/a/b", "/v2/status"} {
+	for _, path := range []string{"/", "/nope", "/scan", "/scan/a/b", "/v3/status"} {
 		resp, body := do(httptest.NewRequest(http.MethodGet, path, nil))
 		if resp.StatusCode != http.StatusNotFound || body != "Sorry can't find that!" {
 			t.Errorf("GET %s: status, body = %d, %q; want 404 fallback", path, resp.StatusCode, body)
