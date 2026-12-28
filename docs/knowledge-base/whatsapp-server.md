@@ -122,6 +122,7 @@ In `server.config.json`, one entry per API token:
 - **Log file.** `AppendToOutPutFile` recomputes `<midnight-unix>.log.csv` on each write, so the file rotates daily.
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this.
 - **Local no-auth.** `ALLOW_LOCAL_NO_AUTH=true` skips the token only for loopback clients. Spoofed `X-Forwarded-For` is ignored unless a proxy is trusted.
+- **Video thumbnails.** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. Without ffmpeg on the PATH a video goes out without a thumbnail.
 - **Outbound URLs.** Web media is fetched with `utility_functions.FetchUserURL`, which blocks loopback, private, link-local, metadata and CGNAT addresses, also after redirects, and caps the size.
 - **Shared code.** `functions/whatsapp` is also built into the soham client. Keep exported signatures stable, or update both servers in one PR.
 
