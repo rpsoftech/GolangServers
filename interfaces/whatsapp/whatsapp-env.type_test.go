@@ -164,3 +164,22 @@ func TestConcurrentAccess(t *testing.T) {
 		t.Fatalf("saved %d JIDs, want %d", got, want)
 	}
 }
+
+// The server rewrites its config file when a number logs in. The webhook
+// settings an admin typed must survive that.
+func TestSaveKeepsWebhooks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.config.json")
+	content := `{"tokens":{"a":""},"webhooks":{"a":{"portalUrl":"https://portal.example.com","secret":"s1"}}}`
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	sc := ReadConfigFileAndReturniserverConfig(path)
+	sc.SetJID("a", "jid")
+	sc.Save()
+
+	got := ReadConfigFileAndReturniserverConfig(path).WebhooksSnapshot()
+	want := WebhookConfig{PortalURL: "https://portal.example.com", Secret: "s1"}
+	if len(got) != 1 || got["a"] != want {
+		t.Fatalf("webhooks after save = %v, want %v for token a", got, want)
+	}
+}

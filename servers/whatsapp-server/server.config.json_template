@@ -2,5 +2,11 @@
     "tokens": {
         "XXXXXXAAAXXXXXXX":"91XXXXXXXXXX"
     },
-    "jid": {}
+    "jid": {},
+    "webhooks": {
+        "XXXXXXAAAXXXXXXX": {
+            "portalUrl": "https://portal.example.com",
+            "secret": ""
+        }
+    }
 }
