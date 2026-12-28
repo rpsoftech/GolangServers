@@ -36,9 +36,11 @@ func objectName(h uintptr) string {
 	return windows.UTF16ToString(buf)
 }
 
-// The child of the user_session tests: it reports where it runs, prints one
-// line, and leaves a file when it is asked to stop with Ctrl+Break.
-func init() {
+// runSessionHelper is the child of the user_session tests: it reports where it
+// runs, prints one line, and leaves a file when it is asked to stop with
+// Ctrl+Break. TestMain calls it. It must not wait in an init function: the Go
+// runtime holds a console event back until every init has returned.
+func runSessionHelper() {
 	base := os.Getenv(sessionHelperEnv)
 	if base == "" || len(os.Args) != 1 {
 		return
@@ -150,9 +152,16 @@ func TestWinUserSessionOfTheDaemonItself(t *testing.T) {
 		t.Skipf("runs in session %d (%v)", own, err)
 	}
 	m := winManager(t)
-	r, _, _ := sessionApp(t, m, common.AnyUserSession)
+	useTestCtrlBreak(t)
+	r, _, base := sessionApp(t, m, common.AnyUserSession)
 	if r.Session != own {
 		t.Fatalf("session %d, want %d", r.Session, own)
+	}
+	if _, err := m.Stop("desk"); err != nil {
+		t.Fatal(err)
+	}
+	if !fileExists(base + ".bye") {
+		t.Error("the app was killed, it did not get Ctrl+Break")
 	}
 }
 
