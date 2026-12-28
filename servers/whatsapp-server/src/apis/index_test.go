@@ -17,11 +17,15 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 )
 
 const testToken = "test-token"
+
+// notSentNumber is a recipient the stub reports as not sent to.
+const notSentNumber = "910000000000"
 
 // sendCall records one call to the stub connection.
 type sendCall struct {
@@ -61,43 +65,51 @@ func (s *stubSender) record(ctx context.Context, call sendCall) {
 	s.calls <- call
 }
 
-func (s *stubSender) result(to []string) *map[string]bool {
+func (s *stubSender) result(to []string) whatsapp_core.SendResults {
 	if s.nilResult {
 		return nil
 	}
-	out := make(map[string]bool, len(to))
+	out := make(whatsapp_core.SendResults, len(to))
 	for _, n := range to {
-		out[n] = true
+		if n != notSentNumber {
+			out[n] = "ID-" + n
+		} else {
+			out[n] = ""
+		}
 	}
-	return &out
+	return out
 }
 
 func (s *stubSender) ReturnStatusError() error { return s.statusErr }
 
-func (s *stubSender) SendTextMessage(ctx context.Context, to []string, msg string) *map[string]bool {
+func (s *stubSender) SendTextMessage(ctx context.Context, to []string, msg string) whatsapp_core.SendResults {
 	s.record(ctx, sendCall{method: "text", to: to, msg: msg})
-	out := make(map[string]bool, len(to))
+	out := make(whatsapp_core.SendResults, len(to))
 	for _, n := range to {
-		out[n] = true
+		if n != notSentNumber {
+			out[n] = "ID-" + n
+		} else {
+			out[n] = ""
+		}
 	}
-	return &out
+	return out
 }
 
 func (s *stubSender) SendMediaFileFromURLs(ctx context.Context, to []string, urls []string, msg string) {
 	s.record(ctx, sendCall{method: "urls", to: to, urls: urls, msg: msg})
 }
 
-func (s *stubSender) SendMediaFileFromURL(ctx context.Context, to []string, url string, fileName string, msg string) *map[string]bool {
+func (s *stubSender) SendMediaFileFromURL(ctx context.Context, to []string, url string, fileName string, msg string) whatsapp_core.SendResults {
 	s.record(ctx, sendCall{method: "url", to: to, urls: []string{url}, fileName: fileName, msg: msg})
 	return s.result(to)
 }
 
-func (s *stubSender) SendMediaFileBase64(ctx context.Context, to []string, data string, fileName string, msg string) *map[string]bool {
+func (s *stubSender) SendMediaFileBase64(ctx context.Context, to []string, data string, fileName string, msg string) whatsapp_core.SendResults {
 	s.record(ctx, sendCall{method: "base64", to: to, fileName: fileName, msg: msg})
 	return s.result(to)
 }
 
-func (s *stubSender) SendMediaFileWithPath(ctx context.Context, to []string, path string, fileName string, msg string) *map[string]bool {
+func (s *stubSender) SendMediaFileWithPath(ctx context.Context, to []string, path string, fileName string, msg string) whatsapp_core.SendResults {
 	s.record(ctx, sendCall{method: "path", to: to, path: path, fileName: fileName, msg: msg})
 	return s.result(to)
 }
@@ -336,6 +348,27 @@ func TestMediaHandlersValidateEveryRecipient(t *testing.T) {
 	}
 }
 
+// The answer carries the WhatsApp message id per number, and false for a
+// number that was not sent to.
+func TestSendAnswersCarryMessageIDs(t *testing.T) {
+	const to = `["919876543210", "` + notSentNumber + `"]`
+	bodies := map[string]string{
+		"/send_message":   `{"to": ` + to + `, "msg": "hi"}`,
+		"/send_media_64":  `{"to": ` + to + `, "fileName": "a.pdf", "base64": "aGVsbG8="}`,
+		"/send_media_url": `{"to": ` + to + `, "url": "https://example.com/a.pdf"}`,
+	}
+	for path, body := range bodies {
+		t.Run(path, func(t *testing.T) {
+			app := newTestApp(t, newStub())
+			resp := do(t, app, jsonRequest(path, body, false))
+			want := `{"` + notSentNumber + `":false,"919876543210":"ID-919876543210"}`
+			if resp.status != http.StatusOK || strings.TrimSpace(string(resp.body)) != want {
+				t.Fatalf("got %d %s, want 200 %s", resp.status, resp.body, want)
+			}
+		})
+	}
+}
+
 func TestConnectionNotFound(t *testing.T) {
 	app := newTestApp(t, nil)
 	resp := do(t, app, jsonRequest("/send_message", `{"to": ["919876543210"], "msg": "hi"}`, false))
@@ -539,7 +572,7 @@ func TestSuccessfulMediaSendReturnsResult(t *testing.T) {
 	stub := newStub()
 	app := newTestApp(t, stub)
 	resp := do(t, app, jsonRequest("/send_media_64", `{"to": ["919876543210"], "fileName": "a.pdf", "base64": "aGVsbG8="}`, false))
-	if resp.status != http.StatusOK || !strings.Contains(string(resp.body), `"919876543210":true`) {
+	if resp.status != http.StatusOK || !strings.Contains(string(resp.body), `"919876543210":"ID-919876543210"`) {
 		t.Fatalf("got %d %s", resp.status, resp.body)
 	}
 	waitCall(t, stub)

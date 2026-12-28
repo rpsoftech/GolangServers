@@ -379,7 +379,7 @@ func (w *WebsocketConnectionObject) SendTextMessage(wcm *soham_common_req_keys.W
 	defer cancel()
 
 	resp := wc.SendTextMessage(ctx, body.To, body.Message)
-	w.sendResult(reqId, resp, "Failed to send text message")
+	w.sendResult(reqId, resp.Sent(), "Failed to send text message")
 }
 
 func (w *WebsocketConnectionObject) SendBase64Image(wcm *soham_common_req_keys.WhatsappClientMessage) {
@@ -405,7 +405,7 @@ func (w *WebsocketConnectionObject) SendBase64Image(wcm *soham_common_req_keys.W
 	defer cancel()
 
 	resp := wc.SendMediaFileBase64(ctx, body.To, body.Base64, body.Media, body.ImageDesc)
-	w.sendResult(reqId, resp, "Failed to send base64 media: invalid base64 data")
+	w.sendResult(reqId, resp.Sent(), "Failed to send base64 media: invalid base64 data")
 }
 
 func (w *WebsocketConnectionObject) SendWebMedia(wcm *soham_common_req_keys.WhatsappClientMessage) {
@@ -452,7 +452,7 @@ func (w *WebsocketConnectionObject) SendWebMedia(wcm *soham_common_req_keys.What
 	// Clean up temp file when done
 	go os.Remove(filePath)
 
-	w.sendResult(reqId, resp, "Failed to send web media: downloaded file could not be read")
+	w.sendResult(reqId, resp.Sent(), "Failed to send web media: downloaded file could not be read")
 }
 
 func (w *WebsocketConnectionObject) SendMediaWithFilePath(wcm *soham_common_req_keys.WhatsappClientMessage) {
@@ -486,12 +486,12 @@ func (w *WebsocketConnectionObject) SendMediaWithFilePath(wcm *soham_common_req_
 	defer cancel()
 
 	resp := wc.SendMediaFileWithPath(ctx, body.To, filePath, filepath.Base(filePath), body.ImageDesc)
-	w.sendResult(reqId, resp, "Failed to send local media: file could not be read")
+	w.sendResult(reqId, resp.Sent(), "Failed to send local media: file could not be read")
 }
 
 // sendResult replies with the per-recipient result, or with failMsg when the
 // core returned no result.
-func (w *WebsocketConnectionObject) sendResult(reqId string, resp *map[string]bool, failMsg string) {
+func (w *WebsocketConnectionObject) sendResult(reqId string, resp map[string]bool, failMsg string) {
 	if resp == nil {
 		w.sendErrorResponse(reqId, failMsg)
 		return

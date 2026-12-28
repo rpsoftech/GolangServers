@@ -11,11 +11,11 @@ import (
 // getConnection to return a stub.
 type whatsappSender interface {
 	ReturnStatusError() error
-	SendTextMessage(ctx context.Context, to []string, msg string) *map[string]bool
+	SendTextMessage(ctx context.Context, to []string, msg string) whatsapp_core.SendResults
 	SendMediaFileFromURLs(ctx context.Context, to []string, mediaURL []string, msg string)
-	SendMediaFileFromURL(ctx context.Context, to []string, mediaURL string, fileName string, msg string) *map[string]bool
-	SendMediaFileBase64(ctx context.Context, to []string, base64Data string, fileName string, msg string) *map[string]bool
-	SendMediaFileWithPath(ctx context.Context, to []string, filePath string, fileName string, msg string) *map[string]bool
+	SendMediaFileFromURL(ctx context.Context, to []string, mediaURL string, fileName string, msg string) whatsapp_core.SendResults
+	SendMediaFileBase64(ctx context.Context, to []string, base64Data string, fileName string, msg string) whatsapp_core.SendResults
+	SendMediaFileWithPath(ctx context.Context, to []string, filePath string, fileName string, msg string) whatsapp_core.SendResults
 }
 
 var _ whatsappSender = (*whatsapp_core.WhatsappConnection)(nil)
