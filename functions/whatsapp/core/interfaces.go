@@ -260,7 +260,7 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 // SendTextMessage sends msg to every number in to and returns the message id
 // per number.
 func (connection *WhatsappConnection) SendTextMessage(ctx context.Context, to []string, msg string) SendResults {
-	return sendTextWith(ctx, connection.getClient(), to, msg)
+	return sendTextWith(ctx, connection.sender(), to, msg)
 }
 
 func sendTextWith(ctx context.Context, client mediaClient, to []string, msg string) SendResults {
@@ -365,7 +365,7 @@ type mediaClient interface {
 }
 
 func (connection *WhatsappConnection) sendMediaFile(ctx context.Context, to []string, fileByte []byte, fileName string, msg string) SendResults {
-	return sendMediaFileWith(ctx, connection.getClient(), to, fileByte, fileName, msg)
+	return sendMediaFileWith(ctx, connection.sender(), to, fileByte, fileName, msg)
 }
 
 // sendMediaFileWith uploads the file once, on the first recipient that is on

@@ -23,6 +23,9 @@ const (
 	// maxPending caps the queue, so a portal that is down for long cannot use
 	// up the memory. New events are dropped above it.
 	maxPending = 10000
+	// maxPendingStatus is the part of the queue that statuses may use. A
+	// flood of them must not push out what visitors write.
+	maxPendingStatus = maxPending / 2
 )
 
 // retryDelays are the waits between attempts, about 9 minutes in all. After
@@ -38,6 +41,7 @@ type job struct {
 	call      string // incoming, outgoing or status
 	messageID string
 	body      []byte
+	notBefore time.Time
 }
 
 // Dispatcher sends webhook calls in the background. Calls of one lane go out
@@ -50,6 +54,8 @@ type Dispatcher struct {
 	client  *http.Client
 	delays  []time.Duration
 	slots   chan struct{}
+
+	statusDelay time.Duration
 
 	stopping chan struct{} // closed by Close: no more waiting for a retry
 	ctx      context.Context
@@ -72,8 +78,11 @@ func NewDispatcher(configs map[string]whatsapp_interfaces.WebhookConfig) *Dispat
 			// A redirect could carry the secret to another host.
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		delays:   retryDelays,
-		slots:    make(chan struct{}, maxParallel),
+		delays: retryDelays,
+		slots:  make(chan struct{}, maxParallel),
+
+		statusDelay: statusDelay,
+
 		stopping: make(chan struct{}),
 		ctx:      ctx,
 		cancel:   cancel,
@@ -90,6 +99,11 @@ func (d *Dispatcher) Enabled(token string) bool {
 // enqueue queues one call and returns at once. It does nothing for a token
 // without a webhook. lane is the group of calls that must stay in order.
 func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
+	d.enqueueAfter(0, token, call, lane, messageID, payload)
+}
+
+// enqueueAfter is enqueue for a call that must wait for delay first.
+func (d *Dispatcher) enqueueAfter(delay time.Duration, token, call, lane, messageID string, payload any) {
 	to, ok := d.targets[token]
 	if !ok {
 		return
@@ -99,12 +113,16 @@ func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
 		log.Printf("[webhook] %s %s: %v", call, messageID, err)
 		return
 	}
-	next := job{target: to, call: call, messageID: messageID, body: body}
+	next := job{target: to, call: call, messageID: messageID, body: body, notBefore: time.Now().Add(delay)}
 	lane = token + "|" + lane
+	limit := maxPending
+	if call == callStatus {
+		limit = maxPendingStatus
+	}
 
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.closed || d.pending >= maxPending {
+	if d.closed || d.pending >= limit {
 		log.Printf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, d.pending)
 		return
 	}
@@ -132,6 +150,10 @@ func (d *Dispatcher) runLane(lane string) {
 		d.lanes[lane] = waiting[1:]
 		d.mu.Unlock()
 
+		// Close cuts this wait short; the call then goes out at once.
+		if delay := time.Until(next.notBefore); delay > 0 {
+			d.wait(delay)
+		}
 		d.deliver(next)
 
 		d.mu.Lock()

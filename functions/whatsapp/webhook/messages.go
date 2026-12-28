@@ -3,6 +3,7 @@ package whatsapp_webhook
 import (
 	"log"
 
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -32,7 +33,7 @@ type (
 	phoneOf func(addresses ...types.JID) string
 )
 
-// HandleEvent reports a whatsmeow event of token's number, when token has a
+// HandleEvent reports an event of token's number, when token has a
 // webhook and the event is one the portal wants. It does not wait for the
 // portal.
 func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
@@ -42,6 +43,10 @@ func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
 	switch evt := evt.(type) {
 	case *events.Message:
 		d.handleMessage(token, phone, evt)
+	case *events.Receipt:
+		d.handleReceipt(token, evt)
+	case *whatsapp_core.MessageSent:
+		d.handleSent(token, evt)
 	}
 }
 

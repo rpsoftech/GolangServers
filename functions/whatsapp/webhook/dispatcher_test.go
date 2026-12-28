@@ -77,6 +77,7 @@ func newTestDispatcher(t *testing.T, p *portal, delays ...time.Duration) *Dispat
 		testToken: {PortalURL: p.URL, Secret: testSecret},
 	})
 	d.delays = delays
+	d.statusDelay = 0
 	return d
 }
 

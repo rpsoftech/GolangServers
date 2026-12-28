@@ -32,6 +32,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
 | `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
+| `functions/whatsapp/webhook/status.go` | sent, delivered and read status |
 | `functions/whatsapp/webhook/target.go` | checks the webhook settings |
 | `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
@@ -80,6 +81,24 @@ In `server.config.json`, one entry per API token:
 - Left out: groups, status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list.
 - WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is dropped and logged, because the portal knows visitors only by number.
 - `EventTap` runs on the goroutine that reads from WhatsApp. Never block in it; put work in the queue.
+
+### Status (#242)
+
+`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request.
+
+| Status | When |
+|--------|------|
+| `sent` | WhatsApp took a message this server sent |
+| `delivered` | the other person's phone got it |
+| `read` | the other person opened the chat, or played the voice note |
+
+- **Only a `/v2` caller can use a status.** It names the message by its id, and `/v1` sends do not answer ids.
+- **Every status waits 3 seconds.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. A caller that sends to many numbers in one call gets the answer only after the last one, so early statuses can still be lost there; the portal sends one at a time.
+- `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
+- The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
+- A person who turned read receipts off never gives `read`.
+- Statuses may fill only half of the queue, so a flood of them cannot push out visitors' messages.
+- whatsmeow has no event for "sent", so the core gives `EventTap` its own `MessageSent`.
 
 ### Delivery (#240)
 

@@ -1,0 +1,119 @@
+package whatsapp_webhook
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
+	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
+)
+
+func receipt(kind types.ReceiptType, ids ...string) *events.Receipt {
+	return &events.Receipt{
+		MessageSource: types.MessageSource{Chat: visitor, Sender: visitor},
+		MessageIDs:    ids, Timestamp: sentAt, Type: kind,
+	}
+}
+
+func TestStatus(t *testing.T) {
+	cases := []struct {
+		name string
+		evt  any
+		want string
+	}{
+		{"sent", &whatsapp_core.MessageSent{ID: "3EB0CC", Timestamp: sentAt}, "sent"},
+		{"delivered", receipt(types.ReceiptTypeDelivered, "3EB0CC"), "delivered"},
+		{"read", receipt(types.ReceiptTypeRead, "3EB0CC"), "read"},
+		{"voice note played", receipt(types.ReceiptTypePlayed, "3EB0CC"), "read"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			want := `{"message_id":"3EB0CC","status":"` + tc.want + `","timestamp":1798349400}`
+			wantCall(t, report(t, tc.evt), "status", want)
+		})
+	}
+}
+
+func TestReceiptForSeveralMessagesMakesOneCallEach(t *testing.T) {
+	calls := report(t, receipt(types.ReceiptTypeRead, "ID1", "ID2", "ID3"))
+	if len(calls) != 3 {
+		t.Fatalf("the portal got %d calls, want 3", len(calls))
+	}
+	all := calls[0].body + calls[1].body + calls[2].body
+	for _, id := range []string{"ID1", "ID2", "ID3"} {
+		if strings.Count(all, id) != 1 {
+			t.Errorf("%s is not reported exactly once: %s", id, all)
+		}
+	}
+}
+
+func TestSkippedReceipts(t *testing.T) {
+	ownDevice := receipt(types.ReceiptTypeRead, "ID1")
+	ownDevice.IsFromMe = true
+	group := receipt(types.ReceiptTypeRead, "ID1")
+	group.Chat, group.IsGroup = types.NewJID("1-2", types.GroupServer), true
+	ownList := receipt(types.ReceiptTypeRead, "ID1")
+	ownList.Chat, ownList.IsGroup = types.NewJID("123", types.BroadcastServer), true
+
+	cases := map[string]*events.Receipt{
+		"read on an own device": ownDevice,
+		"group":                 group,
+		"own broadcast list":    ownList,
+		"copy to own device":    receipt(types.ReceiptTypeSender, "ID1"),
+		"could not decrypt":     receipt(types.ReceiptTypeRetry, "ID1"),
+	}
+	for name, evt := range cases {
+		t.Run(name, func(t *testing.T) {
+			if calls := report(t, evt); len(calls) != 0 {
+				t.Errorf("the portal got %+v, want nothing", calls)
+			}
+		})
+	}
+}
+
+func TestStatusWaitsAndKeepsOrder(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	d.statusDelay = 200 * time.Millisecond
+	start := time.Now()
+	d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "ID1"))
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+
+	for _, want := range []string{"sent", "delivered", "read"} {
+		if got := p.next(t); !strings.Contains(got.body, want) {
+			t.Fatalf("got %s, want status %s", got.body, want)
+		}
+	}
+	if waited := time.Since(start); waited < d.statusDelay {
+		t.Errorf("the statuses came after %s, want at least %s", waited, d.statusDelay)
+	}
+}
+
+func TestCloseSendsWaitingStatusAtOnce(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	d.statusDelay = time.Hour
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	d.Close(ctx)
+	p.next(t)
+}
+
+// Statuses may fill only half of the queue, so a flood of them cannot push
+// out what visitors write.
+func TestStatusesLeaveRoomForMessages(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	d.pending = maxPendingStatus
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, testPhone, toStall(text("hi")))
+	drain(t, d)
+	if len(p.calls) != 1 || !strings.HasSuffix(p.calls[0].path, "/incoming") {
+		t.Errorf("the portal got %+v, want only the message", p.calls)
+	}
+}
