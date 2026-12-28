@@ -260,13 +260,15 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 // SendTextMessage sends msg to every number in to and returns the message id
 // per number.
 func (connection *WhatsappConnection) SendTextMessage(ctx context.Context, to []string, msg string) SendResults {
-	return sendTextWith(ctx, connection.sender(), to, msg)
+	client := connection.sender()
+	defer client.finish()
+	return sendTextWith(ctx, client, to, msg)
 }
 
 func sendTextWith(ctx context.Context, client mediaClient, to []string, msg string) SendResults {
 	response := make(SendResults, len(to))
 	for _, number := range to {
-		response[number] = ""
+		response[number] = SendResult{}
 		IsOnWhatsappCheck, err := client.IsOnWhatsApp(ctx, []string{"+" + number})
 		if err != nil || len(IsOnWhatsappCheck) == 0 {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Something Went Wrong or Number Not On Whatsapp %#v\n", number, err))
@@ -287,9 +289,10 @@ func sendTextWith(ctx context.Context, client mediaClient, to []string, msg stri
 		})
 		if err != nil {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending Text %#v\n", number, err))
+			response[number] = failedSend(sent, err)
 			continue
 		}
-		response[number] = sent.ID
+		response[number] = SendResult{ID: sent.ID}
 	}
 	return response
 }
@@ -365,7 +368,9 @@ type mediaClient interface {
 }
 
 func (connection *WhatsappConnection) sendMediaFile(ctx context.Context, to []string, fileByte []byte, fileName string, msg string) SendResults {
-	return sendMediaFileWith(ctx, connection.sender(), to, fileByte, fileName, msg)
+	client := connection.sender()
+	defer client.finish()
+	return sendMediaFileWith(ctx, client, to, fileByte, fileName, msg)
 }
 
 // sendMediaFileWith uploads the file once, on the first recipient that is on
@@ -379,7 +384,7 @@ func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fil
 	var followUpText *waE2E.Message
 
 	for i, number := range to {
-		response[number] = ""
+		response[number] = SendResult{}
 		IsOnWhatsappCheck, err := client.IsOnWhatsApp(ctx, []string{"+" + number})
 		if err != nil || len(IsOnWhatsappCheck) == 0 {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Something Went Wrong %#v\n", number, err))
@@ -400,7 +405,7 @@ func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fil
 				// retry the upload for each remaining recipient.
 				AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Uploading %#v\n", number, err))
 				for _, rest := range to[i+1:] {
-					response[rest] = ""
+					response[rest] = SendResult{}
 				}
 				break
 			}
@@ -409,9 +414,10 @@ func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fil
 		sent, err := client.SendMessage(ctx, targetJID, docProto)
 		if err != nil {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending File %#v\n", number, err))
+			response[number] = failedSend(sent, err)
 			continue
 		}
-		response[number] = sent.ID
+		response[number] = SendResult{ID: sent.ID}
 		if followUpText != nil {
 			if _, err := client.SendMessage(ctx, targetJID, followUpText); err != nil {
 				AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending Audio Text %#v\n", number, err))

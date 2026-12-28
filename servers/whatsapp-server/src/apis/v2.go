@@ -28,10 +28,17 @@ func addV2Sends(router fiber.Router) {
 }
 
 // answerSend writes the result of a send. Version 1 answers true or false per
-// number; version 2 answers the message id, or false when nothing was sent.
+// number; version 2 answers the message id, false when nothing was sent, or an
+// object with the id when WhatsApp did not confirm the message.
 func answerSend(c fiber.Ctx, results whatsapp_core.SendResults) error {
-	if withIDs, _ := c.Locals(messageIDsKey).(bool); withIDs {
+	if answersMessageIDs(c) {
 		return c.JSON(results)
 	}
 	return c.JSON(results.Sent())
+}
+
+// answersMessageIDs reports whether c is a version 2 request.
+func answersMessageIDs(c fiber.Ctx) bool {
+	withIDs, _ := c.Locals(messageIDsKey).(bool)
+	return withIDs
 }

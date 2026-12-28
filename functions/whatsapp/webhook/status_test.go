@@ -24,7 +24,6 @@ func TestStatus(t *testing.T) {
 		evt  any
 		want string
 	}{
-		{"sent", &whatsapp_core.MessageSent{ID: "3EB0CC", Timestamp: sentAt}, "sent"},
 		{"delivered", receipt(types.ReceiptTypeDelivered, "3EB0CC"), "delivered"},
 		{"read", receipt(types.ReceiptTypeRead, "3EB0CC"), "read"},
 		{"voice note played", receipt(types.ReceiptTypePlayed, "3EB0CC"), "read"},
@@ -82,6 +81,7 @@ func TestStatusWaitsAndKeepsOrder(t *testing.T) {
 	d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
 	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "ID1"))
 	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
 
 	for _, want := range []string{"sent", "delivered", "read"} {
 		if got := p.next(t); !strings.Contains(got.body, want) {
@@ -90,6 +90,31 @@ func TestStatusWaitsAndKeepsOrder(t *testing.T) {
 	}
 	if waited := time.Since(start); waited < d.statusDelay {
 		t.Errorf("the statuses came after %s, want at least %s", waited, d.statusDelay)
+	}
+}
+
+// The caller learns the ids when the whole send call is over. For audio with a
+// text that is after the text, however long it takes.
+func TestStatusWaitsForTheEndOfTheSendCall(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "AUDIO", Timestamp: sentAt})
+	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "AUDIO"))
+	drain(t, d)
+	if len(p.calls) != 0 {
+		t.Fatalf("the portal got %+v before the send call was over", p.calls)
+	}
+	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"AUDIO", "TEXT"}})
+	drain(t, d)
+	want := []string{
+		`{"message_id":"AUDIO","status":"sent","timestamp":1798349400}`,
+		`{"message_id":"AUDIO","status":"delivered","timestamp":1798349400}`,
+	}
+	if len(p.calls) != 2 || p.calls[0].body != want[0] || p.calls[1].body != want[1] {
+		t.Errorf("the portal got %+v, want %v", p.calls, want)
+	}
+	if len(d.held) != 0 {
+		t.Errorf("%d messages are still held", len(d.held))
 	}
 }
 

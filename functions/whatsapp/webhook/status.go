@@ -17,7 +17,9 @@ const (
 
 	// statusDelay holds a status back. The portal learns a message's id from
 	// the answer to its send call and ignores a status for an id it does not
-	// know, so a status must not arrive before that answer is stored.
+	// know, so a status must not arrive before that answer is stored. The wait
+	// starts when the send call is over, not when the message went out: a call
+	// can send more messages after it.
 	statusDelay = 3 * time.Second
 )
 
@@ -27,8 +29,25 @@ type messageStatus struct {
 	Timestamp int64  `json:"timestamp"`
 }
 
+// handleSent holds the statuses of a message until its send call is over.
 func (d *Dispatcher) handleSent(token string, evt *whatsapp_core.MessageSent) {
-	d.reportStatus(token, evt.ID, statusSent, evt.Timestamp)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.held[token+"|"+evt.ID] = []messageStatus{{MessageID: evt.ID, Status: statusSent, Timestamp: evt.Timestamp.Unix()}}
+}
+
+// handleSendFinished lets the held statuses of a send call go.
+func (d *Dispatcher) handleSendFinished(token string, evt *whatsapp_core.SendFinished) {
+	for _, id := range evt.IDs {
+		key := token + "|" + id
+		d.mu.Lock()
+		statuses := d.held[key]
+		delete(d.held, key)
+		d.mu.Unlock()
+		for _, status := range statuses {
+			d.enqueueStatus(token, status)
+		}
+	}
 }
 
 // handleReceipt reports that the other person got or read messages. Receipts
@@ -54,9 +73,21 @@ func (d *Dispatcher) handleReceipt(token string, evt *events.Receipt) {
 }
 
 func (d *Dispatcher) reportStatus(token, messageID, status string, at time.Time) {
+	report := messageStatus{MessageID: messageID, Status: status, Timestamp: at.Unix()}
+	key := token + "|" + messageID
+	d.mu.Lock()
+	waiting, held := d.held[key]
+	if held {
+		d.held[key] = append(waiting, report)
+	}
+	d.mu.Unlock()
+	if !held {
+		d.enqueueStatus(token, report)
+	}
+}
+
+func (d *Dispatcher) enqueueStatus(token string, status messageStatus) {
 	// One lane per message: its statuses stay in order, and the wait holds
 	// up nothing else.
-	d.enqueueAfter(d.statusDelay, token, callStatus, callStatus+"|"+messageID, messageID, messageStatus{
-		MessageID: messageID, Status: status, Timestamp: at.Unix(),
-	})
+	d.enqueueAfter(d.statusDelay, token, callStatus, callStatus+"|"+status.MessageID, status.MessageID, status)
 }

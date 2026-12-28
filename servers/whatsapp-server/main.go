@@ -48,7 +48,10 @@ func main() {
 	container := whatsapp_core.InitSqlContainer()
 
 	// Set before the first connect, so no message is missed.
-	webhooks := whatsapp_webhook.NewDispatcher(whatsapp_config.WhatsappNumberConfigMap.WebhooksSnapshot())
+	webhooks := whatsapp_webhook.NewDispatcher(whatsapp_webhook.ForKnownTokens(
+		whatsapp_config.WhatsappNumberConfigMap.WebhooksSnapshot(),
+		whatsapp_config.WhatsappNumberConfigMap.TokensSnapshot(),
+	))
 	whatsapp_core.EventTap = func(connection *whatsapp_core.WhatsappConnection, evt any) {
 		webhooks.HandleEvent(connection.Token, connection.PhoneNumber, evt)
 	}
@@ -70,6 +73,10 @@ func main() {
 	// 4. Block until OS signal is received
 	<-ctx.Done()
 	log.Println("Shutdown signal received. Shutting down gracefully...")
+
+	// Waiting webhooks go out now and not after the open requests: a process
+	// manager may kill the server before those are done.
+	webhooks.Flush()
 
 	// 5. Allow up to 10 seconds for existing requests to finish
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)

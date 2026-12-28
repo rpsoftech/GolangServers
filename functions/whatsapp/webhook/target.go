@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"strings"
+	"unicode"
 
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 )
@@ -29,8 +30,10 @@ func parseTarget(config whatsapp_interfaces.WebhookConfig) (target, error) {
 	if secret == "" {
 		return target{}, errors.New("secret is empty")
 	}
-	if strings.ContainsAny(secret, "\r\n") {
-		return target{}, errors.New("secret holds a line break")
+	// Go refuses to send a header with a control character, so every call
+	// would fail.
+	if strings.ContainsFunc(secret, unicode.IsControl) {
+		return target{}, errors.New("secret holds a line break or another control character")
 	}
 	address, err := url.Parse(strings.TrimSpace(config.PortalURL))
 	if err != nil {
@@ -64,6 +67,21 @@ func loadTargets(configs map[string]whatsapp_interfaces.WebhookConfig) map[strin
 		targets[token] = parsed
 	}
 	return targets
+}
+
+// ForKnownTokens returns the settings whose token is in tokens. Any other
+// token is most likely a typing mistake: it is logged and left out, because
+// no number would ever report through it.
+func ForKnownTokens(configs map[string]whatsapp_interfaces.WebhookConfig, tokens map[string]string) map[string]whatsapp_interfaces.WebhookConfig {
+	known := make(map[string]whatsapp_interfaces.WebhookConfig, len(configs))
+	for token, config := range configs {
+		if _, ok := tokens[token]; !ok {
+			log.Printf("[webhook] token %s: webhook is off: this token is not in tokens", maskToken(token))
+			continue
+		}
+		known[token] = config
+	}
+	return known
 }
 
 // maskToken hides most of an API token so it can be logged.

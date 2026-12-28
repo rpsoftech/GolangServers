@@ -73,20 +73,29 @@ func TestEventTapSeesSentMessages(t *testing.T) {
 	useTempLog(t, time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local))
 	var got []string
 	EventTap = func(connection *WhatsappConnection, evt any) {
-		got = append(got, connection.Token+" "+evt.(*MessageSent).ID)
+		switch evt := evt.(type) {
+		case *MessageSent:
+			got = append(got, connection.Token+" "+evt.ID)
+		case *SendFinished:
+			got = append(got, "finished "+strings.Join(evt.IDs, "+"))
+		}
 	}
 	t.Cleanup(func() { EventTap = nil })
 	connection := &WhatsappConnection{Token: "token-1"}
 
 	client := &fakeClient{}
-	sendTextWith(context.Background(), reportingClient{client, connection}, []string{"111", "222"}, "hi")
-	if want := "token-1 ID-1,token-1 ID-2"; strings.Join(got, ",") != want {
+	reporting := &reportingClient{mediaClient: client, connection: connection}
+	sendTextWith(context.Background(), reporting, []string{"111", "222"}, "hi")
+	reporting.finish()
+	if want := "token-1 ID-1,token-1 ID-2,finished ID-1+ID-2"; strings.Join(got, ",") != want {
 		t.Errorf("tap got %v, want %s", got, want)
 	}
 
 	got = nil
 	client.sendErr = errors.New("send boom")
-	sendTextWith(context.Background(), reportingClient{client, connection}, []string{"111"}, "hi")
+	reporting = &reportingClient{mediaClient: client, connection: connection}
+	sendTextWith(context.Background(), reporting, []string{"111"}, "hi")
+	reporting.finish()
 	if len(got) != 0 {
 		t.Errorf("tap got %v for a failed send, want nothing", got)
 	}

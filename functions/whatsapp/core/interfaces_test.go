@@ -197,7 +197,7 @@ func (f *fakeClient) Upload(context.Context, []byte, whatsmeow.MediaType) (whats
 
 func (f *fakeClient) SendMessage(_ context.Context, to types.JID, message *waE2E.Message, _ ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
 	if f.sendErr != nil {
-		return whatsmeow.SendResponse{}, f.sendErr
+		return whatsmeow.SendResponse{ID: "ID-FAILED"}, f.sendErr
 	}
 	f.sent = append(f.sent, sentMessage{to: to, msg: message})
 	return whatsmeow.SendResponse{ID: fmt.Sprintf("ID-%d", len(f.sent))}, nil
@@ -217,8 +217,8 @@ func TestSendMediaFileUploadFailureFailsFast(t *testing.T) {
 		t.Fatalf("result has %d entries, want %d: %v", len(got), len(to), got)
 	}
 	for _, number := range to {
-		if v, ok := got[number]; !ok || v != "" {
-			t.Errorf("result[%s] = %q (present %v), want an empty id", number, v, ok)
+		if v, ok := got[number]; !ok || v != (SendResult{}) {
+			t.Errorf("result[%s] = %v (present %v), want an empty result", number, v, ok)
 		}
 	}
 	if len(client.sent) != 0 {
@@ -237,10 +237,10 @@ func TestSendMediaFileUploadsOnceAndSendsAll(t *testing.T) {
 
 	got := sendMediaFileWith(context.Background(), client, to, []byte("x"), "a.txt", "hi")
 
-	want := SendResults{"111": "ID-1", "222": "", "333": "ID-2"}
+	want := SendResults{"111": {ID: "ID-1"}, "222": {}, "333": {ID: "ID-2"}}
 	for number, v := range want {
 		if got[number] != v {
-			t.Errorf("result[%s] = %q, want %q", number, got[number], v)
+			t.Errorf("result[%s] = %v, want %v", number, got[number], v)
 		}
 	}
 	if client.uploads != 1 {
@@ -260,8 +260,8 @@ func TestSendMediaFileSendErrorIsFalse(t *testing.T) {
 
 	got := sendMediaFileWith(context.Background(), client, []string{"111"}, []byte("x"), "a.txt", "")
 
-	if v, ok := got["111"]; !ok || v != "" {
-		t.Errorf("result[111] = %q (present %v), want an empty id", v, ok)
+	if v, ok := got["111"]; !ok || v != (SendResult{}) {
+		t.Errorf("result[111] = %v (present %v), want an empty result", v, ok)
 	}
 }
 
@@ -272,7 +272,7 @@ func TestSendMediaFileAudioSendsMessageAsText(t *testing.T) {
 	got := sendMediaFileWith(context.Background(), client, []string{"111", "222"}, []byte("x"), "a.mp3", "listen")
 
 	// The id is the audio's, not the one of the text that follows it.
-	if got["111"] != "ID-1" || got["222"] != "ID-3" {
+	if got["111"].ID != "ID-1" || got["222"].ID != "ID-3" {
 		t.Fatalf("result = %v, want the audio ids ID-1 and ID-3", got)
 	}
 	if len(client.sent) != 4 {

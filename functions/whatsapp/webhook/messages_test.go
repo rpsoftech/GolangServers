@@ -100,20 +100,25 @@ func TestSkippedMessages(t *testing.T) {
 	noNumber := toStall(text("hi"))
 	noNumber.Info.Chat, noNumber.Info.Sender = visitorLID, visitorLID
 
+	toSelfByLID := inChat(visitorLID, byHand(text("note")))
+	toSelfByLID.Info.Sender, toSelfByLID.Info.RecipientAlt = visitorLID, visitor
+
 	cases := map[string]any{
-		"group":                 inChat(types.NewJID("1-2", types.GroupServer), toStall(text("hi"))),
-		"group, by hand":        inChat(types.NewJID("1-2", types.GroupServer), byHand(text("hi"))),
-		"status update":         inChat(types.StatusBroadcastJID, toStall(text("hi"))),
-		"channel":               inChat(types.NewJID("9", types.NewsletterServer), toStall(text("hi"))),
-		"own broadcast list":    inChat(types.NewJID("123", types.BroadcastServer), byHand(text("hi"))),
-		"WhatsApp bot":          inChat(types.NewJID("9", types.BotServer), byHand(text("hi"))),
-		"edit":                  edited,
-		"unknown phone number":  noNumber,
-		"reaction":              toStall(&waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Text: proto.String("+1")}}),
-		"delete":                toStall(&waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{}}),
-		"album header":          toStall(&waE2E.Message{AlbumMessage: &waE2E.AlbumMessage{}}),
-		"message without parts": toStall(nil),
-		"other event":           &events.Connected{},
+		"note to oneself":        inChat(stallPhone, byHand(text("note"))),
+		"note to oneself by LID": toSelfByLID,
+		"group":                  inChat(types.NewJID("1-2", types.GroupServer), toStall(text("hi"))),
+		"group, by hand":         inChat(types.NewJID("1-2", types.GroupServer), byHand(text("hi"))),
+		"status update":          inChat(types.StatusBroadcastJID, toStall(text("hi"))),
+		"channel":                inChat(types.NewJID("9", types.NewsletterServer), toStall(text("hi"))),
+		"own broadcast list":     inChat(types.NewJID("123", types.BroadcastServer), byHand(text("hi"))),
+		"WhatsApp bot":           inChat(types.NewJID("9", types.BotServer), byHand(text("hi"))),
+		"edit":                   edited,
+		"unknown phone number":   noNumber,
+		"reaction":               toStall(&waE2E.Message{ReactionMessage: &waE2E.ReactionMessage{Text: proto.String("+1")}}),
+		"delete":                 toStall(&waE2E.Message{ProtocolMessage: &waE2E.ProtocolMessage{}}),
+		"album header":           toStall(&waE2E.Message{AlbumMessage: &waE2E.AlbumMessage{}}),
+		"message without parts":  toStall(nil),
+		"other event":            &events.Connected{},
 	}
 	for name, evt := range cases {
 		t.Run(name, func(t *testing.T) {

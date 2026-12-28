@@ -27,6 +27,9 @@ const testToken = "test-token"
 // notSentNumber is a recipient the stub reports as not sent to.
 const notSentNumber = "910000000000"
 
+// unconfirmedNumber is a recipient the stub reports as unconfirmed.
+const unconfirmedNumber = "910000000001"
+
 // sendCall records one call to the stub connection.
 type sendCall struct {
 	method   string
@@ -72,9 +75,9 @@ func (s *stubSender) result(to []string) whatsapp_core.SendResults {
 	out := make(whatsapp_core.SendResults, len(to))
 	for _, n := range to {
 		if n != notSentNumber {
-			out[n] = "ID-" + n
+			out[n] = whatsapp_core.SendResult{ID: "ID-" + n, Unconfirmed: n == unconfirmedNumber}
 		} else {
-			out[n] = ""
+			out[n] = whatsapp_core.SendResult{}
 		}
 	}
 	return out
@@ -87,9 +90,9 @@ func (s *stubSender) SendTextMessage(ctx context.Context, to []string, msg strin
 	out := make(whatsapp_core.SendResults, len(to))
 	for _, n := range to {
 		if n != notSentNumber {
-			out[n] = "ID-" + n
+			out[n] = whatsapp_core.SendResult{ID: "ID-" + n, Unconfirmed: n == unconfirmedNumber}
 		} else {
-			out[n] = ""
+			out[n] = whatsapp_core.SendResult{}
 		}
 	}
 	return out
@@ -350,9 +353,10 @@ func TestMediaHandlersValidateEveryRecipient(t *testing.T) {
 }
 
 // Version 1 answers true or false per number, as its callers expect. Version 2
-// answers the WhatsApp message id, and false for a number not sent to.
+// answers the WhatsApp message id, false for a number not sent to, and an object
+// for a message that WhatsApp did not confirm.
 func TestSendAnswerPerVersion(t *testing.T) {
-	const to = `["919876543210", "` + notSentNumber + `"]`
+	const to = `["919876543210", "` + notSentNumber + `", "` + unconfirmedNumber + `"]`
 	requests := map[string]func(path string) *http.Request{
 		"/send_message": func(path string) *http.Request {
 			return jsonRequest(path, `{"to": `+to+`, "msg": "hi"}`, false)
@@ -376,8 +380,8 @@ func TestSendAnswerPerVersion(t *testing.T) {
 		},
 	}
 	answers := map[string]string{
-		"":    `{"` + notSentNumber + `":false,"919876543210":true}`,
-		"/v2": `{"` + notSentNumber + `":false,"919876543210":"ID-919876543210"}`,
+		"":    `{"` + notSentNumber + `":false,"` + unconfirmedNumber + `":false,"919876543210":true}`,
+		"/v2": `{"` + notSentNumber + `":false,"` + unconfirmedNumber + `":{"id":"ID-910000000001","status":"unconfirmed"},"919876543210":"ID-919876543210"}`,
 	}
 	for path, request := range requests {
 		for version, want := range answers {
