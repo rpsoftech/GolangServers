@@ -27,6 +27,8 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/send_results.go` | `SendResults`: message id per number, its JSON form |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
+| `functions/whatsapp/webhook/target.go` | checks the webhook settings |
+| `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
 | `functions/whatsapp/logging/logger.go` | request logger that redacts tokens |
 | `functions/whatsapp/config/index.go` | env and `server.config.json` loading |
@@ -42,6 +44,32 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | #60 | token-safe request logs, duplicate middleware removed, tests for #56-#58, root `CLAUDE.md` |
 | #66 | logger moved to shared `functions/whatsapp/logging`, error handler uses `errors.As` |
 
+## Webhooks
+
+A number can report to a portal over HTTP (first user: the CadPortal chat bot, whose contract is `docs/whatsapp-webhook.md` in `rpsoftech/CadPortal`).
+
+### Settings
+
+In `server.config.json`, one entry per API token:
+
+```json
+"webhooks": {
+    "<api token>": { "portalUrl": "https://portal.example.com", "secret": "<from the portal>" }
+}
+```
+
+- **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
+- `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
+- A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens.
+
+### Delivery (#240)
+
+- One event per request, with `Content-Type: application/json` and `X-Webhook-Secret`.
+- No answer (timeout after 30 seconds, connection error) or a 5xx is tried again with the same body, after 2s, 5s, 15s, 30s, 1m, 2m and 5m. Then the event is dropped and logged. Any other answer that is not 2xx, including a redirect, is dropped at once.
+- Events of one chat go out in order, so a visitor's second answer cannot overtake the first. A chat that is being retried does not hold up other chats. At most 8 requests are open at a time.
+- The queue is in memory and holds 10000 events. On shutdown each waiting event gets one attempt; what is left is lost.
+- Logs name the call and the message id, never the secret, the full token or the message text.
+
 ## Design decisions
 
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry.
@@ -49,6 +77,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
 - **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required.
 - **Message ids in send answers (#239).** Core sends return `SendResults`, number to message id, with an empty id for "not sent". The HTTP answer changed from `true` to the id; `false` did not change. A caller that compares with `true`, or decodes into a map of booleans, must be changed. The soham client answers booleans as before, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
+- **Webhook per token, not per server.** One server can hold numbers of several customers. A server-wide setting would send all their messages to one portal.
 - **Uploads.** Each upload goes to a new `os.CreateTemp("./tmp", "upload-*<ext>")` file and is removed after the send, so two uploads with the same name never collide.
 - **Log file.** `AppendToOutPutFile` recomputes `<midnight-unix>.log.csv` on each write, so the file rotates daily.
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this.

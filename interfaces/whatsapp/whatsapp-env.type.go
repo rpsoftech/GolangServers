@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"maps"
 	"os"
 	"sync"
 
@@ -17,13 +18,24 @@ type (
 		AUTO_CONNECT_TO_WHATSAPP bool `json:"AUTO_CONNECT_TO_WHATSAPP" validate:"boolean"`
 		OPEN_BROWSER_FOR_SCAN    bool `json:"OPEN_BROWSER_FOR_SCAN" validate:"boolean"`
 	}
+	// WebhookConfig says where one number's messages are reported.
+	WebhookConfig struct {
+		// PortalURL is the portal's address without a path, such as
+		// https://portal.example.com.
+		PortalURL string `json:"portalUrl"`
+		// Secret goes out in the X-Webhook-Secret header. Never log it.
+		Secret string `json:"secret"`
+	}
 	// IServerConfig is shared between HTTP handlers and whatsmeow event
 	// goroutines. Access Tokens and JID only through the methods below.
 	IServerConfig struct {
-		mu             sync.RWMutex
-		Tokens         map[string]string `json:"tokens" validate:"required"`
-		JID            map[string]string `json:"JID"`
-		configFilePath string            `json:"-"`
+		mu     sync.RWMutex
+		Tokens map[string]string `json:"tokens" validate:"required"`
+		JID    map[string]string `json:"JID"`
+		// Webhooks maps a token to its webhook. A token without one reports
+		// nothing.
+		Webhooks       map[string]WebhookConfig `json:"webhooks,omitempty"`
+		configFilePath string                   `json:"-"`
 	}
 )
 
@@ -51,6 +63,7 @@ func (sc *IServerConfig) SetConfigPath(path string) *IServerConfig {
 	sc.configFilePath = path
 	return sc
 }
+
 // GetToken returns the value stored for token and whether the token exists.
 func (sc *IServerConfig) GetToken(token string) (string, bool) {
 	sc.mu.RLock()
@@ -79,6 +92,13 @@ func (sc *IServerConfig) TokensSnapshot() map[string]string {
 		tokens[k] = v
 	}
 	return tokens
+}
+
+// WebhooksSnapshot returns a copy of the webhook map that is safe to range over.
+func (sc *IServerConfig) WebhooksSnapshot() map[string]WebhookConfig {
+	sc.mu.RLock()
+	defer sc.mu.RUnlock()
+	return maps.Clone(sc.Webhooks)
 }
 
 func (sc *IServerConfig) GetJID(token string) string {
