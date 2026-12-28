@@ -55,7 +55,7 @@ Usage: pm2go <command> [args]
 start flags:
   --name, --cwd, --interpreter, --namespace, --env KEY=VAL (repeatable),
   --no-autorestart, --max-restarts N, --min-uptime MS, --restart-delay MS,
-  --exp-backoff-restart-delay MS, --kill-timeout MS, --stop-command CMD, --run-as ACCOUNT (Windows), --only a,b (ecosystem),
+  --exp-backoff-restart-delay MS, --kill-timeout MS, --stop-command CMD, --run-as ACCOUNT (Windows), --user-session ACCOUNT|* (Windows), --only a,b (ecosystem),
   --env-profile NAME (ecosystem env_<NAME>), --instances N, --watch,
   --ignore-watch a,b, --cron-restart "0 4 * * *", --max-memory-restart MB,
   --log-max-size MB (-1 off), --log-retain N, --stop-exit-codes 0,2,
@@ -207,6 +207,7 @@ type startOpts struct {
 	mExe, mPath, mCmd, mPid, mSvc      string
 	stopCmd                            string
 	runAs                              string
+	userSession                        string
 }
 
 // newStartFlagSet declares the start flags and returns the values they fill.
@@ -224,6 +225,7 @@ func newStartFlagSet() (*flag.FlagSet, *startOpts) {
 	fs.IntVar(&o.backoff, "exp-backoff-restart-delay", 0, "base ms for exponential backoff")
 	fs.IntVar(&o.killT, "kill-timeout", 0, "ms before SIGKILL")
 	fs.StringVar(&o.stopCmd, "stop-command", "", "command that stops the app (run first, signal and kill follow after kill-timeout)")
+	fs.StringVar(&o.userSession, "user-session", "", `Windows: run on the desktop of this logged-in user (account name, or "*" for any); no password needed`)
 	fs.StringVar(&o.runAs, "run-as", "", `Windows account the app runs as (DOMAIN\user, .\user or user@domain); its password: pm2go credential set`)
 	fs.StringVar(&o.only, "only", "", "comma separated app names (ecosystem)")
 	fs.StringVar(&o.profile, "env-profile", "", "ecosystem env_<name> block")
@@ -343,6 +345,7 @@ func buildStartConfig(o *startOpts, target string, scriptArgs []string) (common.
 	c.UID, c.GID = common.IDRef(strings.TrimSpace(o.uid)), common.IDRef(strings.TrimSpace(o.gid))
 	c.StopCommand = strings.TrimSpace(o.stopCmd)
 	c.RunAs = strings.TrimSpace(o.runAs)
+	c.UserSession = strings.TrimSpace(o.userSession)
 	c.MergeLogs, c.Time, c.LogDateFormat = o.mergeLogs, o.timeStamps, o.logDateFormat
 	for _, f := range o.envFiles { // stored absolute: the daemon resolves relative paths against cwd, the user typed them against the shell's
 		abs, err := filepath.Abs(f)

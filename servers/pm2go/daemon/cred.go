@@ -22,6 +22,7 @@ type credential struct {
 	// run_as on Windows (runas.go): the account, and the environment names the
 	// app sets itself, which the account's own values must not replace.
 	winAccount string
+	session    string // user_session (session.go): the logged-in user, or "*"
 	explicit   map[string]bool
 }
 
@@ -53,6 +54,9 @@ func isNumber(s string) (uint32, bool) {
 func resolveCred(cfg common.AppConfig) (*credential, error) {
 	if cfg.RunAs != "" {
 		return resolveRunAs(cfg)
+	}
+	if cfg.UserSession != "" {
+		return resolveUserSession(cfg)
 	}
 	uidS, gidS := string(cfg.UID), string(cfg.GID)
 	if uidS == "" && gidS == "" {
@@ -155,9 +159,12 @@ func appendUnique(l []uint32, v uint32) []uint32 {
 	return append(l, v)
 }
 
+// windows reports a run_as or user_session credential.
+func (c *credential) windows() bool { return c != nil && (c.winAccount != "" || c.session != "") }
+
 // env returns the HOME, USER and LOGNAME of the user for keys not in set.
 func (c *credential) env(set map[string]bool) []string {
-	if c != nil && c.winAccount != "" { // the account's variables are merged when the token is applied
+	if c.windows() { // the account's variables are merged when the token is applied
 		for k := range set {
 			c.explicit[k] = true
 		}
@@ -177,7 +184,7 @@ func (c *credential) env(set map[string]bool) []string {
 
 // chown gives the files the daemon created for the child to its user and group.
 func (c *credential) chown(paths ...string) error {
-	if c == nil || c.winAccount != "" { // a Windows child writes through the handles it inherits
+	if c == nil || c.windows() { // a Windows child writes through the handles it inherits
 		return nil
 	}
 	for _, p := range paths {

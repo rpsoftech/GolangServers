@@ -41,8 +41,12 @@ func (m *Manager) checkBatch(cfgs []common.AppConfig) []common.Problem {
 			}
 			continue
 		}
+		key := "uid"
+		if c.UserSession != "" {
+			key = "user_session"
+		}
 		if _, err := resolveCred(c); err != nil {
-			ps = append(ps, common.Problem{App: c.Name, Key: "uid", Msg: err.Error()})
+			ps = append(ps, common.Problem{App: c.Name, Key: key, Msg: err.Error()})
 		}
 	}
 	if len(ps) > 0 {

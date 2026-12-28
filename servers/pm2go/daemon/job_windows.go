@@ -117,8 +117,8 @@ func startCmd(cmd *exec.Cmd) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.CreationFlags |= windows.CREATE_SUSPENDED
-	defer releaseCred(cmd) // the logon token of run_as is only needed to create the process
-	if err := cmd.Start(); err != nil {
+	defer releaseCred(cmd) // the token of run_as or user_session is only needed to create the process
+	if err := startPrepared(cmd); err != nil {
 		return startHint(cmd, err)
 	}
 	pid := cmd.Process.Pid

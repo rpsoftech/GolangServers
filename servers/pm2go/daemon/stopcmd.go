@@ -83,7 +83,7 @@ func runStopCommand(ctx context.Context, cfg common.AppConfig, cred *credential,
 		}
 		defer releaseCred(cmd) // run_as: the logon token is only needed to create the process
 	}
-	if err := cmd.Start(); err != nil {
+	if err := startPrepared(cmd); err != nil {
 		return startHint(cmd, err)
 	}
 	waited := make(chan error, 1)
