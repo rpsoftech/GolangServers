@@ -92,6 +92,7 @@ In `server.config.json`, one entry per API token:
 | `delivered` | the other person's phone got it |
 | `read` | the other person opened the chat, or played the voice note |
 
+- **Only a `/v2` caller can use a status.** It names the message by its id, and `/v1` sends do not answer ids.
 - **Every status waits 3 seconds.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. A caller that sends to many numbers in one call gets the answer only after the last one, so early statuses can still be lost there; the portal sends one at a time.
 - `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
 - The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
