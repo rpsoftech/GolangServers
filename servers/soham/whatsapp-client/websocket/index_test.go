@@ -238,7 +238,7 @@ func TestSendResultNilRepliesWithError(t *testing.T) {
 	}
 
 	ok := map[string]bool{"911234567890": true}
-	w.sendResult("req-2", &ok, "unused")
+	w.sendResult("req-2", ok, "unused")
 	r = waitReply(t, replies)
 	if r.ReqId != "req-2" || r.Message.Message != "" {
 		t.Fatalf("success reply = %+v, want the result map", r)
