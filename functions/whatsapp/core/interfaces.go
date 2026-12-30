@@ -148,6 +148,11 @@ func (connection *WhatsappConnection) ReturnStatusError() error {
 	return nil
 }
 
+// connectClient opens the connection to WhatsApp. Tests replace it.
+var connectClient = (*whatsmeow.Client).Connect
+
+// ConnectAndGetQRCode connects the number. For a new device it returns when
+// the pairing is over: done, expired or failed to connect.
 func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 	ConnectionMap.Set(connection.Token, connection)
 	client := connection.getClient()
@@ -158,10 +163,17 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 				utility_functions.OpenBrowser(fmt.Sprintf("http://127.0.0.1:%s/scan/%s", env.GetServerPort(env.PORT_KEY), token))
 			}(connection.Token)
 		}
-		qrChan, _ := client.GetQRChannel(context.Background())
-		err := client.Connect()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		qrChan, err := client.GetQRChannel(ctx)
 		if err != nil {
-			println(err.Error())
+			log.Printf("[whatsapp] QR codes for %s: %v", maskToken(connection.Token), err)
+			return
+		}
+		// Without a connection nothing ever closes qrChan.
+		if err := connectClient(client); err != nil {
+			log.Printf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
+			return
 		}
 		for evt := range qrChan {
 			if evt.Event == "code" {
@@ -178,7 +190,7 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 		}
 	} else {
 		println("Connected")
-		err := client.Connect()
+		err := connectClient(client)
 		if err != nil {
 			println(err.Error())
 		}

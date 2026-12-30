@@ -118,6 +118,7 @@ In `server.config.json`, one entry per API token:
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry.
 - **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the send handlers copy the numbers, text, file name, URL and file data right after reading the body, because Fiber also reuses the memory of a form body. This holds for every send, not only for headless ones: whatsmeow keeps the last 256 messages and encrypts one again when a phone could not read it.
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
+- **Never wait for QR codes without a connection.** whatsmeow closes the QR channel only on an event of the connection. `ConnectAndGetQRCode` therefore returns when `GetQRChannel` or `Connect` fails, so the token is released and `/v1/start` can try again.
 - **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
 - **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required. `/v2` sends once to a number that is listed twice, because its answer has one entry per number. `/v1` sends as often as the number is listed, as before.
 - **`/v1` answers never change (#247).** Projects that use this server compare the answer with `true` or decode booleans. Anything that would change what a `/v1` caller gets goes under `/v2`, and a project moves when it is ready. A test holds the `/v1` answer.
@@ -135,7 +136,6 @@ In `server.config.json`, one entry per API token:
 
 ## Known gaps
 
-- If `client.Connect()` fails for a new device before a socket opens, `ConnectAndGetQRCode` may wait on the QR channel forever, so that token stays reserved. Fix it by returning the `Connect` error or giving `GetQRChannel` a context with a timeout.
 - Nothing from #56-#60 was tested against a live WhatsApp account before merge.
 
 ## Release
