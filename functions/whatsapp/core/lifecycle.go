@@ -75,7 +75,13 @@ func (cm *IWhatsappConnectionMap) ConnectEach(tokens []string, jidOf func(token 
 // so run it in a goroutine. If the connect fails or the QR scan times out,
 // the dead connection is removed so a later start call can try again.
 func ConnectReserved(jidString string, token string, sqlContainer *sqlstore.Container) {
-	connection := newConnection(jidString, token, sqlContainer)
+	newConnection(jidString, token, sqlContainer).connectOrRelease()
+}
+
+// connectOrRelease connects and, when that or the pairing does not finish,
+// gives the token free.
+func (connection *WhatsappConnection) connectOrRelease() {
+	token := connection.Token
 	client := connection.getClient()
 	paired := client.Store.ID != nil
 
