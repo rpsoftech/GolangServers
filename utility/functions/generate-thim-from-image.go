@@ -24,7 +24,10 @@ const (
 	maxThumbnailBytes = 512 << 10
 )
 
-var errTooManyPixels = errors.New("thumbnail: the picture has too many pixels")
+var (
+	errTooManyPixels = errors.New("thumbnail: the picture has too many pixels")
+	errNoPixels      = errors.New("thumbnail: the picture has no pixels")
+)
 
 // thumbnailLock lets one picture at a time be decoded. Many large pictures at
 // once would use up the memory, and that ends the process.
@@ -44,6 +47,9 @@ func ImageThumbnail(fileBytes []byte) (thumb []byte, err error) {
 	size, _, err := image.DecodeConfig(bytes.NewReader(fileBytes))
 	if err != nil {
 		return nil, err
+	}
+	if size.Width <= 0 || size.Height <= 0 {
+		return nil, errNoPixels
 	}
 	if int64(size.Width)*int64(size.Height) > maxThumbnailPixels {
 		return nil, errTooManyPixels

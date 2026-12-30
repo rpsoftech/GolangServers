@@ -78,6 +78,20 @@ func TestImageThumbnailRefusesHugePictures(t *testing.T) {
 	}
 }
 
+// A JPEG header can say that the picture has no pixels. It must be refused, not
+// end in a panic.
+func TestImageThumbnailRefusesPicturesWithoutPixels(t *testing.T) {
+	picture := testJPEG(t, 640, 360)
+	header := bytes.Index(picture, []byte{0xFF, 0xC0}) // then length, precision, height, width
+	if header < 0 {
+		t.Fatal("the test picture has no size header")
+	}
+	copy(picture[header+5:], []byte{0, 0, 0, 0})
+	if thumb, err := ImageThumbnail(picture); !errors.Is(err, errNoPixels) || len(thumb) != 0 {
+		t.Errorf("got %d bytes, %v; want no data and errNoPixels", len(thumb), err)
+	}
+}
+
 // An unusable picture must not come back as its own thumbnail.
 func TestImageThumbnailReturnsNoDataOnError(t *testing.T) {
 	webp := append([]byte("RIFF\x00\x00\x10\x00WEBPVP8 "), make([]byte, 4096)...)

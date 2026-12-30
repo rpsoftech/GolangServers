@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
+	"time"
 )
 
 // useTempDir points os.MkdirTemp at a new directory and returns it.
@@ -92,4 +94,31 @@ func TestGenerateVideoThumbnailMakesAJPEG(t *testing.T) {
 			assertEmptyDir(t, temp)
 		})
 	}
+}
+
+// A video that keeps ffmpeg busy must not hold up the send for ever.
+func TestGenerateVideoThumbnailStopsAHangingFfmpeg(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake ffmpeg is a shell script")
+	}
+	bin := t.TempDir()
+	// The sleep is a child process that keeps the output open after the kill.
+	if err := os.WriteFile(filepath.Join(bin, "ffmpeg"), []byte("#!/bin/sh\nsleep 20\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	temp := useTempDir(t)
+	limit := videoThumbnailTimeout
+	videoThumbnailTimeout = 100 * time.Millisecond
+	t.Cleanup(func() { videoThumbnailTimeout = limit })
+
+	start := time.Now()
+	thumb, err := GenerateVideoThumbnail([]byte("a video"), "video.mp4")
+	if err == nil || len(thumb) != 0 {
+		t.Errorf("got %d bytes, %v; want no data and an error", len(thumb), err)
+	}
+	if took := time.Since(start); took > 10*time.Second {
+		t.Errorf("it took %s", took)
+	}
+	assertEmptyDir(t, temp)
 }
