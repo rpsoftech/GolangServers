@@ -205,7 +205,8 @@ func TestStatusesLeaveRoomForMessages(t *testing.T) {
 // A receipt can come at the moment the send call ends. It must not overtake the
 // statuses that were held until then.
 func TestReceiptAtTheEndOfTheSendCallKeepsOrder(t *testing.T) {
-	const messages = 3000
+	// Two statuses each: more would not fit in the queue when it empties slowly.
+	const messages = maxPendingStatus / 2
 	var mu sync.Mutex
 	first := make(map[string]string, messages)
 	portal := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
