@@ -57,7 +57,7 @@ func (cm *IWhatsappConnectionMap) ConnectEach(tokens []string, jidOf func(token 
 	var wg sync.WaitGroup
 	for _, token := range tokens {
 		if !cm.Reserve(token) {
-			log.Printf("[whatsapp] skip auto connect for %s: already reserved or connected", token)
+			log.Printf("[whatsapp] skip auto connect for %s: already reserved or connected", maskToken(token))
 			continue
 		}
 		jidString := jidOf(token)
@@ -90,7 +90,7 @@ func ConnectReserved(jidString string, token string, sqlContainer *sqlstore.Cont
 	if !failed {
 		return
 	}
-	log.Printf("[whatsapp] connect for %s did not finish, releasing it", token)
+	log.Printf("[whatsapp] connect for %s did not finish, releasing it", maskToken(token))
 	client.Disconnect()
 	ConnectionMap.release(token, connection)
 }

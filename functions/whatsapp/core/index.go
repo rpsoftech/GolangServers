@@ -56,7 +56,7 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		JID, err = types.ParseJID(jidString)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: invalid stored JID %q: %v", token, jidString, err)
+			log.Printf("[whatsapp] token %s: invalid stored JID %q: %v", maskToken(token), jidString, err)
 		}
 	}
 	var deviceStore *store.Device
@@ -64,9 +64,9 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		deviceStore, err = sqlContainer.GetDevice(globalBackground, JID)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", token, JID, err)
+			log.Printf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", maskToken(token), JID, err)
 		} else if deviceStore == nil {
-			log.Printf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", token, JID)
+			log.Printf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", maskToken(token), JID)
 		}
 	}
 	if deviceStore == nil {
