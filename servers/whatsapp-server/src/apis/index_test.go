@@ -45,9 +45,11 @@ type sendCall struct {
 
 type stubSender struct {
 	statusErr error
-	nilResult bool // media sends return nil, as core does on a prepare failure
-	release   chan struct{}
-	calls     chan sendCall
+	// offlineErr is an error that only version 2 callers see.
+	offlineErr error
+	nilResult  bool // media sends return nil, as core does on a prepare failure
+	release    chan struct{}
+	calls      chan sendCall
 }
 
 func newStub() *stubSender {
@@ -83,7 +85,14 @@ func (s *stubSender) result(to []string) whatsapp_core.SendResults {
 	return out
 }
 
-func (s *stubSender) ReturnStatusError() error { return s.statusErr }
+func (s *stubSender) ReturnStatusError() error {
+	if s.offlineErr != nil {
+		return s.offlineErr
+	}
+	return s.statusErr
+}
+
+func (s *stubSender) ReturnStatusErrorV1() error { return s.statusErr }
 
 func (s *stubSender) SendTextMessage(ctx context.Context, to []string, msg string) whatsapp_core.SendResults {
 	s.record(ctx, sendCall{method: "text", to: to, msg: msg})

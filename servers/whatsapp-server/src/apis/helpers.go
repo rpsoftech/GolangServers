@@ -158,8 +158,9 @@ func parseMsgField(raw string) string {
 }
 
 // lookupConnection returns the logged-in connection for token, or the
-// request error to send back.
-func lookupConnection(token string) (whatsappSender, error) {
+// request error to send back. For a number that is offline, version 2 answers
+// an error; version 1 goes on and answers false per number, as always.
+func lookupConnection(c fiber.Ctx, token string) (whatsappSender, error) {
 	connection, ok := getConnection(token)
 	if !ok {
 		return nil, &interfaces.RequestError{
@@ -169,7 +170,11 @@ func lookupConnection(token string) (whatsappSender, error) {
 			Name:       "ERROR_CONNECTION_NOT_FOUND",
 		}
 	}
-	if err := connection.ReturnStatusError(); err != nil {
+	statusError := connection.ReturnStatusErrorV1
+	if answersMessageIDs(c) {
+		statusError = connection.ReturnStatusError
+	}
+	if err := statusError(); err != nil {
 		return nil, err
 	}
 	return connection, nil

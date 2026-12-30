@@ -1,6 +1,7 @@
 package whatsapp_core
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"os"
@@ -57,6 +58,44 @@ func TestConnectionStatusPerEvent(t *testing.T) {
 	}
 }
 
+// Version 1 callers must see an offline number as they always have: connected,
+// with false for each number of a send.
+func TestOfflineNumberForVersion1(t *testing.T) {
+	useTempLog(t, time.Now())
+	jid := types.NewJID("919876543210", types.DefaultUserServer)
+	for _, event := range []any{&events.Disconnected{}, &events.StreamReplaced{}, &events.ClientOutdated{}} {
+		connection := &WhatsappConnection{
+			client:           whatsmeow.NewClient(&store.Device{ID: &jid}, nil),
+			connectionStatus: statusConnected,
+			wasConnected:     true,
+		}
+		connection.eventHandler(event)
+		if connection.StatusV1() != statusConnected || connection.ReturnStatusErrorV1() != nil {
+			t.Errorf("%T: status = %d, error = %v; want 1 without an error", event, connection.StatusV1(), connection.ReturnStatusErrorV1())
+		}
+		if connection.ReturnStatusError() == nil {
+			t.Errorf("%T: version 2 gets no error", event)
+		}
+		sent := connection.SendTextMessage(context.Background(), []string{"911111111111"}, "hi").Sent()
+		if ok, listed := sent["911111111111"]; !listed || ok {
+			t.Errorf("%T: send = %v, want false for the number", event, sent)
+		}
+
+		// A number that was never online still answers "not initialized".
+		connection.wasConnected = false
+		var answer *interfaces.RequestError
+		if !errors.As(connection.ReturnStatusErrorV1(), &answer) || answer.Name != "ERROR_CONNECTION_NOT_INITIALIZED" {
+			t.Errorf("%T: error of a number that was never online = %v", event, answer)
+		}
+	}
+	for _, status := range []int{statusWaiting, statusConnected, statusLoggedOut} {
+		connection := &WhatsappConnection{connectionStatus: status, wasConnected: true}
+		if got := connection.StatusV1(); got != status {
+			t.Errorf("StatusV1 = %d, want %d", got, status)
+		}
+	}
+}
+
 // A paired number needs no scan, also when it never got online.
 func TestPairedNumberThatLosesItsFirstConnection(t *testing.T) {
 	jid := types.NewJID("919876543210", types.DefaultUserServer)
@@ -85,6 +124,10 @@ func TestConnectedAgainAfterALostConnection(t *testing.T) {
 	connection.eventHandler(&events.Connected{})
 	if connection.Status() != statusConnected || connection.ReturnStatusError() != nil {
 		t.Errorf("status = %d, error = %v; want connected", connection.Status(), connection.ReturnStatusError())
+	}
+	connection.eventHandler(&events.Disconnected{})
+	if connection.StatusV1() != statusConnected {
+		t.Error("a number that was online is not connected for version 1")
 	}
 	if connection.QRCode() != "" {
 		t.Error("the used QR code is still shown")

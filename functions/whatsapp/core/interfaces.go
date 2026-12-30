@@ -51,6 +51,8 @@ type (
 		syncFinished     bool
 		// stopReason says why WhatsApp ended the connection (statusStopped).
 		stopReason string
+		// wasConnected is set by the first login. See StatusV1.
+		wasConnected bool
 	}
 
 	// IWhatsappConnectionMap is a token -> connection registry safe for
@@ -113,6 +115,22 @@ func (connection *WhatsappConnection) setStatus(status int) {
 	connection.connectionStatus = status
 }
 
+// StatusV1 is Status as version 1 callers know it: a number that was connected
+// stays 1 until it logs out, also while it is offline. Their answers must not
+// change.
+func (connection *WhatsappConnection) StatusV1() int {
+	connection.mu.RLock()
+	defer connection.mu.RUnlock()
+	switch connection.connectionStatus {
+	case statusReconnecting, statusStopped:
+		if connection.wasConnected {
+			return statusConnected
+		}
+		return statusWaiting
+	}
+	return connection.connectionStatus
+}
+
 // markReconnecting notes a lost connection. A number that waits for a QR scan,
 // is logged out or was stopped keeps its status: nothing connects it again.
 func (connection *WhatsappConnection) markReconnecting() {
@@ -162,10 +180,18 @@ func (connection *WhatsappConnection) setSyncFinished(finished bool) {
 	connection.syncFinished = finished
 }
 
+// ReturnStatusError returns why the connection cannot send, or nil.
 func (connection *WhatsappConnection) ReturnStatusError() error {
-	connection.mu.RLock()
-	status, stopReason := connection.connectionStatus, connection.stopReason
-	connection.mu.RUnlock()
+	return connection.statusError(connection.Status())
+}
+
+// ReturnStatusErrorV1 is ReturnStatusError for version 1 callers. A number that
+// is offline gives no error: its sends answer false per number.
+func (connection *WhatsappConnection) ReturnStatusErrorV1() error {
+	return connection.statusError(connection.StatusV1())
+}
+
+func (connection *WhatsappConnection) statusError(status int) error {
 	switch status {
 	case statusWaiting:
 		return &interfaces.RequestError{
@@ -190,6 +216,9 @@ func (connection *WhatsappConnection) ReturnStatusError() error {
 			Name:       "ERROR_CONNECTION_RECONNECTING",
 		}
 	case statusStopped:
+		connection.mu.RLock()
+		stopReason := connection.stopReason
+		connection.mu.RUnlock()
 		return &interfaces.RequestError{
 			StatusCode: http.StatusConflict,
 			Code:       interfaces.ERROR_CONNECTION_STOPPED,
@@ -290,6 +319,7 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 		connection.number = number
 		connection.connectionStatus = statusConnected
 		connection.stopReason = ""
+		connection.wasConnected = true
 		// The scanned code is used up. Do not show it after a lost connection.
 		connection.qrCodeString = ""
 		connection.mu.Unlock()

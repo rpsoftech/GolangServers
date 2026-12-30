@@ -67,7 +67,7 @@ Keep these in `common/limits.go`. Never copy them into the client or the server.
 - **Local media from any path.** `SEND_FILE_PATH_MEDIA` may read a file anywhere on the machine, by customer requirement. The client refuses its own secret files: `WhatsappSuperSecrete.db` and its `-wal`, `-shm`, `-journal` files, `whatsapp-client.env` and `server.config.json`. It also refuses any `.env`, `.env.*`, `.db*` or `.sqlite*` file, folders and non-regular files. The check runs on the requested name, the name after symlinks, and file identity, so symlinks and hard links are caught. A renamed copy of a secret file is not caught.
 - **`ws://` stays allowed** for `SOCKET_URL`, by customer requirement. Do not force `wss://`.
 - **Web media** is fetched through the SSRF guard `utility_functions.FetchUserURL`.
-- **Connection status.** `/v1` login status answers the numbers of `Status()` (see [whatsapp-server.md](whatsapp-server.md)): 1 can send; 2 reconnects by itself; 0, -1 and -2 need a scan or `/v1/start`. The relay is told `NOT_LOGGED_IN` for everything but 1. The websocket asks `ConnectionMap` for the connection each time, because a start call can replace it.
+- **Connection status.** The `/v1` answers of the client keep the old numbers (`StatusV1`: 1 also while a number is offline). The websocket uses `Status()` (see [whatsapp-server.md](whatsapp-server.md)): the relay is told `NOT_LOGGED_IN` for everything but 1. The websocket asks `ConnectionMap` for the connection each time, because a start call can replace it.
 - **Tmp folder** is `<exe folder>/tmp`, created before anything else starts.
 - **Logs** go through `functions/whatsapp/logging`, which redacts `/scan/<token>` and `X-Api-Token`.
 
