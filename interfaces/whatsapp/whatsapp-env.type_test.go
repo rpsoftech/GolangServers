@@ -1,10 +1,14 @@
 package whatsapp_interfaces
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -162,5 +166,98 @@ func TestConcurrentAccess(t *testing.T) {
 	}
 	if got, want := len(saved["JID"]), workers*(rounds-rounds/10); got != want {
 		t.Fatalf("saved %d JIDs, want %d", got, want)
+	}
+}
+
+// The server rewrites its config file when a number logs in. The webhook
+// settings an admin typed must survive that.
+func TestSaveKeepsWebhooks(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server.config.json")
+	content := `{"tokens":{"a":""},"webhooks":{"a":{"portalUrl":"https://portal.example.com","secret":"s1"}}}`
+	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
+		t.Fatal(err)
+	}
+	sc := ReadConfigFileAndReturniserverConfig(path)
+	sc.SetJID("a", "jid")
+	sc.Save()
+
+	got := ReadConfigFileAndReturniserverConfig(path).WebhooksSnapshot()
+	want := WebhookConfig{PortalURL: "https://portal.example.com", Secret: "s1"}
+	if len(got) != 1 || got["a"] != want {
+		t.Fatalf("webhooks after save = %v, want %v for token a", got, want)
+	}
+}
+
+// A mistake in one webhook entry turns off that entry only, is logged without
+// the secret, and is still in the file after a save, so an admin can fix it.
+func TestWebhookOfTheWrongTypeIsLoggedAndKept(t *testing.T) {
+	const good = `"good":{"portalUrl":"https://portal.example.com","secret":"s1"}`
+	cases := map[string]struct {
+		webhooks string
+		working  int
+	}{
+		"number as secret":   {`{"badtoken":{"portalUrl":"https://portal.example.com","secret":99887766},` + good + `}`, 1},
+		"text as entry":      {`{"badtoken":"https://portal.example.com",` + good + `}`, 1},
+		"list for the whole": {`["https://portal.example.com"]`, 0},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+			log.SetOutput(&out)
+			t.Cleanup(func() { log.SetOutput(os.Stderr) })
+			path := filepath.Join(t.TempDir(), "server.config.json")
+			if err := os.WriteFile(path, []byte(`{"tokens":{"good":"1","badtoken":"2"},"webhooks":`+tc.webhooks+`}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			sc := ReadConfigFileAndReturniserverConfig(path)
+			if got := sc.WebhooksSnapshot(); len(got) != tc.working || (tc.working == 1 && got["good"].Secret != "s1") {
+				t.Errorf("%d webhooks work, want %d", len(got), tc.working)
+			}
+			if out.Len() == 0 || strings.Contains(out.String(), "99887766") || strings.Contains(out.String(), "badtoken") {
+				t.Errorf("log = %q, want a line without the secret and the full token", out.String())
+			}
+
+			sc.SetJID("good", "jid")
+			sc.Save()
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var saved struct {
+				JID      map[string]string
+				Webhooks any `json:"webhooks"`
+			}
+			var want any
+			if json.Unmarshal(data, &saved) != nil || json.Unmarshal([]byte(tc.webhooks), &want) != nil {
+				t.Fatalf("not valid JSON: %s", data)
+			}
+			if saved.JID["good"] != "jid" || !reflect.DeepEqual(saved.Webhooks, want) {
+				t.Errorf("saved file = %s, want the webhooks as typed", data)
+			}
+		})
+	}
+}
+
+func TestMaskToken(t *testing.T) {
+	for token, want := range map[string]string{
+		"": "***", "abc": "***", "abcd": "***", "abcde": "abcd***", "token-1234567": "toke***",
+	} {
+		if got := MaskToken(token); got != want {
+			t.Errorf("MaskToken(%q) = %q, want %q", token, got, want)
+		}
+	}
+}
+
+func TestLogOfABadWebhookHidesAShortToken(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	path := filepath.Join(t.TempDir(), "server.config.json")
+	if err := os.WriteFile(path, []byte(`{"tokens":{"q7z":"1"},"webhooks":{"q7z":"no object"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ReadConfigFileAndReturniserverConfig(path)
+	if out.Len() == 0 || strings.Contains(out.String(), "q7z") {
+		t.Errorf("log = %q, want a line without the token", out.String())
 	}
 }

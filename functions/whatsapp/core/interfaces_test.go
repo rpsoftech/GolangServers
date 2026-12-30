@@ -173,6 +173,7 @@ type fakeClient struct {
 	notOnWhatsApp map[string]bool
 	uploadErr     error
 	sendErr       error
+	sendTimings   whatsmeow.MessageDebugTimings // with sendErr
 
 	uploads int
 	sent    []sentMessage
@@ -197,10 +198,10 @@ func (f *fakeClient) Upload(context.Context, []byte, whatsmeow.MediaType) (whats
 
 func (f *fakeClient) SendMessage(_ context.Context, to types.JID, message *waE2E.Message, _ ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
 	if f.sendErr != nil {
-		return whatsmeow.SendResponse{}, f.sendErr
+		return whatsmeow.SendResponse{ID: "ID-FAILED", DebugTimings: f.sendTimings}, f.sendErr
 	}
 	f.sent = append(f.sent, sentMessage{to: to, msg: message})
-	return whatsmeow.SendResponse{}, nil
+	return whatsmeow.SendResponse{ID: fmt.Sprintf("ID-%d", len(f.sent))}, nil
 }
 
 func TestSendMediaFileUploadFailureFailsFast(t *testing.T) {
@@ -208,7 +209,7 @@ func TestSendMediaFileUploadFailureFailsFast(t *testing.T) {
 	client := &fakeClient{uploadErr: errors.New("upload boom")}
 	to := []string{"111", "222", "333"}
 
-	got := *sendMediaFileWith(context.Background(), client, to, []byte("x"), "a.txt", "hi")
+	got := sendMediaFileWith(context.Background(), client, to, []byte("x"), "a.txt", "hi")
 
 	if client.uploads != 1 {
 		t.Errorf("uploads = %d, want 1", client.uploads)
@@ -217,8 +218,8 @@ func TestSendMediaFileUploadFailureFailsFast(t *testing.T) {
 		t.Fatalf("result has %d entries, want %d: %v", len(got), len(to), got)
 	}
 	for _, number := range to {
-		if v, ok := got[number]; !ok || v {
-			t.Errorf("result[%s] = %v (present %v), want false", number, v, ok)
+		if v, ok := got[number]; !ok || v != (SendResult{}) {
+			t.Errorf("result[%s] = %v (present %v), want an empty result", number, v, ok)
 		}
 	}
 	if len(client.sent) != 0 {
@@ -235,9 +236,9 @@ func TestSendMediaFileUploadsOnceAndSendsAll(t *testing.T) {
 	client := &fakeClient{notOnWhatsApp: map[string]bool{"222": true}}
 	to := []string{"111", "222", "333"}
 
-	got := *sendMediaFileWith(context.Background(), client, to, []byte("x"), "a.txt", "hi")
+	got := sendMediaFileWith(context.Background(), client, to, []byte("x"), "a.txt", "hi")
 
-	want := map[string]bool{"111": true, "222": false, "333": true}
+	want := SendResults{"111": {ID: "ID-1"}, "222": {}, "333": {ID: "ID-2"}}
 	for number, v := range want {
 		if got[number] != v {
 			t.Errorf("result[%s] = %v, want %v", number, got[number], v)
@@ -258,10 +259,10 @@ func TestSendMediaFileSendErrorIsFalse(t *testing.T) {
 	useTempLog(t, time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local))
 	client := &fakeClient{sendErr: errors.New("send boom")}
 
-	got := *sendMediaFileWith(context.Background(), client, []string{"111"}, []byte("x"), "a.txt", "")
+	got := sendMediaFileWith(context.Background(), client, []string{"111"}, []byte("x"), "a.txt", "")
 
-	if v, ok := got["111"]; !ok || v {
-		t.Errorf("result[111] = %v (present %v), want false", v, ok)
+	if v, ok := got["111"]; !ok || v != (SendResult{}) {
+		t.Errorf("result[111] = %v (present %v), want an empty result", v, ok)
 	}
 }
 
@@ -269,10 +270,11 @@ func TestSendMediaFileAudioSendsMessageAsText(t *testing.T) {
 	useTempLog(t, time.Date(2026, 11, 27, 10, 0, 0, 0, time.Local))
 	client := &fakeClient{}
 
-	got := *sendMediaFileWith(context.Background(), client, []string{"111", "222"}, []byte("x"), "a.mp3", "listen")
+	got := sendMediaFileWith(context.Background(), client, []string{"111", "222"}, []byte("x"), "a.mp3", "listen")
 
-	if !got["111"] || !got["222"] {
-		t.Fatalf("result = %v, want both true", got)
+	// The id is the audio's, not the one of the text that follows it.
+	if got["111"].ID != "ID-1" || got["222"].ID != "ID-3" {
+		t.Fatalf("result = %v, want the audio ids ID-1 and ID-3", got)
 	}
 	if len(client.sent) != 4 {
 		t.Fatalf("sent %d messages, want 4 (audio + text per recipient)", len(client.sent))

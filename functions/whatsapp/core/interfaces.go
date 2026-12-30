@@ -222,6 +222,9 @@ func (connection *WhatsappConnection) closeTheConnection() {
 }
 
 func (connection *WhatsappConnection) eventHandler(evt interface{}) {
+	if EventTap != nil {
+		EventTap(connection, evt)
+	}
 	ctx := context.Background()
 	switch v := evt.(type) {
 	case *events.LoggedOut:
@@ -244,9 +247,6 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 		connection.setSyncFinished(false)
 	case *events.OfflineSyncCompleted:
 		connection.setSyncFinished(true)
-	// case *events.Message:
-	// evt := evt.(*events.Message)
-	// log.Println(evt.Info)
 	case *events.Receipt:
 		evt := evt.(*events.Receipt)
 		log.Println(evt.Chat.User)
@@ -257,36 +257,46 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 	}
 }
 
-func (connection *WhatsappConnection) SendTextMessage(ctx context.Context, to []string, msg string) *map[string]bool {
-	client := connection.getClient()
-	response := make(map[string]bool)
+// SendTextMessage sends msg to every number in to and returns the message id
+// per number.
+func (connection *WhatsappConnection) SendTextMessage(ctx context.Context, to []string, msg string) SendResults {
+	client := connection.sender()
+	defer client.finish()
+	return sendTextWith(ctx, client, to, msg)
+}
+
+func sendTextWith(ctx context.Context, client mediaClient, to []string, msg string) SendResults {
+	response := make(SendResults, len(to))
 	for _, number := range to {
+		response[number] = SendResult{}
 		IsOnWhatsappCheck, err := client.IsOnWhatsApp(ctx, []string{"+" + number})
 		if err != nil || len(IsOnWhatsappCheck) == 0 {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Something Went Wrong or Number Not On Whatsapp %#v\n", number, err))
-			response[number] = false
 			continue
 		}
 		NumberOnWhatsapp := IsOnWhatsappCheck[0]
 		if !NumberOnWhatsapp.IsIn {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Number %s Not On Whatsapp\n", number, number))
-			response[number] = false
 			continue
 		}
 		targetJID := NumberOnWhatsapp.JID
 		fmt.Printf("sending Text To %s\n", number)
-		response[number] = false
-		if len(msg) > 0 {
-			_, err := client.SendMessage(ctx, targetJID, &waE2E.Message{
-				Conversation: proto.String(msg),
-			})
-			if err == nil {
-				response[number] = true
-			}
+		if len(msg) == 0 {
+			continue
 		}
+		sent, err := client.SendMessage(ctx, targetJID, &waE2E.Message{
+			Conversation: proto.String(msg),
+		})
+		if err != nil {
+			AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending Text %#v\n", number, err))
+			response[number] = failedSend(sent, err)
+			continue
+		}
+		response[number] = SendResult{ID: sent.ID}
 	}
-	return &response
+	return response
 }
+
 func (connection *WhatsappConnection) SendMediaFileFromURLs(ctx context.Context, to []string, mediaURL []string, msg string) {
 	for i, url := range mediaURL {
 		if ctx.Err() != nil {
@@ -316,7 +326,7 @@ func sleepCtx(ctx context.Context, d time.Duration) bool {
 }
 
 // SendMediaFileFromURL fetches a media file from a HTTP/HTTPS URL and sends it.
-func (connection *WhatsappConnection) SendMediaFileFromURL(ctx context.Context, to []string, mediaURL string, fileName string, msg string) *map[string]bool {
+func (connection *WhatsappConnection) SendMediaFileFromURL(ctx context.Context, to []string, mediaURL string, fileName string, msg string) SendResults {
 	bytesData, extractedFileName, err := whatsapp_functions.FetchFileFromURL(ctx, mediaURL)
 	if err != nil {
 		AppendToOutPutFile(fmt.Sprintf("false,Error While Downloading File From Web URL %#v\n", err))
@@ -331,7 +341,7 @@ func (connection *WhatsappConnection) SendMediaFileFromURL(ctx context.Context, 
 	return connection.sendMediaFile(ctx, to, bytesData, fileName, msg)
 }
 
-func (connection *WhatsappConnection) SendMediaFileBase64(ctx context.Context, to []string, base64Data string, fileName string, msg string) *map[string]bool {
+func (connection *WhatsappConnection) SendMediaFileBase64(ctx context.Context, to []string, base64Data string, fileName string, msg string) SendResults {
 	bytesData, err := base64.StdEncoding.DecodeString(base64Data)
 	if err != nil {
 		AppendToOutPutFile(fmt.Sprintf("false,Error While Reading File %#v\n", err))
@@ -340,7 +350,7 @@ func (connection *WhatsappConnection) SendMediaFileBase64(ctx context.Context, t
 	return connection.sendMediaFile(ctx, to, bytesData, fileName, msg)
 }
 
-func (connection *WhatsappConnection) SendMediaFileWithPath(ctx context.Context, to []string, filePath string, fileName string, msg string) *map[string]bool {
+func (connection *WhatsappConnection) SendMediaFileWithPath(ctx context.Context, to []string, filePath string, fileName string, msg string) SendResults {
 	pdfBytes, err := os.ReadFile(filePath)
 	if err != nil {
 		AppendToOutPutFile(fmt.Sprintf("false,Error While Reading File %#v\n", err))
@@ -349,29 +359,32 @@ func (connection *WhatsappConnection) SendMediaFileWithPath(ctx context.Context,
 	return connection.sendMediaFile(ctx, to, pdfBytes, fileName, msg)
 }
 
-// mediaClient is the subset of *whatsmeow.Client used to send media. It
-// lets tests drive sendMediaFileWith with a fake.
+// mediaClient is the subset of *whatsmeow.Client used to send messages. It
+// lets tests drive the send functions with a fake.
 type mediaClient interface {
 	IsOnWhatsApp(ctx context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error)
 	Upload(ctx context.Context, plaintext []byte, appInfo whatsmeow.MediaType) (whatsmeow.UploadResponse, error)
 	SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error)
 }
 
-func (connection *WhatsappConnection) sendMediaFile(ctx context.Context, to []string, fileByte []byte, fileName string, msg string) *map[string]bool {
-	return sendMediaFileWith(ctx, connection.getClient(), to, fileByte, fileName, msg)
+func (connection *WhatsappConnection) sendMediaFile(ctx context.Context, to []string, fileByte []byte, fileName string, msg string) SendResults {
+	client := connection.sender()
+	defer client.finish()
+	return sendMediaFileWith(ctx, client, to, fileByte, fileName, msg)
 }
 
 // sendMediaFileWith uploads the file once, on the first recipient that is on
 // WhatsApp, and sends it to every recipient. Every number in to gets an entry
-// in the result. If the upload fails, the remaining recipients are marked
-// false without another upload attempt.
-func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fileByte []byte, fileName string, msg string) *map[string]bool {
-	response := make(map[string]bool, len(to))
+// in the result. If the upload fails, the remaining recipients are marked not
+// sent without another upload attempt. For audio with a text, the id is the
+// one of the audio message.
+func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fileByte []byte, fileName string, msg string) SendResults {
+	response := make(SendResults, len(to))
 	var docProto *waE2E.Message
 	var followUpText *waE2E.Message
 
 	for i, number := range to {
-		response[number] = false
+		response[number] = SendResult{}
 		IsOnWhatsappCheck, err := client.IsOnWhatsApp(ctx, []string{"+" + number})
 		if err != nil || len(IsOnWhatsappCheck) == 0 {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Something Went Wrong %#v\n", number, err))
@@ -392,24 +405,26 @@ func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fil
 				// retry the upload for each remaining recipient.
 				AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Uploading %#v\n", number, err))
 				for _, rest := range to[i+1:] {
-					response[rest] = false
+					response[rest] = SendResult{}
 				}
 				break
 			}
 		}
 
-		if _, err := client.SendMessage(ctx, targetJID, docProto); err != nil {
+		sent, err := client.SendMessage(ctx, targetJID, docProto)
+		if err != nil {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending File %#v\n", number, err))
+			response[number] = failedSend(sent, err)
 			continue
 		}
-		response[number] = true
+		response[number] = SendResult{ID: sent.ID}
 		if followUpText != nil {
 			if _, err := client.SendMessage(ctx, targetJID, followUpText); err != nil {
 				AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Sending Audio Text %#v\n", number, err))
 			}
 		}
 	}
-	return &response
+	return response
 }
 
 // buildMediaMessage uploads fileByte and returns the message to send. For

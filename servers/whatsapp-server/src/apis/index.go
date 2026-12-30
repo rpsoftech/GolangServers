@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	whatsapp_functions "github.com/rpsoftech/golang-servers/functions/whatsapp"
@@ -57,10 +58,12 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	if err := c.Bind().Body(body); err != nil {
 		return invalidBody(err)
 	}
+	// The message outlives the request, see cloneAll.
+	body.Msg = strings.Clone(body.Msg)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -79,7 +82,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
 		connection.SendMediaFileFromURLs(ctx, to, urls, msg)
-	}(body.URL, body.Msg)
+	}(cloneAll(body.URL), body.Msg)
 	return c.JSON(fiber.Map{
 		"success": true,
 		"msg":     "Media are queued for sending",
@@ -91,10 +94,12 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if err := c.Bind().Body(body); err != nil {
 		return invalidBody(err)
 	}
+	// The message outlives the request, see cloneAll.
+	body.Msg, body.FileName, body.URL = strings.Clone(body.Msg), strings.Clone(body.FileName), strings.Clone(body.URL)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -124,7 +129,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if result == nil {
 		return sendFailed(http.StatusBadGateway, "Error While Downloading File From URL")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func SendMediaFile(c fiber.Ctx) error {
@@ -143,11 +148,12 @@ func SendMediaFile(c fiber.Ctx) error {
 	if body.To, err = parseRecipientsField(c.FormValue("to")); err != nil {
 		return err
 	}
-	body.Msg = parseMsgField(c.FormValue("msg"))
+	body.Msg = strings.Clone(parseMsgField(c.FormValue("msg")))
+	fileName := strings.Clone(file.Filename)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -173,7 +179,7 @@ func SendMediaFile(c fiber.Ctx) error {
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
 			defer cancel()
 			connection.SendMediaFileWithPath(ctx, to, destination, fileName, msg)
-		}(file.Filename, body.Msg)
+		}(fileName, body.Msg)
 		return c.JSON(fiber.Map{
 			"success": true,
 		})
@@ -181,11 +187,11 @@ func SendMediaFile(c fiber.Ctx) error {
 	defer removeUpload(destination)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	result := connection.SendMediaFileWithPath(ctx, to, destination, file.Filename, body.Msg)
+	result := connection.SendMediaFileWithPath(ctx, to, destination, fileName, body.Msg)
 	if result == nil {
 		return sendFailed(http.StatusInternalServerError, "Error While Reading Uploaded File")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func removeUpload(path string) {
@@ -199,10 +205,12 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if err := c.Bind().Body(body); err != nil {
 		return invalidBody(err)
 	}
+	// The message outlives the request, see cloneAll.
+	body.Msg, body.FileName, body.Base64 = strings.Clone(body.Msg), strings.Clone(body.FileName), strings.Clone(body.Base64)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -232,7 +240,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if result == nil {
 		return sendFailed(http.StatusBadRequest, "Invalid Base64 Data")
 	}
-	return c.JSON(result)
+	return answerSend(c, result)
 }
 
 func SendMessage(c fiber.Ctx) error {
@@ -240,10 +248,12 @@ func SendMessage(c fiber.Ctx) error {
 	if err := c.Bind().Body(body); err != nil {
 		return invalidBody(err)
 	}
+	// The message outlives the request, see cloneAll.
+	body.Msg = strings.Clone(body.Msg)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
-	to, err := normalizeRecipients(body.To)
+	to, err := recipientsFor(c, body.To)
 	if err != nil {
 		return err
 	}
@@ -274,7 +284,7 @@ func SendMessage(c fiber.Ctx) error {
 	}
 	ctx, cancel := context.WithTimeout(c.Context(), timeout)
 	defer cancel()
-	return c.JSON(connection.SendTextMessage(ctx, to, body.Msg))
+	return answerSend(c, connection.SendTextMessage(ctx, to, body.Msg))
 }
 
 // GetQrCode returns the QR Code of the connection based on the number in the request context

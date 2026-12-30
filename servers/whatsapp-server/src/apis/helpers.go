@@ -58,7 +58,7 @@ func invalidBody(err error) *interfaces.RequestError {
 
 // normalizeRecipients checks every entry of to and returns a copy with
 // whitespace and an optional leading "+" removed. The core send functions
-// add the "+" themselves.
+// add the "+" themselves. The numbers are copies, see cloneAll.
 func normalizeRecipients(to []string) ([]string, error) {
 	if len(to) == 0 {
 		return nil, invalidInput("Number Not Found", nil)
@@ -69,9 +69,40 @@ func normalizeRecipients(to []string) ([]string, error) {
 		if len(number) < minNumberDigits || !allDigits(number) {
 			return nil, invalidInput(fmt.Sprintf("Invalid Number %q", raw), nil)
 		}
-		out[i] = number
+		out[i] = strings.Clone(number)
 	}
 	return out, nil
+}
+
+// recipientsFor returns the numbers to send to. The answer has one entry per
+// number, so version 2 sends once to a number that is listed twice; its answer
+// could otherwise name only the last message. Version 1 sends as before.
+func recipientsFor(c fiber.Ctx, to []string) ([]string, error) {
+	numbers, err := normalizeRecipients(to)
+	if err != nil || !answersMessageIDs(c) {
+		return numbers, err
+	}
+	seen := make(map[string]bool, len(numbers))
+	unique := numbers[:0]
+	for _, number := range numbers {
+		if !seen[number] {
+			seen[number] = true
+			unique = append(unique, number)
+		}
+	}
+	return unique, nil
+}
+
+// cloneAll copies values that must outlive the request. Fiber reuses the memory
+// of a form body for later requests. Every message outlives its request, not
+// only one sent in the background: whatsmeow keeps the last messages and
+// encrypts them again when a phone could not read one.
+func cloneAll(values []string) []string {
+	out := make([]string, len(values))
+	for i, value := range values {
+		out[i] = strings.Clone(value)
+	}
+	return out
 }
 
 func allDigits(s string) bool {
