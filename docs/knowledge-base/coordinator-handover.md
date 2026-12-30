@@ -11,7 +11,7 @@ For a new coordinating session. State changes fast: read the live state first (`
 ## Standing instructions from the owner
 
 - Every session (coordinator, workers) replies in caveman mode, level full; first action is the `caveman:caveman` skill. Commits, PR and issue text, docs and code comments stay normal prose.
-- Never mention Claude, Anthropic or any AI tool anywhere (commits, PRs, issues, branch names, tags, code comments). No co-author trailers. Commits only by the owner's git identity.
+- Never mention the tools used to write the work anywhere (commits, PRs, issues, branch names, tags, code comments). No co-author trailers. Commits only by the owner's git identity.
 - Worker PRs target the integration branch, never `main`, and contain `Closes #N`. Merge one PR at a time when green. After merges clean up sessions, branches, worktrees and caches (local and remote).
 - Keep CI cheap: it must run only what a change needs (change detector, aggregate checks `ci-ok`, `pm2go-ok`, `sdks-ok`).
 - Everything learned or decided goes into `docs/knowledge-base/` in the same change.

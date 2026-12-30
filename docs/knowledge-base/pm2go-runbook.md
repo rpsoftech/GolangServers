@@ -101,7 +101,7 @@ Not run here: a real Telegram delivery. The check above ran against a fake token
 ```sh
 ps -o pid,%cpu,%mem,rss,etime,command -p $(cat <hub home>/hub.pid)      # container: docker stats
 #   PID  %CPU %MEM    RSS ELAPSED COMMAND
-#  4481   0.0  0.2  28560   06:04 /private/tmp/claude-501/pm2go hub --listen 127.0.0.1:18168
+#  4481   0.0  0.2  28560   06:04 /usr/local/bin/pm2go hub --listen 127.0.0.1:18168
 ```
 
 The expected state is near 0 % with a few MB per host. Find what keeps it busy:

@@ -1,10 +1,10 @@
 # Coordinator setup on a new machine
 
-Use this when the coordinating session has to run on another computer (for example a remote desktop machine that stays on). Nothing the coordinator needs lives only in a chat: rules are in `CLAUDE.md`, the playbook, the plan and the prompts in this folder.
+Use this when the coordinating session has to run on another computer (for example a remote desktop machine that stays on). Nothing the coordinator needs lives only in a chat: rules are in the project instruction file in the repository root, the playbook, the plan and the prompts in this folder.
 
 ## One-time setup (about 10 minutes)
 
-1. Install Claude Code (desktop app or CLI) and sign in with the same account.
+1. Install the same assistant app as on the main machine (desktop or command line) and sign in with the same account.
 2. Install `git`, `go` (version in `go.mod`), `gh` and `node` (for the dashboard unit tests). Run `gh auth login` with an account that can push to the repository and run `gh auth status` to check.
 3. Set the git identity to the repository owner (commits are authored only by the owner; no tool trailers): `git config --global user.name` and `user.email`.
 4. Install the caveman plugin so every session can run the `caveman:caveman` skill (level full).
@@ -14,8 +14,8 @@ Use this when the coordinating session has to run on another computer (for examp
    cd GolangServers
    git checkout feat/pm2go-process-manager
    ```
-6. Keep the machine awake (power plan: never sleep, disconnect from RDP without logging off) and keep the Claude app open.
-7. Open a Claude Code session in the clone with permission mode as on the main machine. Worker sessions need to create worktrees under `.claude/worktrees/`.
+6. Keep the machine awake (power plan: never sleep, disconnect from RDP without logging off) and keep the app open.
+7. Open a session in the clone with permission mode as on the main machine. Worker sessions need to create worktrees in the app's worktree folder inside the clone.
 
 ## Starting a wave
 

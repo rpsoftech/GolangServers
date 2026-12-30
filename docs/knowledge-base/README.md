@@ -55,7 +55,7 @@ Add a file when a component gets its first notes, and list it here.
 
 ## Repo-wide conventions
 
-- No AI or tool attribution anywhere: commits, PRs, issues, branch names, tags, code comments. No `Co-Authored-By` trailers for tools. See the root `CLAUDE.md`.
+- No AI or tool attribution anywhere: commits, PRs, issues, branch names, tags, code comments. No `Co-Authored-By` trailers for tools. See the project instruction file in the repository root.
 - Branch names `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`. No random suffixes: renaming a pushed branch closes its PR (#65 had to be replaced by #67).
 - PRs are squash-merged and need a review approval on `main`.
 - After a squash merge, branches show as unmerged in `git branch --no-merged`. Check the PR state (`gh pr list --state all --head <branch>`) instead.
