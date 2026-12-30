@@ -45,17 +45,17 @@ func (d *Dispatcher) handleSent(token string, evt *whatsapp_core.MessageSent) {
 	d.held[key] = append([]messageStatus{sent}, d.held[key]...)
 }
 
-// handleSendFinished lets the held statuses of a send call go.
+// handleSendFinished lets the held statuses of a send call go. It holds the
+// lock until they are queued, or a receipt that comes now could overtake them.
 func (d *Dispatcher) handleSendFinished(token string, evt *whatsapp_core.SendFinished) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
 	for _, id := range evt.IDs {
 		key := token + "|" + id
-		d.mu.Lock()
-		statuses := d.held[key]
-		delete(d.held, key)
-		d.mu.Unlock()
-		for _, status := range statuses {
-			d.enqueueStatus(token, status)
+		for _, status := range d.held[key] {
+			d.enqueueStatusLocked(token, status)
 		}
+		delete(d.held, key)
 	}
 }
 
@@ -85,18 +85,16 @@ func (d *Dispatcher) reportStatus(token, messageID, status string, at time.Time)
 	report := messageStatus{MessageID: messageID, Status: status, Timestamp: at.Unix()}
 	key := token + "|" + messageID
 	d.mu.Lock()
-	waiting, held := d.held[key]
-	if held {
+	defer d.mu.Unlock()
+	if waiting, held := d.held[key]; held {
 		d.held[key] = append(waiting, report)
+		return
 	}
-	d.mu.Unlock()
-	if !held {
-		d.enqueueStatus(token, report)
-	}
+	d.enqueueStatusLocked(token, report)
 }
 
-func (d *Dispatcher) enqueueStatus(token string, status messageStatus) {
+func (d *Dispatcher) enqueueStatusLocked(token string, status messageStatus) {
 	// One lane per message: its statuses stay in order, and the wait holds
 	// up nothing else.
-	d.enqueueAfter(d.statusDelay, token, callStatus, callStatus+"|"+status.MessageID, status.MessageID, status)
+	d.enqueueLocked(d.statusDelay, token, callStatus, callStatus+"|"+status.MessageID, status.MessageID, status)
 }

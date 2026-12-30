@@ -2,11 +2,17 @@ package whatsapp_webhook
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
+	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
@@ -193,5 +199,56 @@ func TestStatusesLeaveRoomForMessages(t *testing.T) {
 	drain(t, d)
 	if len(p.calls) != 1 || !strings.HasSuffix(p.calls[0].path, "/incoming") {
 		t.Errorf("the portal got %+v, want only the message", p.calls)
+	}
+}
+
+// A receipt can come at the moment the send call ends. It must not overtake the
+// statuses that were held until then.
+func TestReceiptAtTheEndOfTheSendCallKeepsOrder(t *testing.T) {
+	const messages = 3000
+	var mu sync.Mutex
+	first := make(map[string]string, messages)
+	portal := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		var status messageStatus
+		if err := json.NewDecoder(r.Body).Decode(&status); err != nil {
+			t.Error(err)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if _, ok := first[status.MessageID]; !ok {
+			first[status.MessageID] = status.Status
+		}
+	}))
+	defer portal.Close()
+	d := NewDispatcher(map[string]whatsapp_interfaces.WebhookConfig{
+		testToken: {PortalURL: portal.URL, Secret: testSecret},
+	})
+	d.statusDelay = 0
+
+	for i := range messages {
+		id := strconv.Itoa(i)
+		d.HandleEvent(testToken, testPhone, &whatsapp_core.SendStarted{ID: id})
+		d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: id, Timestamp: sentAt})
+		var both sync.WaitGroup
+		both.Go(func() {
+			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
+		})
+		both.Go(func() {
+			d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, id))
+		})
+		both.Wait()
+	}
+	drain(t, d)
+
+	mu.Lock()
+	defer mu.Unlock()
+	wrong := 0
+	for _, status := range first {
+		if status != statusSent {
+			wrong++
+		}
+	}
+	if len(first) != messages || wrong != 0 {
+		t.Errorf("%d of %d messages reported, %d of them did not start with sent", len(first), messages, wrong)
 	}
 }

@@ -132,11 +132,14 @@ func (d *Dispatcher) Enabled(token string) bool {
 // enqueue queues one call and returns at once. It does nothing for a token
 // without a webhook. lane is the group of calls that must stay in order.
 func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
-	d.enqueueAfter(0, token, call, lane, messageID, payload)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.enqueueLocked(0, token, call, lane, messageID, payload)
 }
 
-// enqueueAfter is enqueue for a call that must wait for delay first.
-func (d *Dispatcher) enqueueAfter(delay time.Duration, token, call, lane, messageID string, payload any) {
+// enqueueLocked is enqueue for a caller that holds d.mu. The call goes out after
+// delay.
+func (d *Dispatcher) enqueueLocked(delay time.Duration, token, call, lane, messageID string, payload any) {
 	to, ok := d.destinations[token]
 	if !ok {
 		return
@@ -153,8 +156,6 @@ func (d *Dispatcher) enqueueAfter(delay time.Duration, token, call, lane, messag
 	next := job{target: to.target, budget: limits, call: call, messageID: messageID, body: body, notBefore: time.Now().Add(delay)}
 	lane = token + "|" + lane
 
-	d.mu.Lock()
-	defer d.mu.Unlock()
 	if d.closed || limits.pending >= limits.maxPending {
 		log.Printf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, limits.pending)
 		return
@@ -181,6 +182,7 @@ func (d *Dispatcher) runLane(lane string) {
 			return
 		}
 		next := waiting[0]
+		waiting[0] = job{} // or the lane keeps the body in memory
 		d.lanes[lane] = waiting[1:]
 		d.mu.Unlock()
 
@@ -272,8 +274,10 @@ func (d *Dispatcher) post(j job) (retryAfter time.Duration, err error) {
 	if resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
 		return noRetry, err
 	}
+	// The cap comes before the multiplication, which could overflow.
 	seconds, _ := strconv.Atoi(resp.Header.Get("Retry-After"))
-	return min(time.Duration(max(seconds, 0))*time.Second, maxRetryAfter), err
+	seconds = min(max(seconds, 0), int(maxRetryAfter/time.Second))
+	return time.Duration(seconds) * time.Second, err
 }
 
 // Flush ends the waiting for a retry: each of these calls goes out at once, and

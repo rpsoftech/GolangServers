@@ -60,10 +60,10 @@ func loadTargets(configs map[string]whatsapp_interfaces.WebhookConfig) map[strin
 	for token, config := range configs {
 		parsed, err := parseTarget(config)
 		if err != nil {
-			log.Printf("[webhook] token %s: webhook is off: %v", maskToken(token), err)
+			log.Printf("[webhook] token %s: webhook is off: %v", whatsapp_interfaces.MaskToken(token), err)
 			continue
 		}
-		log.Printf("[webhook] token %s: reporting to %s", maskToken(token), parsed.baseURL)
+		log.Printf("[webhook] token %s: reporting to %s", whatsapp_interfaces.MaskToken(token), parsed.baseURL)
 		targets[token] = parsed
 	}
 	return targets
@@ -76,19 +76,10 @@ func ForKnownTokens(configs map[string]whatsapp_interfaces.WebhookConfig, tokens
 	known := make(map[string]whatsapp_interfaces.WebhookConfig, len(configs))
 	for token, config := range configs {
 		if _, ok := tokens[token]; !ok {
-			log.Printf("[webhook] token %s: webhook is off: this token is not in tokens", maskToken(token))
+			log.Printf("[webhook] token %s: webhook is off: this token is not in tokens", whatsapp_interfaces.MaskToken(token))
 			continue
 		}
 		known[token] = config
 	}
 	return known
-}
-
-// maskToken hides most of an API token so it can be logged.
-func maskToken(token string) string {
-	const visible = 4
-	if len(token) <= visible {
-		return "***"
-	}
-	return token[:visible] + "***"
 }

@@ -237,3 +237,27 @@ func TestWebhookOfTheWrongTypeIsLoggedAndKept(t *testing.T) {
 		})
 	}
 }
+
+func TestMaskToken(t *testing.T) {
+	for token, want := range map[string]string{
+		"": "***", "abc": "***", "abcd": "***", "abcde": "abcd***", "token-1234567": "toke***",
+	} {
+		if got := MaskToken(token); got != want {
+			t.Errorf("MaskToken(%q) = %q, want %q", token, got, want)
+		}
+	}
+}
+
+func TestLogOfABadWebhookHidesAShortToken(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	path := filepath.Join(t.TempDir(), "server.config.json")
+	if err := os.WriteFile(path, []byte(`{"tokens":{"q7z":"1"},"webhooks":{"q7z":"no object"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ReadConfigFileAndReturniserverConfig(path)
+	if out.Len() == 0 || strings.Contains(out.String(), "q7z") {
+		t.Errorf("log = %q, want a line without the token", out.String())
+	}
+}

@@ -88,11 +88,21 @@ func (sc *IServerConfig) readWebhooks(dat []byte) {
 	for token, entry := range entries {
 		var webhook WebhookConfig
 		if json.Unmarshal(entry, &webhook) != nil {
-			log.Printf("[config] webhooks: the entry of token %.4s*** is off: it must be an object with the texts portalUrl and secret", token)
+			log.Printf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret", MaskToken(token))
 			continue
 		}
 		sc.Webhooks[token] = webhook
 	}
+}
+
+// MaskToken hides most of an API token so it can be logged. A short token is
+// hidden completely.
+func MaskToken(token string) string {
+	const visible = 4
+	if len(token) <= visible {
+		return "***"
+	}
+	return token[:visible] + "***"
 }
 
 func (sc *IServerConfig) GetConfigPath() string {

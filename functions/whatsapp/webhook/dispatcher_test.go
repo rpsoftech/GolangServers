@@ -224,15 +224,32 @@ func TestLanesKeepOrderAndDoNotBlockEachOther(t *testing.T) {
 }
 
 func TestRetryAfterOfThePortalIsFollowed(t *testing.T) {
-	portal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Retry-After", "7")
-		w.WriteHeader(http.StatusTooManyRequests)
-	}))
-	t.Cleanup(portal.Close)
-	d := NewDispatcher(map[string]whatsapp_interfaces.WebhookConfig{testToken: {PortalURL: portal.URL, Secret: testSecret}})
-	to := d.destinations[testToken]
-	if wait, err := d.post(job{target: to.target, budget: to.messages, call: callIncoming}); err == nil || wait != 7*time.Second {
-		t.Errorf("got a wait of %s and error %v, want 7s and an error", wait, err)
+	cases := map[string]time.Duration{
+		"":                     0,
+		"-5":                   0,
+		"soon":                 0,
+		"7":                    7 * time.Second,
+		"86400":                maxRetryAfter,
+		"18446744074":          maxRetryAfter, // these three do not fit in a time.Duration
+		"9223372036854775807":  maxRetryAfter,
+		"99999999999999999999": maxRetryAfter,
+	}
+	for header, want := range cases {
+		t.Run(header, func(t *testing.T) {
+			portal := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Retry-After", header)
+				w.WriteHeader(http.StatusTooManyRequests)
+			}))
+			defer portal.Close()
+			d := NewDispatcher(map[string]whatsapp_interfaces.WebhookConfig{
+				testToken: {PortalURL: portal.URL, Secret: testSecret},
+			})
+			to := d.destinations[testToken]
+			got, err := d.post(job{target: to.target, budget: to.messages, call: callIncoming})
+			if err == nil || got != want {
+				t.Errorf("got wait %s and error %v, want %s and an error", got, err, want)
+			}
+		})
 	}
 }
 
@@ -303,5 +320,22 @@ func TestLogNeverHoldsSecretTokenOrText(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "ID2") {
 		t.Errorf("the log does not name the dropped message:\n%s", out)
+	}
+}
+
+// A lane that never gets empty must not keep the bodies it has already sent.
+func TestLaneForgetsSentCalls(t *testing.T) {
+	p := newPortal(t, nil)
+	d := newTestDispatcher(t, p)
+	to := d.destinations[testToken]
+	next := job{target: to.target, budget: to.messages, call: callIncoming, body: []byte("{}")}
+	waiting := []job{next, next}
+	d.lanes["lane"] = waiting
+	d.lanesWG.Add(1)
+	d.runLane("lane")
+	for i, sent := range waiting {
+		if sent.body != nil {
+			t.Errorf("the body of call %d is still in memory", i)
+		}
 	}
 }
