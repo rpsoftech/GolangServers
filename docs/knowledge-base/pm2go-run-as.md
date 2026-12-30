@@ -58,7 +58,7 @@ Ecosystem file (JSON or YAML) and the hub `start` command take the key `run_as`.
 - Job assignment, resume and the adoption checks open the child by pid. LocalSystem and elevated administrators are allowed to; if the assignment fails anyway, the existing fallback (walk the process tree on stop) applies.
 - The CTRL_BREAK helper attaches to the console of a child of another account. If Windows refuses, the stop falls back to ending the tree at once, as it does for any undeliverable event (the stop command, when configured, runs first).
 - The account must be able to log on as a batch job or a service. Group managed service accounts (no password), the built-in service accounts and smart-card accounts are not supported.
-- GUI programs are not supported (no window station or desktop is set up for the account; `CREATE_NO_WINDOW` console programs, servers and scripts are the target).
+- GUI programs are not supported; use [`user_session`](pm2go-user-session.md) for them (no window station or desktop is set up for the account; `CREATE_NO_WINDOW` console programs, servers and scripts are the target).
 - Changing the password of the account means running `pm2go credential set` again; apps that run keep running, the next start uses the new one. A password that expires makes the next restart fail with the logon error, which is shown in `describe` and the daemon log.
 - `run_as` together with `uid` or `gid`, or on a `monitor_only` or `monitor_service` entry, is refused. On Linux and macOS a daemon refuses `run_as` with `run_as is only supported on Windows (use uid and gid on Linux)`; the hub accepts the key for any agent (it only checks the syntax), the agent decides.
 

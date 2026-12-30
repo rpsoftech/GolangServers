@@ -82,6 +82,13 @@ func sendCtrlBreak(pid int) bool {
 		return false
 	}
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
+	// An app with user_session has its console in the user's session.
+	if handled, err := runInSessionOf(ctx, pid, cmd); handled {
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "pm2go: graceful stop of pid %d in the user's session: %v\n", pid, err)
+		}
+		return err == nil
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "pm2go: graceful stop of pid %d: %v %s\n", pid, err, out)

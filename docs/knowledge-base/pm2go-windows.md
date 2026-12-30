@@ -108,6 +108,8 @@ Refused when the app is started, as one error that names every option, for examp
 
 **Run as another account** (#231) is `run_as`, a stored credential and `CreateProcessAsUser`: see [pm2go-run-as.md](pm2go-run-as.md). In short: `pm2go credential set .\svc` (elevated shell, DPAPI machine scope, directory limited to SYSTEM and Administrators), then `pm2go start app.exe --run-as .\svc`. The password is never in the config, `describe`, the hub or logs. The pm2go service (LocalSystem) can start processes as another account; a daemon run by hand from an administrator shell cannot (missing privilege).
 
+**Run on a user's desktop** is `user_session`: the service starts the app in the session of a logged-in user, for scripts that drive desktop programs. See [pm2go-user-session.md](pm2go-user-session.md).
+
 ## OTA on Windows (#233)
 
 A Windows host updates itself from the hub (`update_apply`, rollout, auto mode) or by `pm2go update apply`, the same as Linux; design in `pm2go-ota.md`, section 9.

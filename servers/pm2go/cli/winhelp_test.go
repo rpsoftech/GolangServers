@@ -12,7 +12,7 @@ func TestHelpTextHidesUnsupportedOnWindows(t *testing.T) {
 	}
 	win := helpText("windows", usage)
 	for _, gone := range []string{"--user", "--delegate", "systemd", "--listen \":8080\"", "--wait-ready", "--enable-linger"} {
-		if strings.Contains(win, gone) {
+		if strings.Contains(strings.ReplaceAll(win, "--user-session", ""), gone) { // --user-session is for Windows
 			t.Errorf("windows help still shows %q", gone)
 		}
 	}

@@ -72,6 +72,7 @@ type AppConfig struct {
 	PidsLimit                int                          `json:"pids_limit,omitempty"`      // cgroup v2 pids.max
 	StopCommand              string                       `json:"stop_command,omitempty"`    // run first to stop the app, signal and kill follow after kill_timeout (stopcmd.go)
 	RunAs                    string                       `json:"run_as,omitempty"`          // Windows account the app runs as (DOMAIN\user, .\user, user@domain); the password is stored apart, see runas.go
+	UserSession              string                       `json:"user_session,omitempty"`    // Windows: run on the desktop of this logged-in user (account name, or "*" for any), see daemon/session.go
 	// Monitor-only entries (monitor.go): pm2go only watches a process that something else started.
 	MonitorOnly    bool          `json:"monitor_only,omitempty"`
 	Match          *MonitorMatch `json:"match,omitempty"`           // how to find the process of a monitor-only entry

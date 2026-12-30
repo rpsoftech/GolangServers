@@ -196,13 +196,16 @@ func enableStartPrivileges() error {
 }
 
 // credTokens holds the logon token of each prepared command until it started.
-var credTokens sync.Map // *exec.Cmd -> windows.Token
+var credTokens sync.Map // *exec.Cmd -> startToken
 
 // applyCred prepares cmd to start as the account of run_as: the logon token
 // goes into SysProcAttr.Token (os/exec then calls CreateProcessAsUser) and the
 // per-user environment variables come from the account. The caller calls
 // releaseCred once the command started or was given up.
 var applyCred = func(cmd *exec.Cmd, c *credential) error {
+	if c != nil && c.session != "" {
+		return applySession(cmd, c)
+	}
 	if c == nil || c.winAccount == "" {
 		return errors.New("uid and gid are not supported on Windows (use run_as)")
 	}
@@ -230,15 +233,13 @@ var applyCred = func(cmd *exec.Cmd, c *credential) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Token = syscall.Token(tok)
-	if old, loaded := credTokens.Swap(cmd, tok); loaded {
-		_ = old.(windows.Token).Close()
-	}
+	setStartToken(cmd, startToken{tok: tok})
 	return nil
 }
 
 func releaseCredPlatform(cmd *exec.Cmd) {
 	if v, ok := credTokens.LoadAndDelete(cmd); ok {
-		_ = v.(windows.Token).Close()
+		_ = v.(startToken).tok.Close()
 	}
 }
 

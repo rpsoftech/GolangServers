@@ -19,7 +19,7 @@ For every app (not only Python) and for command health checks, a bare program na
 
 The pm2go Windows service runs in session 0, which has no desktop. A script that drives a desktop program from there starts, but does not work with the program the user sees. The usual case is the `MetaTrader5` package: `mt5.initialize()` talks to `terminal64.exe`, which must run, logged in, in the same user session. Typical symptoms are `initialize()` returning `False`, an IPC timeout, or a second, hidden terminal. `run_as` does not help: it changes the account, not the session.
 
-Until pm2go can start an app in a user's session, run the daemon in that session. In an elevated shell of the logged-in user: `pm2go delete all`, `pm2go unstartup`, then `pm2go start ecosystem.json`. The first call starts the daemon in this session. Disconnecting RDP keeps it running, signing out ends it, and it does not start at boot. Delete the apps first: a stopped service leaves them running in session 0 and the next daemon would adopt them. Not tried on a real Windows host.
+Set `"user_session": "Administrator"` (the user who is logged in with the terminal open) on the app: see [pm2go-user-session.md](pm2go-user-session.md).
 
 ## Graceful stop on Windows
 

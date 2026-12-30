@@ -75,7 +75,6 @@ func Run(opts Options) error {
 		return err
 	}
 	_ = os.Chmod(sock, 0o600)
-	ourSock, _ := os.Stat(sock)
 	myPid := fmt.Sprint(os.Getpid())
 	_ = os.WriteFile(common.PidFile(), []byte(myPid), 0o644)
 
@@ -155,13 +154,11 @@ func Run(opts Options) error {
 		releaseJobs()  // Windows: the job objects must not end the applications with this daemon
 		m.persistNow() // leave the applications running for the next daemon
 	}
-	// Closing the listener already unlinked our socket. A replacement daemon
-	// (started as soon as the old one stops answering) may have created its own
-	// socket and pid file at the same paths by now, so only remove what is
-	// still ours.
-	if st, err := os.Stat(sock); err == nil && ourSock != nil && os.SameFile(st, ourSock) {
-		_ = os.Remove(sock)
-	}
+	// Closing the listener already unlinked our socket. Do not remove the path
+	// here: a replacement daemon (started as soon as the old one stops answering)
+	// may have created its own socket there by now. Comparing the files does not
+	// help, because the new socket can get the inode number of the old one. The
+	// pid file is removed only when it still holds our pid.
 	if b, err := os.ReadFile(common.PidFile()); err == nil && strings.TrimSpace(string(b)) == myPid {
 		_ = os.Remove(common.PidFile())
 	}

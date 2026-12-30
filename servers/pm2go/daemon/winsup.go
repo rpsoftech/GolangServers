@@ -42,6 +42,9 @@ func platformUnsupported(cfg common.AppConfig) error {
 	if err := unsupportedOnWindows(runtime.GOOS, cfg); err != nil {
 		return err
 	}
+	if err := userSessionPreflight(cfg); err != nil {
+		return err
+	}
 	return runAsPreflight(cfg) // run_as: right system, credential stored
 }
 

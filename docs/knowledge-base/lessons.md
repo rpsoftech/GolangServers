@@ -80,3 +80,7 @@ Main failed the govulncheck job (and so `ci-ok`) on a docs-only-risk commit beca
 ## 2026-12 "Online" with an empty log is usually output buffering, and a service has another PATH
 
 A Python app on Windows looked started but dead. The log was empty because Python buffers stdout when it is a file. The CLI also accepted `"interpreter": "python"` with the user's PATH while the service looked it up in the machine PATH. Tests used absolute paths and a helper that flushes, so neither showed. Test a new runtime with a script that prints once and stays up, with a daemon PATH that lacks the program. See `pm2go-python.md`.
+
+## 2026-12 A Go program that waits in `init` gets no Ctrl+Break on Windows
+
+A Windows test program waited for `os.Interrupt` inside an `init` function and never got it, so pm2go killed it after `kill_timeout`. It looked like a fault of the new cross-session start. The event handler runs on a thread that Windows creates, and the Go runtime holds such calls back until every `init` has returned. Start test programs from `TestMain`. A control case (the same program started the ordinary way) showed that the start was not the cause: add one before changing the product.

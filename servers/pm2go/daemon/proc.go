@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -372,6 +373,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 	}
 	consecutive := 0 // consecutive unstable runs, drives max_restarts and backoff
 	reason := "start"
+	noSession := false // user_session: waiting for the login
 	for {
 		p.mu.Lock()
 		if p.stopping {
@@ -388,6 +390,19 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 		p.lastErr = ""
 		if err != nil {
 			p.lastErr = err.Error()
+			if errors.Is(err, errNoUserSession) { // not a failed start: wait for the login
+				p.mu.Unlock()
+				if !noSession {
+					noSession = true
+					fmt.Fprintf(os.Stderr, "pm2go: %q: %v\n", p.cfg.Name, err)
+					p.setStatus(common.StatusWaitingRestart, "no_user_session")
+				}
+				consecutive = 0
+				if !p.wait(stopCh, sessionPoll) {
+					return
+				}
+				continue
+			}
 			p.unstable++
 			p.mu.Unlock()
 			fmt.Fprintf(os.Stderr, "pm2go: start %q: %v\n", p.cfg.Name, err)
@@ -402,6 +417,7 @@ func (p *Proc) loop(stopCh, done chan struct{}) {
 			}
 			continue
 		}
+		noSession = false
 		p.pid = c.pid
 		p.pidStart, p.pidCmd = c.start, c.cmdline
 		p.startedAt = c.started
@@ -526,6 +542,14 @@ func (p *Proc) setStatus(s, reason string) {
 
 // delay returns the wait before the next start. n is the consecutive unstable count.
 func (p *Proc) delay(n int) time.Duration {
+	d := p.configuredDelay(n)
+	if p.cfg.UserSession != "" {
+		d = max(d, sessionRestartDelay)
+	}
+	return d
+}
+
+func (p *Proc) configuredDelay(n int) time.Duration {
 	if base := p.cfg.ExpBackoffRestartDelayMs; base > 0 {
 		d := base
 		for i := 1; i < n && d < common.MaxExpBackoffDelayMs; i++ {
@@ -612,6 +636,9 @@ func (p *Proc) userLabel() string {
 			return a.String()
 		}
 		return p.cfg.RunAs
+	}
+	if p.cfg.UserSession != "" {
+		return sessionLabel(p.cfg.UserSession)
 	}
 	if p.cfg.UID == "" && p.cfg.GID == "" {
 		return ""

@@ -32,6 +32,7 @@ const helperEnv = "PMGO_WINHELPER"
 
 func TestMain(m *testing.M) {
 	runScriptApp()
+	runSessionHelper()
 	if mode := os.Getenv(helperEnv); mode != "" {
 		runWinHelper(mode)
 		os.Exit(0)
