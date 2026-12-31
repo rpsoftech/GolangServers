@@ -49,6 +49,10 @@ type (
 		connectionStatus int
 		qrCodeString     string
 		syncFinished     bool
+		// stopReason says why WhatsApp ended the connection (statusStopped).
+		stopReason string
+		// wasConnected is set by the first login. See StatusV1.
+		wasConnected bool
 	}
 
 	// IWhatsappConnectionMap is a token -> connection registry safe for
@@ -89,7 +93,16 @@ func (connection *WhatsappConnection) getClient() *whatsmeow.Client {
 	return connection.client
 }
 
-// Status returns 0 (waiting for QR scan), 1 (connected) or -1 (logged out).
+const (
+	statusWaiting      = 0  // waits for a QR scan or the first connect
+	statusConnected    = 1  // can send
+	statusReconnecting = 2  // connection lost, whatsmeow connects again by itself
+	statusLoggedOut    = -1 // needs a new QR scan
+	statusStopped      = -2 // ended by WhatsApp, needs a new start call
+)
+
+// Status returns 0 (waiting for QR scan), 1 (connected), 2 (connection lost,
+// reconnecting), -1 (logged out) or -2 (stopped by WhatsApp).
 func (connection *WhatsappConnection) Status() int {
 	connection.mu.RLock()
 	defer connection.mu.RUnlock()
@@ -100,6 +113,57 @@ func (connection *WhatsappConnection) setStatus(status int) {
 	connection.mu.Lock()
 	defer connection.mu.Unlock()
 	connection.connectionStatus = status
+}
+
+// IsLoggedIn reports whether the number needs no QR scan: it is connected, or it
+// is offline because the connection was lost or ended by WhatsApp. That includes
+// a paired number that was never online.
+func (connection *WhatsappConnection) IsLoggedIn() bool {
+	switch connection.Status() {
+	case statusConnected, statusReconnecting, statusStopped:
+		return true
+	}
+	return false
+}
+
+// StatusV1 is Status as version 1 callers know it: a number that was connected
+// stays 1 until it logs out, also while it is offline. Their answers must not
+// change.
+func (connection *WhatsappConnection) StatusV1() int {
+	connection.mu.RLock()
+	defer connection.mu.RUnlock()
+	switch connection.connectionStatus {
+	case statusReconnecting, statusStopped:
+		if connection.wasConnected {
+			return statusConnected
+		}
+		return statusWaiting
+	}
+	return connection.connectionStatus
+}
+
+// markReconnecting notes a lost connection. A number that waits for a QR scan,
+// is logged out or was stopped keeps its status: nothing connects it again.
+func (connection *WhatsappConnection) markReconnecting() {
+	client := connection.getClient()
+	paired := client != nil && client.Store.ID != nil
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	if connection.connectionStatus == statusConnected || (connection.connectionStatus == statusWaiting && paired) {
+		connection.connectionStatus = statusReconnecting
+	}
+}
+
+// markStopped notes that WhatsApp ended the connection and that whatsmeow will
+// not connect again.
+func (connection *WhatsappConnection) markStopped(reason string) {
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	if connection.connectionStatus == statusLoggedOut {
+		return
+	}
+	connection.connectionStatus = statusStopped
+	connection.stopReason = reason
 }
 
 // QRCode returns the latest QR code string, empty if none was issued.
@@ -127,9 +191,20 @@ func (connection *WhatsappConnection) setSyncFinished(finished bool) {
 	connection.syncFinished = finished
 }
 
+// ReturnStatusError returns why the connection cannot send, or nil.
 func (connection *WhatsappConnection) ReturnStatusError() error {
-	switch connection.Status() {
-	case 0:
+	return connection.statusError(connection.Status())
+}
+
+// ReturnStatusErrorV1 is ReturnStatusError for version 1 callers. A number that
+// is offline gives no error: its sends answer false per number.
+func (connection *WhatsappConnection) ReturnStatusErrorV1() error {
+	return connection.statusError(connection.StatusV1())
+}
+
+func (connection *WhatsappConnection) statusError(status int) error {
+	switch status {
+	case statusWaiting:
 		return &interfaces.RequestError{
 			StatusCode: http.StatusNotFound,
 			Code:       interfaces.ERROR_CONNECTION_NOT_INITIALIZED,
@@ -137,18 +212,41 @@ func (connection *WhatsappConnection) ReturnStatusError() error {
 			Name:       "ERROR_CONNECTION_NOT_INITIALIZED",
 			Extra:      []string{connection.QRCode()},
 		}
-	case -1:
+	case statusLoggedOut:
 		return &interfaces.RequestError{
 			StatusCode: http.StatusNotFound,
 			Code:       interfaces.ERROR_CONNECTION_LOGGED_OUT,
 			Message:    "Connection Logged Out",
 			Name:       "ERROR_CONNECTION_LOGGED_OUT",
 		}
+	case statusReconnecting:
+		return &interfaces.RequestError{
+			StatusCode: http.StatusServiceUnavailable,
+			Code:       interfaces.ERROR_CONNECTION_RECONNECTING,
+			Message:    "Connection to WhatsApp lost, reconnecting. Try again in a moment",
+			Name:       "ERROR_CONNECTION_RECONNECTING",
+		}
+	case statusStopped:
+		connection.mu.RLock()
+		stopReason := connection.stopReason
+		connection.mu.RUnlock()
+		return &interfaces.RequestError{
+			StatusCode: http.StatusConflict,
+			Code:       interfaces.ERROR_CONNECTION_STOPPED,
+			Message:    fmt.Sprintf("WhatsApp ended the connection: %s. Call start to connect again", stopReason),
+			Name:       "ERROR_CONNECTION_STOPPED",
+		}
 	}
 	return nil
 }
 
-func (connection *WhatsappConnection) ConnectAndGetQRCode() {
+// connectClient opens the connection to WhatsApp. Tests replace it.
+var connectClient = (*whatsmeow.Client).Connect
+
+// ConnectAndGetQRCode connects the number. For a new device it returns when
+// the pairing is over: done, expired or failed to connect. A paired device gets
+// no error while whatsmeow keeps trying to connect in the background.
+func (connection *WhatsappConnection) ConnectAndGetQRCode() error {
 	ConnectionMap.Set(connection.Token, connection)
 	client := connection.getClient()
 	if client.Store.ID == nil {
@@ -158,14 +256,21 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 				utility_functions.OpenBrowser(fmt.Sprintf("http://127.0.0.1:%s/scan/%s", env.GetServerPort(env.PORT_KEY), token))
 			}(connection.Token)
 		}
-		qrChan, _ := client.GetQRChannel(context.Background())
-		err := client.Connect()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		qrChan, err := client.GetQRChannel(ctx)
 		if err != nil {
-			println(err.Error())
+			log.Printf("[whatsapp] QR codes for %s: %v", maskToken(connection.Token), err)
+			return err
+		}
+		// Without a connection nothing ever closes qrChan.
+		if err := connectClient(client); err != nil {
+			log.Printf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
+			return err
 		}
 		for evt := range qrChan {
 			if evt.Event == "code" {
-				fmt.Printf("QR code for %s\n", connection.Token)
+				fmt.Printf("QR code for %s\n", maskToken(connection.Token))
 				connection.mu.Lock()
 				connection.qrCodeString = evt.Code
 				connection.mu.Unlock()
@@ -177,30 +282,30 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 			}
 		}
 	} else {
-		println("Connected")
-		err := client.Connect()
-		if err != nil {
-			println(err.Error())
+		if err := connectClient(client); err != nil {
+			log.Printf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
+			return err
 		}
 	}
+	return nil
 }
 
+// closeTheConnection cleans up after a logout and shows a new QR code. The
+// connection stays in ConnectionMap meanwhile, so a start call cannot open a
+// second client. If nobody scans the code, the token is released.
 func (connection *WhatsappConnection) closeTheConnection() {
 	ctx := context.Background()
+	connection.setStatus(-1)
 	oldClient := connection.getClient()
 	if err := oldClient.Logout(ctx); err != nil {
 		oldClient.Disconnect()
 		oldClient.Store.Delete(ctx)
 	}
 	println(connection.Number(), " Logged Out")
-	ConnectionMap.Delete(connection.Token)
 	whatsapp_config.WhatsappNumberConfigMap.DeleteJID(connection.Token)
 	whatsapp_config.WhatsappNumberConfigMap.Save()
 
-	oldClient.Store.DeleteAllSessions(ctx)
-
 	connection.mu.Lock()
-	connection.connectionStatus = -1
 	connection.qrCodeString = ""
 	oldDeviceStore := connection.ParentData.DeviceStore
 	connection.mu.Unlock()
@@ -218,7 +323,7 @@ func (connection *WhatsappConnection) closeTheConnection() {
 	connection.ParentData.DeviceStore = deviceStore
 	connection.mu.Unlock()
 
-	go connection.ConnectAndGetQRCode()
+	go connection.connectOrRelease()
 }
 
 func (connection *WhatsappConnection) eventHandler(evt interface{}) {
@@ -236,13 +341,26 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 		jid := client.Store.ID.String()
 		connection.mu.Lock()
 		connection.number = number
-		connection.connectionStatus = 1
+		connection.connectionStatus = statusConnected
+		connection.stopReason = ""
+		connection.wasConnected = true
+		// The scanned code is used up. Do not show it after a lost connection.
+		connection.qrCodeString = ""
 		connection.mu.Unlock()
 		go func() {
 			whatsapp_config.WhatsappNumberConfigMap.SetJID(connection.Token, jid)
 			whatsapp_config.WhatsappNumberConfigMap.Save()
 		}()
 		println(number, " Logged In")
+	case *events.Disconnected:
+		connection.markReconnecting()
+		log.Printf("[whatsapp] %s: connection lost", maskToken(connection.Token))
+	case events.PermanentDisconnect:
+		// Replaced by another program, banned, outdated or refused.
+		// LoggedOut is one of these too and is handled above.
+		reason := v.PermanentDisconnectDescription()
+		connection.markStopped(reason)
+		log.Printf("[whatsapp] %s: stopped by WhatsApp: %s", maskToken(connection.Token), reason)
 	case *events.OfflineSyncPreview:
 		connection.setSyncFinished(false)
 	case *events.OfflineSyncCompleted:

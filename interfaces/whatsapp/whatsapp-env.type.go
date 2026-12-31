@@ -7,6 +7,7 @@ import (
 	"log"
 	"maps"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -168,8 +169,10 @@ func (sc *IServerConfig) DeleteJID(token string) {
 	delete(sc.JID, token)
 }
 
-// Save holds the write lock for the whole marshal and write so concurrent
-// saves cannot interleave on disk.
+// Save writes the config file. A failure is logged and does not stop the
+// server: the values stay in memory and the next Save writes them. Save holds
+// the write lock for the whole marshal and write so concurrent saves cannot
+// interleave on disk.
 func (sc *IServerConfig) Save() {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
@@ -177,6 +180,7 @@ func (sc *IServerConfig) Save() {
 	if webhooks == nil && len(sc.Webhooks) > 0 {
 		var err error
 		if webhooks, err = json.Marshal(sc.Webhooks); err != nil {
+			log.Printf("[config] save failed: %v", err)
 			return
 		}
 	}
@@ -186,10 +190,54 @@ func (sc *IServerConfig) Save() {
 		Webhooks json.RawMessage   `json:"webhooks,omitempty"`
 	}{sc.Tokens, sc.JID, webhooks}, "", "    ")
 	if err != nil {
+		log.Printf("[config] save failed: %v", err)
 		return
 	}
-	err = os.WriteFile(sc.configFilePath, byteJson, 0644)
-	if err != nil {
-		log.Fatal(err)
+	if err := replaceFile(sc.configFilePath, byteJson); err != nil {
+		log.Printf("[config] save failed, the file is not up to date: %v", err)
 	}
+}
+
+// replaceFile writes data to a temporary file next to path and renames it, so
+// a crash or a full disk never leaves a file that is cut short. Where the
+// folder does not allow that (no right to create files in it, or path is a
+// mount of a single file), it writes in place.
+func replaceFile(path string, data []byte) error {
+	// A rename would replace a link and not the file behind it.
+	if target, err := filepath.EvalSymlinks(path); err == nil {
+		path = target
+	}
+	// A new file is for the owner only: it holds the API tokens.
+	mode := os.FileMode(0600)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if errors.Is(err, os.ErrPermission) {
+		return os.WriteFile(path, data, mode)
+	}
+	if err != nil {
+		return err
+	}
+	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Chmod(mode)
+	}
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if closeErr := tmp.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+		return err
+	}
+	if err := os.Rename(tmp.Name(), path); err != nil {
+		// The disk had room for a full copy, so writing in place is safe
+		// enough once the copy is gone.
+		os.Remove(tmp.Name())
+		return os.WriteFile(path, data, mode)
+	}
+	return nil
 }

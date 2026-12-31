@@ -44,7 +44,7 @@ func InitSqlContainer() *sqlstore.Container {
 // ConnectToNumber builds a client for token and connects it. For a new
 // device it blocks until the QR code is scanned or times out.
 func ConnectToNumber(jidString string, token string, sqlContainer *sqlstore.Container) {
-	newConnection(jidString, token, sqlContainer).ConnectAndGetQRCode()
+	_ = newConnection(jidString, token, sqlContainer).ConnectAndGetQRCode() // logged there
 }
 
 // newConnection loads the stored device for jidString, or creates a new
@@ -56,7 +56,7 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		JID, err = types.ParseJID(jidString)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: invalid stored JID %q: %v", token, jidString, err)
+			log.Printf("[whatsapp] token %s: invalid stored JID %q: %v", maskToken(token), jidString, err)
 		}
 	}
 	var deviceStore *store.Device
@@ -64,9 +64,9 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		deviceStore, err = sqlContainer.GetDevice(globalBackground, JID)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", token, JID, err)
+			log.Printf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", maskToken(token), JID, err)
 		} else if deviceStore == nil {
-			log.Printf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", token, JID)
+			log.Printf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", maskToken(token), JID)
 		}
 	}
 	if deviceStore == nil {
@@ -76,6 +76,9 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 	clientLog := waLog.Stdout("Client", "ERROR", true)
 	client := whatsmeow.NewClient(deviceStore, clientLog)
 	client.EnableAutoReconnect = true
+	// A paired number also keeps trying when the first connect fails, for
+	// example when the server starts before the network is up.
+	client.InitialAutoReconnect = deviceStore.ID != nil
 	connection := &WhatsappConnection{
 		client:           client,
 		connectionStatus: 0,

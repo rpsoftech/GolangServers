@@ -27,7 +27,7 @@ func GetQrCode(c fiber.Ctx) error {
 			Name:       "ERROR_CONNECTION_NOT_FOUND",
 		}
 	}
-	err = connection.ReturnStatusError()
+	err = connection.ReturnStatusErrorV1()
 
 	if err != nil {
 		png, _ := qrcode.Encode(connection.QRCode(), qrcode.High, 512)

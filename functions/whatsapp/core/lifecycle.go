@@ -8,7 +8,9 @@ import (
 )
 
 // Reserve atomically claims token for a new connection. It returns false
-// when the token already has a connection or a pending reservation.
+// when the token already has a connection or a pending reservation. A
+// connection that WhatsApp ended for good does not count: only a new start
+// brings the number back.
 //
 // A reservation is stored as a nil entry, so Get returns (nil, true) until
 // ConnectAndGetQRCode stores the real connection. Callers of Get must check
@@ -16,7 +18,7 @@ import (
 func (cm *IWhatsappConnectionMap) Reserve(token string) bool {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
-	if _, exists := cm.connections[token]; exists {
+	if current, exists := cm.connections[token]; exists && (current == nil || current.Status() != statusStopped) {
 		return false
 	}
 	cm.connections[token] = nil
@@ -57,7 +59,7 @@ func (cm *IWhatsappConnectionMap) ConnectEach(tokens []string, jidOf func(token 
 	var wg sync.WaitGroup
 	for _, token := range tokens {
 		if !cm.Reserve(token) {
-			log.Printf("[whatsapp] skip auto connect for %s: already reserved or connected", token)
+			log.Printf("[whatsapp] skip auto connect for %s: already reserved or connected", maskToken(token))
 			continue
 		}
 		jidString := jidOf(token)
@@ -75,22 +77,29 @@ func (cm *IWhatsappConnectionMap) ConnectEach(tokens []string, jidOf func(token 
 // so run it in a goroutine. If the connect fails or the QR scan times out,
 // the dead connection is removed so a later start call can try again.
 func ConnectReserved(jidString string, token string, sqlContainer *sqlstore.Container) {
-	connection := newConnection(jidString, token, sqlContainer)
+	newConnection(jidString, token, sqlContainer).connectOrRelease()
+}
+
+// connectOrRelease connects and, when that or the pairing does not finish,
+// gives the token free.
+func (connection *WhatsappConnection) connectOrRelease() {
+	token := connection.Token
 	client := connection.getClient()
 	paired := client.Store.ID != nil
 
-	connection.ConnectAndGetQRCode()
+	err := connection.ConnectAndGetQRCode()
 
-	// A paired device should now hold an open socket. A new device returns
-	// once the QR channel closes; its Store.ID is set only if pairing worked.
-	failed := !client.IsConnected()
+	// Without an error a paired device is connected or still trying, so an
+	// open socket is no condition. A new device returns once the QR channel
+	// closes; its Store.ID is set only if pairing worked.
+	failed := err != nil
 	if !paired {
 		failed = client.Store.ID == nil
 	}
 	if !failed {
 		return
 	}
-	log.Printf("[whatsapp] connect for %s did not finish, releasing it", token)
+	log.Printf("[whatsapp] connect for %s did not finish, releasing it", maskToken(token))
 	client.Disconnect()
 	ConnectionMap.release(token, connection)
 }

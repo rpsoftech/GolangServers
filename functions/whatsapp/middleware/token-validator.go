@@ -7,6 +7,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/rpsoftech/golang-servers/env"
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 )
@@ -74,6 +75,18 @@ func AllowOnlyValidTokenMiddleWare(c fiber.Ctx) error {
 	return c.Next()
 }
 
+// isLoggedIn reports whether token has a connection that needs no QR scan, also
+// while it is offline. Tests replace it.
+var isLoggedIn = func(token string) bool {
+	connection, ok := whatsapp_core.ConnectionMap.Get(token)
+	return ok && connection != nil && connection.IsLoggedIn()
+}
+
+// AllowOnlyValidLoggedInWhatsapp refuses a token that has neither a number in
+// the config nor a connection that is logged in. Nothing fills in the number
+// after a QR scan, so an empty one alone does not mean logged out. Every other
+// token passes here, also while it is offline, and the send handlers answer the
+// state of its connection.
 func AllowOnlyValidLoggedInWhatsapp(c fiber.Ctx) error {
 	jwtRawFromLocal := c.Locals(whatsapp_interfaces.REQ_LOCAL_NUMBER_KEY)
 	token, ok := jwtRawFromLocal.(string)
@@ -92,7 +105,7 @@ func AllowOnlyValidLoggedInWhatsapp(c fiber.Ctx) error {
 			Message:    "Invalid Token",
 			Name:       "ERROR_INVALID_TOKEN",
 		}
-	} else if value == "" {
+	} else if value == "" && !isLoggedIn(token) {
 		return &interfaces.RequestError{
 			StatusCode: 401,
 			Code:       interfaces.ERROR_CONNECTION_LOGGED_OUT,
