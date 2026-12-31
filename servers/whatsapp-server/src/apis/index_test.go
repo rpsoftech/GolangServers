@@ -41,6 +41,8 @@ type sendCall struct {
 	urls     []string
 	timeout  time.Duration
 	hasLimit bool
+	// reference is the one the core gets with the context.
+	reference string
 }
 
 type stubSender struct {
@@ -57,6 +59,7 @@ func newStub() *stubSender {
 }
 
 func (s *stubSender) record(ctx context.Context, call sendCall) {
+	call.reference = whatsapp_core.ReferenceFrom(ctx)
 	if deadline, ok := ctx.Deadline(); ok {
 		call.hasLimit = true
 		call.timeout = time.Until(deadline)

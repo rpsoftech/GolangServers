@@ -10,8 +10,9 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - `GET /v1/qr_code` and `GET /scan/:id` show the QR code to scan.
 - `POST /v1/send_message`, `/v1/send_media` (multipart), `/v1/send_media_64`, `/v1/send_media_url`, `/v1/send_media_url_multiple` send messages. They need a logged-in session.
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
-- `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1` and differ only in the answer. Connecting and the QR code stay under `/v1`.
+- `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1`. They differ in the answer and in the thumbnail of media (see [Thumbnails on `/v2`](#thumbnails-on-v2-247)). Connecting and the QR code stay under `/v1`.
 - A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
+- Every send, `/v1` and `/v2`, takes an optional `reference` (a JSON field, or a form field in multipart). It comes back in the status webhook, see [Caller reference](#caller-reference-257), and never changes the answer. At most 128 bytes of UTF-8 without control characters; anything else is a 400 and nothing is sent.
 - Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
 
@@ -23,16 +24,21 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `servers/whatsapp-server/server.go` | `setupFiberServer`: logger, routes, 404 |
 | `servers/whatsapp-server/src/apis/index.go` | send handlers |
 | `servers/whatsapp-server/src/apis/v2.go` | `/v2` send routes, answer per version |
+| `servers/whatsapp-server/src/apis/thumbnail.go` | reads the thumbnail of a `/v2` media send |
+| `servers/whatsapp-server/src/apis/reference.go` | checks the caller reference |
 | `servers/whatsapp-server/src/apis/helpers.go` | `to`/`msg` parsing, recipient checks, timeouts, uploads, `isHeadless` |
 | `servers/whatsapp-server/src/apis/start.number.go` | `/v1/start` |
 | `servers/whatsapp-server/src/apis/qr-browser.api.go` | QR page for `/scan/:id` |
 | `functions/whatsapp/core/interfaces.go` | `WhatsappConnection`: sends, uploads, log file |
 | `functions/whatsapp/core/send_results.go` | `SendResults`: result per number, its JSON form |
+| `functions/whatsapp/core/thumbnail.go` | thumbnail of the caller or a generated one, `CheckThumbnail` |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
+| `functions/whatsapp/core/reference.go` | `WithReference`: caller reference in the context of a send |
 | `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
 | `functions/whatsapp/webhook/status.go` | sent, delivered and read status |
+| `functions/whatsapp/webhook/reference.go` | message id to caller reference, per token |
 | `functions/whatsapp/webhook/target.go` | checks the webhook settings |
 | `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
@@ -49,6 +55,27 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | #58 | lifecycle: `/v1/start` returns at once, one client per token (`Reserve`), failed connects release the token, auto-connect per token, `DisconnectAll` on shutdown |
 | #60 | token-safe request logs, duplicate middleware removed, tests for #56-#58, root `CLAUDE.md` |
 | #66 | logger moved to shared `functions/whatsapp/logging`, error handler uses `errors.As` |
+
+## Thumbnails on `/v2` (#247)
+
+`/v2/send_media`, `/v2/send_media_64` and `/v2/send_media_url` take an optional `thumbnail` for pictures, videos and documents of any type.
+
+| Body | `thumbnail` |
+|------|-------------|
+| JSON or urlencoded form | base64 of the JPEG (standard alphabet with padding, no `data:` prefix) |
+| multipart | a file part, or a text field with the same base64 |
+
+```json
+{ "to": ["919876543210"], "url": "https://example.com/a.pdf", "msg": "Invoice", "thumbnail": "/9j/4AAQ..." }
+```
+
+- **`/v2` never makes a thumbnail itself.** Without one, or with an empty string or `null`, the media goes out without a thumbnail. No `/v2` path may reach `ImageThumbnail`, `GenerateVideoThumbnail` or `ExtractFirstPage`, headless or not.
+- The thumbnail must be a JPEG of at most 512 KB, 1 to 2048 pixels wide and high. The size limit is the same as for a generated thumbnail, because it travels inside every message. The pixels are limited because the phone decodes the picture, and a small file can hold a huge one.
+- Anything else is a 400 `ERROR_INVALID_INPUT` with the message `Invalid Thumbnail` and the reason in `extra`. The check runs before the connection is looked up and before anything is stored, downloaded, uploaded or sent, so a headless caller gets the 400 too.
+- The check reads the JPEG header and does not decode the picture. A file that is cut off after the header passes and goes out as it is.
+- **Audio ignores the thumbnail**, because WhatsApp has no field for it there. It is not refused: for a URL without a `fileName` the type is known only after the download, when a headless caller already has the answer. A bad thumbnail is a 400 for audio too.
+- **`/v1` ignores the field**, whatever it holds, and makes its thumbnails as before. The field is therefore not part of the shared request structs, where a value of the wrong type would fail the whole request.
+- The thumbnail reaches the core in the context (`WithCallerThumbnail`), so the exported send functions keep their signatures. A context without it, as from `/v1` and the soham client, makes the core generate one. A new `/v2` media handler must get its connection from `lookupMediaConnection`, which sets this for every send.
 
 ## Webhooks
 
@@ -86,7 +113,7 @@ In `server.config.json`, one entry per API token:
 
 ### Status (#242)
 
-`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request.
+`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request. For a send with a `reference` the body also has `reference` and `to`.
 
 | Status | When |
 |--------|------|
@@ -94,14 +121,29 @@ In `server.config.json`, one entry per API token:
 | `delivered` | the other person's phone got it |
 | `read` | the other person opened the chat, or played the voice note |
 
-- **Only a `/v2` caller can use a status.** It names the message by its id, and `/v1` sends do not answer ids.
-- **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. A receipt can also come before the send returns, or for a send that ends without an answer. The core therefore chooses the message id itself and gives `EventTap` a `SendStarted` with it before the message goes out, and a `SendFinished` with all ids when the call is over. The dispatcher holds the statuses in between. The 3 seconds also count while the server stops.
+- **A caller needs the ids of `/v2` or a reference to use a status.** The status names the message by its id. `/v1` sends, headless sends and `/v1/send_media_url_multiple` do not answer ids, so their callers must send a `reference`.
+- **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. A receipt can also come before the send returns, or for a send that ends without an answer. The core therefore chooses the message id itself and gives `EventTap` a `SendStarted` with it before the message goes out, and a `SendFinished` with all ids when the call is over. The dispatcher holds the statuses in between. The 3 seconds also count while the server stops. They start when the core call returns, just before the answer is written. Only encoding the answer is left then, so the 3 seconds are for the network and for the portal to store the ids. A hold until the answer is written would gain nothing, because the server cannot see when the portal has stored it. `TestNoStatusBeforeTheAnswerOfALongSend` checks this from the route to the portal for a send that lasts longer than the wait.
 - `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
 - The held statuses are queued under the same lock that ends the holding. Queued after the unlock, a receipt that came at that moment went out before `sent`.
 - The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
 - A person who turned read receipts off never gives `read`.
 - Statuses have their own queue limit and their own requests, so a flood of them cannot push out or hold up visitors' messages.
 - whatsmeow has no event for "sent", so the core gives `EventTap` its own `MessageSent`.
+
+#### Caller reference (#257)
+
+```json
+{"message_id": "3EB0...", "status": "delivered", "timestamp": 1798349400, "reference": "order-7", "to": "919876543210"}
+```
+
+- `reference` is what the caller sent. `to` is the recipient as the caller gave it, without a leading `+`, also when WhatsApp answers another address for that number. Without a reference both fields are missing and the body is the same as before.
+- **One reference can cover many numbers.** `reference` and `to` together name the recipient.
+- **Several messages can share a reference and a number:** each file of `/v1/send_media_url_multiple`, and an audio file and its text. They differ only in `message_id`, and the status does not say which file it is about. A caller that needs a status per file sends each file with `/send_media_url` and its own reference.
+- **The portal should store `message_id` from the first status with a reference** (normally `sent`) and match later ones by it. Then it does not matter when the server forgets the reference.
+- The server remembers the references in memory, because `delivered` and `read` can come days after the send: the last 20000 messages of each token, for 7 days. The oldest is forgotten first. After that, and **after a restart**, a status goes out without `reference` and `to`. It is not stored on disk, because the portal can keep the id itself.
+- Each token has its own memory and limit, so one customer cannot push out or read the references of another. Only tokens with a webhook use it.
+- A message that was never sent gives no status, so a headless caller does not learn of a failure this way. Statuses are still held until the send call is over, also for headless sends; for `send_media_url_multiple` each file is a call of its own.
+- The reference travels in the context of the send (`WithReference`), so the exported send functions keep their signatures. The core gives it to `EventTap` in `SendStarted`, before the message goes out and before any receipt.
 
 ### Delivery (#240)
 
@@ -116,7 +158,7 @@ In `server.config.json`, one entry per API token:
 ## Design decisions
 
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry. After a logout the connection stays in the map while its client is replaced and a new QR code is shown, so a `/start` in between cannot open a second client; an expired code releases the token in the same way (`connectOrRelease`). Deleting the device also deletes its sessions (`ON DELETE CASCADE`). Do not call `Store.DeleteAllSessions`: in whatsmeow it only panics, and that panic used to stop the logout before the new QR code.
-- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the send handlers copy the numbers, text, file name, URL and file data right after reading the body, because Fiber also reuses the memory of a form body. This holds for every send, not only for headless ones: whatsmeow keeps the last 256 messages and encrypts one again when a phone could not read it.
+- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the send handlers copy the numbers, text, reference, file name, URL and file data right after reading the body, because Fiber also reuses the memory of a form body. This holds for every send, not only for headless ones: whatsmeow keeps the last 256 messages and encrypts one again when a phone could not read it.
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Paired numbers keep trying.** `InitialAutoReconnect` is on for a paired device, so whatsmeow also retries when the first connect fails, for example when the server starts before the network. `Connect` then returns no error although no socket is open, so `connectOrRelease` goes by the error and not by `IsConnected`. The pause between attempts grows by 2 seconds each time. The token stays taken meanwhile. An error that a retry cannot fix releases it.
 - **Never wait for QR codes without a connection.** whatsmeow closes the QR channel only on an event of the connection. `ConnectAndGetQRCode` therefore returns when `GetQRChannel` or `Connect` fails, so the token is released and `/v1/start` can try again.
@@ -134,13 +176,14 @@ In `server.config.json`, one entry per API token:
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this. In `functions/whatsapp/core` a print or log call writes a token only through `maskToken`; `TestNoLogLineHoldsAFullToken` reads the source and fails on any other.
 - **Local no-auth.** `ALLOW_LOCAL_NO_AUTH=true` skips the token only for loopback clients. Spoofed `X-Forwarded-For` is ignored unless a proxy is trusted.
 - **Status of a connection.** `Status()` gives 0 (waits for a QR scan), 1 (connected), 2 (connection lost, whatsmeow connects again by itself), -1 (logged out) or -2 (ended by WhatsApp: replaced by another program, banned, outdated or refused). Only 1 can send. A `/v2` send answers 503 `ERROR_CONNECTION_RECONNECTING` for 2, so a caller can try again, and 409 `ERROR_CONNECTION_STOPPED` with the reason for -2. **`/v1` keeps its old answers:** a number that was connected counts as connected until it logs out, so a send while it is offline answers 200 with `false` per number, and `/v1/qr_code` answers `success` (`StatusV1`, `ReturnStatusErrorV1`). Nothing connects a stopped number again by itself; `/v1/start` does, because `Reserve` takes its token over. Before #252 a lost number counted as connected everywhere.
-- **Picture thumbnails.** `ImageThumbnail` makes a new go-thumbnail generator for each picture, because the generator keeps the size of the last one. It returns no data on an error, recovers from a panic in a decoder, and refuses pictures without pixels, very long pictures, pictures above 50 million pixels and thumbnails above 512 KB. Those go out without a thumbnail. A small file can hold a huge picture, and running out of memory cannot be recovered from, so the size is checked from the header and only one picture is decoded at a time. Never use the picture itself as its thumbnail: it travels inside the message.
-- **Video thumbnails.** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. ffmpeg is stopped after 20 seconds, so a damaged video cannot hold up a send. Without ffmpeg on the PATH a video goes out without a thumbnail.
+- **Picture thumbnails (`/v1` and soham only).** `ImageThumbnail` makes a new go-thumbnail generator for each picture, because the generator keeps the size of the last one. It returns no data on an error, recovers from a panic in a decoder, and refuses pictures without pixels, very long pictures, pictures above 50 million pixels and thumbnails above 512 KB. Those go out without a thumbnail. A small file can hold a huge picture, and running out of memory cannot be recovered from, so the size is checked from the header and only one picture is decoded at a time. Never use the picture itself as its thumbnail: it travels inside the message.
+- **Video thumbnails (`/v1` and soham only).** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. ffmpeg is stopped after 20 seconds, so a damaged video cannot hold up a send. Without ffmpeg on the PATH a video goes out without a thumbnail.
 - **Outbound URLs.** Web media is fetched with `utility_functions.FetchUserURL`, which blocks loopback, private, link-local, metadata and CGNAT addresses, also after redirects, and caps the size.
 - **Shared code.** `functions/whatsapp` is also built into the soham client. Keep exported signatures stable, or update both servers in one PR.
 
 ## Known gaps
 
+- The `/v2` thumbnails (#247) were not tested against a live WhatsApp account.
 - Nothing from #56-#60 was tested against a live WhatsApp account before merge.
 
 ## Release
@@ -150,4 +193,4 @@ In `server.config.json`, one entry per API token:
 ## Testing
 
 - `go test -race ./functions/whatsapp/... ./interfaces/whatsapp/... ./utility/functions/... ./servers/whatsapp-server/...`.
-- Handler tests use Fiber `app.Test` with a stub connection (`getConnection` package var). Core send tests use a fake `mediaClient`. The clock in core is `var now = time.Now` for log rotation tests.
+- Handler tests use Fiber `app.Test` with a stub connection (`getConnection` package var). Core send tests use a fake `mediaClient`; `send_status_test.go` replaces `clientFor` and runs route, core and dispatcher together with a fake clock (`testing/synctest`). The clock in core is `var now = time.Now` for log rotation tests.
