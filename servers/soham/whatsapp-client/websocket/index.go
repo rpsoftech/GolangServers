@@ -342,18 +342,16 @@ func (w *WebsocketConnectionObject) getWhatsappConnection() (*whatsapp_core.What
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	if w.WhatsappConnection != nil {
-		return w.WhatsappConnection, nil
+	// Ask the map every time: a start call can replace the connection.
+	if w.WhatsappConnectionMap != nil {
+		if wc, ok := w.WhatsappConnectionMap.Get(w.UUID); ok && wc != nil {
+			w.WhatsappConnection = wc
+		}
 	}
-	if w.WhatsappConnectionMap == nil {
+	if w.WhatsappConnection == nil {
 		return nil, fmt.Errorf("invalid from number mapping")
 	}
-	wc, ok := w.WhatsappConnectionMap.Get(w.UUID)
-	if !ok || wc == nil {
-		return nil, fmt.Errorf("invalid from number mapping")
-	}
-	w.WhatsappConnection = wc
-	return wc, nil
+	return w.WhatsappConnection, nil
 }
 
 func (w *WebsocketConnectionObject) SendTextMessage(wcm *soham_common_req_keys.WhatsappClientMessage) {

@@ -197,22 +197,22 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() {
 	}
 }
 
+// closeTheConnection cleans up after a logout and shows a new QR code. The
+// connection stays in ConnectionMap meanwhile, so a start call cannot open a
+// second client. If nobody scans the code, the token is released.
 func (connection *WhatsappConnection) closeTheConnection() {
 	ctx := context.Background()
+	connection.setStatus(-1)
 	oldClient := connection.getClient()
 	if err := oldClient.Logout(ctx); err != nil {
 		oldClient.Disconnect()
 		oldClient.Store.Delete(ctx)
 	}
 	println(connection.Number(), " Logged Out")
-	ConnectionMap.Delete(connection.Token)
 	whatsapp_config.WhatsappNumberConfigMap.DeleteJID(connection.Token)
 	whatsapp_config.WhatsappNumberConfigMap.Save()
 
-	oldClient.Store.DeleteAllSessions(ctx)
-
 	connection.mu.Lock()
-	connection.connectionStatus = -1
 	connection.qrCodeString = ""
 	oldDeviceStore := connection.ParentData.DeviceStore
 	connection.mu.Unlock()
@@ -230,7 +230,7 @@ func (connection *WhatsappConnection) closeTheConnection() {
 	connection.ParentData.DeviceStore = deviceStore
 	connection.mu.Unlock()
 
-	go connection.ConnectAndGetQRCode()
+	go connection.connectOrRelease()
 }
 
 func (connection *WhatsappConnection) eventHandler(evt interface{}) {
