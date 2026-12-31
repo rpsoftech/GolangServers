@@ -6,7 +6,6 @@ package whatsapp_utility
 
 import (
 	"bytes"
-	"fmt"
 	"image/jpeg"
 	"os"
 	"path/filepath"
