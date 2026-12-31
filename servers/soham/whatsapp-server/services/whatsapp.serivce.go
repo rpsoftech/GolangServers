@@ -115,31 +115,31 @@ var replyMargin = 15 * time.Second
 var sendTimeout = soham_common_req_keys.SendTimeout
 
 // replyTimeout is how long sendMessage waits for the client's reply.
-func replyTimeout(messageType soham_common_req_keys.MessageType, recipients int) time.Duration {
-	return sendTimeout(messageType, recipients) + replyMargin
+func replyTimeout(messageType soham_common_req_keys.MessageType, to []string) time.Duration {
+	return sendTimeout(messageType, to) + replyMargin
 }
 
 func (w *WhatsappService) SendTextMessage(ctx context.Context, s *soham_common_req_keys.SendTextMessage) (any, error) {
-	return w.sendMessage(ctx, soham_common_req_keys.SEND_TEXT_MESSAGE, s.From, len(s.To), s)
+	return w.sendMessage(ctx, soham_common_req_keys.SEND_TEXT_MESSAGE, s.From, s.To, s)
 }
 
 func (w *WhatsappService) SendBase64Image(ctx context.Context, s *soham_common_req_keys.SendBase64Image) (any, error) {
-	return w.sendMessage(ctx, soham_common_req_keys.SEND_BASE64_IMAGE, s.From, len(s.To), s)
+	return w.sendMessage(ctx, soham_common_req_keys.SEND_BASE64_IMAGE, s.From, s.To, s)
 }
 func (w *WhatsappService) SendWebMedia(ctx context.Context, s *soham_common_req_keys.SendWebMediaType) (any, error) {
-	return w.sendMessage(ctx, soham_common_req_keys.SEND_WEB_MEDIA, s.From, len(s.To), s)
+	return w.sendMessage(ctx, soham_common_req_keys.SEND_WEB_MEDIA, s.From, s.To, s)
 }
 func (w *WhatsappService) SendLocalMedia(ctx context.Context, s *soham_common_req_keys.SendFilePathMediaType) (any, error) {
-	return w.sendMessage(ctx, soham_common_req_keys.SEND_FILE_PATH_MEDIA, s.From, len(s.To), s)
+	return w.sendMessage(ctx, soham_common_req_keys.SEND_FILE_PATH_MEDIA, s.From, s.To, s)
 }
 
 // sendMessage sends s to the client for number from and waits for its reply,
-// at most replyTimeout for messageType and recipients.
+// at most replyTimeout for messageType and to.
 //
 // ctx is the request context. fasthttp (and so Fiber's c.Context()) does not
 // cancel it when the HTTP client disconnects, so the 499 branch runs only for
 // a caller that cancels ctx itself. The wait is always bounded by the timeout.
-func (w *WhatsappService) sendMessage(ctx context.Context, messageType soham_common_req_keys.MessageType, from int, recipients int, s any) (any, error) {
+func (w *WhatsappService) sendMessage(ctx context.Context, messageType soham_common_req_keys.MessageType, from int, to []string, s any) (any, error) {
 	w.mu.RLock()
 	conn, ok := w.connMap[from]
 	w.mu.RUnlock()
@@ -168,7 +168,7 @@ func (w *WhatsappService) sendMessage(ctx context.Context, messageType soham_com
 		w.mu.Unlock()
 	}()
 
-	ctx, cancel := context.WithTimeout(ctx, replyTimeout(messageType, recipients))
+	ctx, cancel := context.WithTimeout(ctx, replyTimeout(messageType, to))
 	defer cancel()
 
 	if err := conn.SendMessage(reqId, messageType, s); err != nil {

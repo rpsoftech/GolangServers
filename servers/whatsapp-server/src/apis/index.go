@@ -83,7 +83,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	}
 
 	// Each URL is sent to every recipient, so the budget covers both.
-	timeout := sendTimeout(len(to) * len(body.URL))
+	timeout := sendTimeout(sendUnits(to) * len(body.URL))
 	go func(urls []string, msg string) {
 		ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 		defer cancel()
@@ -122,7 +122,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 		return err
 	}
 
-	timeout := sendTimeout(len(to))
+	timeout := sendTimeout(sendUnits(to))
 	if isHeadless(c) {
 		go func(url, fileName, msg string) {
 			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
@@ -187,7 +187,7 @@ func SendMediaFile(c fiber.Ctx) error {
 			Extra:      err.Error(),
 		}
 	}
-	timeout := sendTimeout(len(to))
+	timeout := sendTimeout(sendUnits(to))
 	if isHeadless(c) {
 		go func(fileName, msg string) {
 			defer removeUpload(destination)
@@ -242,7 +242,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 		return err
 	}
 
-	timeout := sendTimeout(len(to))
+	timeout := sendTimeout(sendUnits(to))
 	if isHeadless(c) {
 		go func(data, fileName, msg string) {
 			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
@@ -292,7 +292,7 @@ func SendMessage(c fiber.Ctx) error {
 		return err
 	}
 
-	timeout := sendTimeout(len(to))
+	timeout := sendTimeout(sendUnits(to))
 	if isHeadless(c) {
 		// The context must belong to the goroutine. A deferred cancel in the
 		// handler fires on return and would cancel the send before it starts.

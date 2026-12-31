@@ -375,7 +375,7 @@ func (w *WebsocketConnectionObject) SendTextMessage(wcm *soham_common_req_keys.W
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_TEXT_MESSAGE, len(body.To)))
+	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_TEXT_MESSAGE, body.To))
 	defer cancel()
 
 	resp := wc.SendTextMessage(ctx, body.To, body.Message)
@@ -401,7 +401,7 @@ func (w *WebsocketConnectionObject) SendBase64Image(wcm *soham_common_req_keys.W
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_BASE64_IMAGE, len(body.To)))
+	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_BASE64_IMAGE, body.To))
 	defer cancel()
 
 	resp := wc.SendMediaFileBase64(ctx, body.To, body.Base64, body.Media, body.ImageDesc)
@@ -444,7 +444,7 @@ func (w *WebsocketConnectionObject) SendWebMedia(wcm *soham_common_req_keys.What
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_WEB_MEDIA, len(body.To)))
+	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_WEB_MEDIA, body.To))
 	defer cancel()
 
 	resp := wc.SendMediaFileWithPath(ctx, body.To, filePath, mediaName, body.ImageDesc)
@@ -482,7 +482,7 @@ func (w *WebsocketConnectionObject) SendMediaWithFilePath(wcm *soham_common_req_
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_FILE_PATH_MEDIA, len(body.To)))
+	ctx, cancel := context.WithTimeout(context.Background(), soham_common_req_keys.SendTimeout(soham_common_req_keys.SEND_FILE_PATH_MEDIA, body.To))
 	defer cancel()
 
 	resp := wc.SendMediaFileWithPath(ctx, body.To, filePath, filepath.Base(filePath), body.ImageDesc)

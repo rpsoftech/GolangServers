@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
 	"github.com/rpsoftech/golang-servers/interfaces"
@@ -70,9 +71,15 @@ func TestSendRoutesTakeALIDAndAGroup(t *testing.T) {
 				if resp.status != http.StatusOK {
 					t.Fatalf("%s, groups %v: answer %d %s", tc.to, tc.groupsOn, resp.status, resp.body)
 				}
-				if call := waitCall(t, stub); !slices.Equal(call.to, []string{tc.to}) {
+				call := waitCall(t, stub)
+				if !slices.Equal(call.to, []string{tc.to}) {
 					t.Errorf("sent to %v, want %s", call.to, tc.to)
 				}
+				units := 1
+				if tc.to == groupRecipient {
+					units = groupUnits
+				}
+				assertTimeout(t, call, time.Duration(units)*perRecipientTimeout)
 			}
 		})
 	}

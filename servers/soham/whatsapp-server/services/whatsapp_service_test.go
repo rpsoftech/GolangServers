@@ -195,32 +195,33 @@ func requireRequestError(t *testing.T, err error, status int) {
 func TestReplyTimeoutCoversClientTimeout(t *testing.T) {
 	tests := []struct {
 		messageType soham_common_req_keys.MessageType
-		recipients  int
+		to          []string
 	}{
-		{soham_common_req_keys.SEND_TEXT_MESSAGE, 1},
-		{soham_common_req_keys.SEND_TEXT_MESSAGE, 10},
-		{soham_common_req_keys.SEND_BASE64_IMAGE, 4},
-		{soham_common_req_keys.SEND_WEB_MEDIA, 3},
-		{soham_common_req_keys.SEND_FILE_PATH_MEDIA, 100},
+		{soham_common_req_keys.SEND_TEXT_MESSAGE, make([]string, 1)},
+		{soham_common_req_keys.SEND_TEXT_MESSAGE, []string{"120363012345678901@g.us"}},
+		{soham_common_req_keys.SEND_TEXT_MESSAGE, make([]string, 10)},
+		{soham_common_req_keys.SEND_BASE64_IMAGE, make([]string, 4)},
+		{soham_common_req_keys.SEND_WEB_MEDIA, make([]string, 3)},
+		{soham_common_req_keys.SEND_FILE_PATH_MEDIA, make([]string, 100)},
 	}
 	for _, tc := range tests {
-		client := soham_common_req_keys.SendTimeout(tc.messageType, tc.recipients)
-		if got, want := replyTimeout(tc.messageType, tc.recipients), client+replyMargin; got != want {
-			t.Errorf("replyTimeout(%s, %d) = %s, want %s", tc.messageType, tc.recipients, got, want)
+		client := soham_common_req_keys.SendTimeout(tc.messageType, tc.to)
+		if got, want := replyTimeout(tc.messageType, tc.to), client+replyMargin; got != want {
+			t.Errorf("replyTimeout(%s, %v) = %s, want %s", tc.messageType, tc.to, got, want)
 		}
 	}
 	// Ten text recipients used to time out on the server at a fixed 30s
 	// while the client still had 100s.
-	if got := replyTimeout(soham_common_req_keys.SEND_TEXT_MESSAGE, 10); got <= 100*time.Second {
+	if got := replyTimeout(soham_common_req_keys.SEND_TEXT_MESSAGE, make([]string, 10)); got <= 100*time.Second {
 		t.Fatalf("replyTimeout for 10 text recipients = %s, want more than 100s", got)
 	}
 }
 
 func TestSendMessageUsesRecipientTimeout(t *testing.T) {
 	var gotType soham_common_req_keys.MessageType
-	var gotRecipients int
-	setVar(t, &sendTimeout, func(mt soham_common_req_keys.MessageType, n int) time.Duration {
-		gotType, gotRecipients = mt, n
+	var gotTo []string
+	setVar(t, &sendTimeout, func(mt soham_common_req_keys.MessageType, to []string) time.Duration {
+		gotType, gotTo = mt, to
 		return 20 * time.Millisecond
 	})
 	setVar(t, &replyMargin, 0)
@@ -230,8 +231,8 @@ func TestSendMessageUsesRecipientTimeout(t *testing.T) {
 	start := time.Now()
 	_, err := s.SendTextMessage(context.Background(), textRequest("1", "2", "3"))
 	requireRequestError(t, err, http.StatusRequestTimeout)
-	if gotType != soham_common_req_keys.SEND_TEXT_MESSAGE || gotRecipients != 3 {
-		t.Fatalf("timeout asked for %s with %d recipients, want SEND_TEXT_MESSAGE with 3", gotType, gotRecipients)
+	if gotType != soham_common_req_keys.SEND_TEXT_MESSAGE || len(gotTo) != 3 {
+		t.Fatalf("timeout asked for %s with %d recipients, want SEND_TEXT_MESSAGE with 3", gotType, len(gotTo))
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Fatalf("timeout took %s", d)

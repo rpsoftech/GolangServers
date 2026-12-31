@@ -24,6 +24,10 @@ const (
 	// perRecipientTimeout is the send budget for one recipient (or one
 	// recipient and one file, for multi-file sends).
 	perRecipientTimeout = 30 * time.Second
+	// groupUnits is how many recipients a group counts for, 2 minutes. The
+	// first message to a big group asks WhatsApp for its members, their
+	// devices and their keys, and is encrypted for each device.
+	groupUnits = 4
 	// maxSendTimeout caps the budget for large recipient lists.
 	maxSendTimeout = 15 * time.Minute
 	// minNumberDigits is the shortest phone number accepted in `to`.
@@ -33,6 +37,17 @@ const (
 // uploadDir is where multipart uploads are stored until they are sent.
 // Tests point it at a temporary directory.
 var uploadDir = "./tmp"
+
+// sendUnits counts the recipients for sendTimeout.
+func sendUnits(to []string) int {
+	units := len(to)
+	for _, recipient := range to {
+		if address, ok := whatsapp_core.ParseAddress(recipient); ok && address.Server == types.GroupServer {
+			units += groupUnits - 1
+		}
+	}
+	return units
+}
 
 // sendTimeout scales the per-recipient budget by units and caps it.
 func sendTimeout(units int) time.Duration {
