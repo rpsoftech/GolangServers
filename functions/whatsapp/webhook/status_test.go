@@ -87,6 +87,54 @@ func TestGroupReceiptsAreNotReported(t *testing.T) {
 	}
 }
 
+// A receipt from a member proves that a message WhatsApp did not confirm in time
+// reached the group. It is reported once, as sent, however many members answer.
+func TestFirstGroupReceiptReportsAnUnconfirmedMessageAsSent(t *testing.T) {
+	const want = `{"message_id":"ID1","status":"sent","timestamp":1798349400,"reference":"order-7","to":"1203630@g.us","lid":"","group_id":"1203630@g.us","from_me":true}`
+	groupReceipt := func(kind types.ReceiptType) *events.Receipt {
+		evt := receipt(kind, "ID1")
+		evt.Chat, evt.IsGroup = group, true
+		return evt
+	}
+	ownDevice := groupReceipt(types.ReceiptTypeRead)
+	ownDevice.IsFromMe = true
+	started := &whatsapp_core.SendStarted{ID: "ID1", Reference: "order-7", To: "1203630@g.us"}
+	confirmed := &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt, To: group}
+	finished := &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}}
+	delivered, read := groupReceipt(types.ReceiptTypeDelivered), groupReceipt(types.ReceiptTypeRead)
+
+	cases := []struct {
+		name string
+		evts []any
+		sent bool
+	}{
+		{"receipts after the send call", []any{started, finished, delivered, delivered, read}, true},
+		{"receipts during the send call", []any{started, delivered, read, finished, read}, true},
+		{"a receipt before WhatsApp's answer", []any{started, delivered, confirmed, read, finished, read}, true},
+		{"confirmed, then receipts", []any{started, confirmed, finished, delivered, read}, true},
+		{"no receipt", []any{started, finished}, false},
+		{"a receipt that proves nothing", []any{started, finished, ownDevice, groupReceipt(types.ReceiptTypeRetry)}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newPortal(t, nil)
+			d := newTestDispatcher(t, p)
+			for _, evt := range tc.evts {
+				d.HandleEvent(testToken, noPairs, evt)
+			}
+			drain(t, d)
+			if tc.sent {
+				wantCall(t, p.calls, "status", want)
+			} else if len(p.calls) != 0 {
+				t.Errorf("the portal got %+v, want nothing", p.calls)
+			}
+			if len(d.held) != 0 {
+				t.Errorf("%d messages are still held", len(d.held))
+			}
+		})
+	}
+}
+
 func TestReceiptForSeveralMessagesMakesOneCallEach(t *testing.T) {
 	calls := report(t, receipt(types.ReceiptTypeRead, "ID1", "ID2", "ID3"))
 	if len(calls) != 3 {

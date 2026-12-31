@@ -55,6 +55,19 @@ func (r *references) of(messageID string) sendReference {
 	return sendReference{}
 }
 
+// take is of for a message that is then forgotten. ok is false when it is not
+// known.
+func (r *references) take(messageID string) (reference sendReference, ok bool) {
+	r.forget()
+	known, ok := r.byID[messageID]
+	if !ok {
+		return sendReference{}, false
+	}
+	r.age.Remove(known)
+	delete(r.byID, messageID)
+	return known.Value.(rememberedReference).sendReference, true
+}
+
 // forget drops what is too old or too much.
 func (r *references) forget() {
 	now := time.Now()

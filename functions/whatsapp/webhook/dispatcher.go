@@ -57,6 +57,9 @@ type destination struct {
 	messages   *budget
 	statuses   *budget
 	references *references
+	// unconfirmedGroups holds the messages to groups that WhatsApp did not
+	// confirm yet, with the group in To.
+	unconfirmedGroups *references
 }
 
 // job is one webhook call.
@@ -104,6 +107,8 @@ func NewDispatcher(configs map[string]whatsapp_interfaces.WebhookConfig) *Dispat
 			messages:   newBudget(maxParallel, maxPending),
 			statuses:   newBudget(maxParallelStatus, maxPendingStatus),
 			references: newReferences(maxReferences),
+
+			unconfirmedGroups: newReferences(maxReferences),
 		}
 	}
 	return &Dispatcher{

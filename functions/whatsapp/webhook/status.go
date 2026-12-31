@@ -40,6 +40,9 @@ func (d *Dispatcher) handleSendStarted(token string, evt *whatsapp_core.SendStar
 	if evt.Reference != "" {
 		d.destinations[token].references.remember(evt.ID, sendReference{Reference: evt.Reference, To: evt.To})
 	}
+	if to, ok := whatsapp_core.ParseAddress(evt.To); ok && to.Server == types.GroupServer {
+		d.destinations[token].unconfirmedGroups.remember(evt.ID, sendReference{To: evt.To})
+	}
 }
 
 // handleSent puts sent before a receipt that was quicker.
@@ -54,6 +57,13 @@ func (d *Dispatcher) handleSent(token string, book AddressBook, evt *whatsapp_co
 	key := token + "|" + evt.ID
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if origin.GroupID != "" {
+		// A receipt of a member may have reported it already. This one has
+		// WhatsApp's own time, and a group message has no other status.
+		d.destinations[token].unconfirmedGroups.take(evt.ID)
+		d.held[key] = []messageStatus{sent}
+		return
+	}
 	d.held[key] = append([]messageStatus{sent}, d.held[key]...)
 }
 
@@ -75,11 +85,14 @@ func (d *Dispatcher) handleSendFinished(token string, evt *whatsapp_core.SendFin
 // also come for messages typed on the phone; the server cannot tell those
 // apart after a restart, and the portal ignores ids it does not know.
 //
-// Receipts of groups are left out: each member sends their own, and one of them
-// does not mean that the group got or read the message.
+// Receipts of groups are not reported as such: each member sends their own, and
+// one of them does not mean that the group got or read the message. But the
+// first one proves that the message went out, see reportGroupSent.
 func (d *Dispatcher) handleReceipt(token string, book AddressBook, evt *events.Receipt) {
 	// A receipt from this number is about another linked device.
-	if evt.IsFromMe || evt.IsGroup || !isDirect(&evt.MessageSource) {
+	// IsGroup is also true for an own broadcast list.
+	inGroup := isGroup(&evt.MessageSource)
+	if evt.IsFromMe || (!inGroup && (evt.IsGroup || !isDirect(&evt.MessageSource))) {
 		return
 	}
 	var status string
@@ -91,16 +104,40 @@ func (d *Dispatcher) handleReceipt(token string, book AddressBook, evt *events.R
 	default:
 		return
 	}
+	if inGroup {
+		d.reportGroupSent(token, evt)
+		return
+	}
 	origin := messageOrigin{FromMe: true, LID: book.LID(evt.Sender, evt.SenderAlt)}
 	for _, id := range evt.MessageIDs {
 		d.reportStatus(token, messageStatus{MessageID: id, Status: status, Timestamp: evt.Timestamp.Unix(), messageOrigin: origin})
 	}
 }
 
-func (d *Dispatcher) reportStatus(token string, report messageStatus) {
-	key := token + "|" + report.MessageID
+// reportGroupSent reports sent for messages to a group that WhatsApp did not
+// confirm in time. Without it the portal would never learn that they went out.
+// The time is that of the receipt.
+func (d *Dispatcher) reportGroupSent(token string, evt *events.Receipt) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	for _, id := range evt.MessageIDs {
+		if sent, ok := d.destinations[token].unconfirmedGroups.take(id); ok {
+			d.reportStatusLocked(token, messageStatus{
+				MessageID: id, Status: statusSent, Timestamp: evt.Timestamp.Unix(),
+				messageOrigin: messageOrigin{FromMe: true, GroupID: sent.To},
+			})
+		}
+	}
+}
+
+func (d *Dispatcher) reportStatus(token string, report messageStatus) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.reportStatusLocked(token, report)
+}
+
+func (d *Dispatcher) reportStatusLocked(token string, report messageStatus) {
+	key := token + "|" + report.MessageID
 	if waiting, held := d.held[key]; held {
 		d.held[key] = append(waiting, report)
 		return
