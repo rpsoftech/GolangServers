@@ -178,7 +178,7 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() error {
 		}
 		for evt := range qrChan {
 			if evt.Event == "code" {
-				fmt.Printf("QR code for %s\n", connection.Token)
+				fmt.Printf("QR code for %s\n", maskToken(connection.Token))
 				connection.mu.Lock()
 				connection.qrCodeString = evt.Code
 				connection.mu.Unlock()
