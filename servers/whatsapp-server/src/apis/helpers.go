@@ -14,13 +14,20 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	whatsapp_functions "github.com/rpsoftech/golang-servers/functions/whatsapp"
+	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	"github.com/rpsoftech/golang-servers/interfaces"
+	"go.mau.fi/whatsmeow/types"
 )
 
 const (
 	// perRecipientTimeout is the send budget for one recipient (or one
 	// recipient and one file, for multi-file sends).
 	perRecipientTimeout = 30 * time.Second
+	// groupUnits is how many recipients a group counts for, 2 minutes. The
+	// first message to a big group asks WhatsApp for its members, their
+	// devices and their keys, and is encrypted for each device.
+	groupUnits = 4
 	// maxSendTimeout caps the budget for large recipient lists.
 	maxSendTimeout = 15 * time.Minute
 	// minNumberDigits is the shortest phone number accepted in `to`.
@@ -30,6 +37,17 @@ const (
 // uploadDir is where multipart uploads are stored until they are sent.
 // Tests point it at a temporary directory.
 var uploadDir = "./tmp"
+
+// sendUnits counts the recipients for sendTimeout.
+func sendUnits(to []string) int {
+	units := len(to)
+	for _, recipient := range to {
+		if address, ok := whatsapp_core.ParseAddress(recipient); ok && address.Server == types.GroupServer {
+			units += groupUnits - 1
+		}
+	}
+	return units
+}
 
 // sendTimeout scales the per-recipient budget by units and caps it.
 func sendTimeout(units int) time.Duration {
@@ -57,15 +75,21 @@ func invalidBody(err error) *interfaces.RequestError {
 }
 
 // normalizeRecipients checks every entry of to and returns a copy with
-// whitespace and an optional leading "+" removed. The core send functions
-// add the "+" themselves. The numbers are copies, see cloneAll.
+// whitespace and the optional leading "+" of a number removed. The core send
+// functions add the "+" themselves. An entry can also be a LID (123...@lid) or
+// a group (123...@g.us). The entries are copies, see cloneAll.
 func normalizeRecipients(to []string) ([]string, error) {
 	if len(to) == 0 {
 		return nil, invalidInput("Number Not Found", nil)
 	}
 	out := make([]string, len(to))
 	for i, raw := range to {
-		number := strings.TrimPrefix(strings.TrimSpace(raw), "+")
+		recipient := strings.TrimSpace(raw)
+		if _, ok := whatsapp_core.ParseAddress(recipient); ok {
+			out[i] = strings.Clone(recipient)
+			continue
+		}
+		number := strings.TrimPrefix(recipient, "+")
 		if len(number) < minNumberDigits || !allDigits(number) {
 			return nil, invalidInput(fmt.Sprintf("Invalid Number %q", raw), nil)
 		}
@@ -74,11 +98,33 @@ func normalizeRecipients(to []string) ([]string, error) {
 	return out, nil
 }
 
-// recipientsFor returns the numbers to send to. The answer has one entry per
+// checkGroups refuses a request with a group in to when the number of the
+// request does not have groupMessages on.
+func checkGroups(c fiber.Ctx, to []string) error {
+	for _, recipient := range to {
+		if address, ok := whatsapp_core.ParseAddress(recipient); !ok || address.Server != types.GroupServer {
+			continue
+		}
+		token, err := whatsapp_functions.ExtractNumberFromCtx(c)
+		if err != nil {
+			return err
+		}
+		if !whatsapp_config.WhatsappNumberConfigMap.GroupMessagesOn(token) {
+			return invalidInput("Group Messages Are Off For This Number", recipient)
+		}
+		return nil
+	}
+	return nil
+}
+
+// recipientsFor returns the recipients to send to. The answer has one entry per
 // number, so version 2 sends once to a number that is listed twice; its answer
 // could otherwise name only the last message. Version 1 sends as before.
 func recipientsFor(c fiber.Ctx, to []string) ([]string, error) {
 	numbers, err := normalizeRecipients(to)
+	if err == nil {
+		err = checkGroups(c, numbers)
+	}
 	if err != nil || !answersMessageIDs(c) {
 		return numbers, err
 	}

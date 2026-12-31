@@ -634,6 +634,29 @@ func TestSendTimeoutScalesAndCaps(t *testing.T) {
 	}
 }
 
+// A group counts as several recipients, because a send to it does more work.
+func TestSendUnits(t *testing.T) {
+	const person, lid, group = "919876543210", "123456789012345@lid", "120363012345678901@g.us"
+	cases := []struct {
+		to   []string
+		want int
+	}{
+		{nil, 0},
+		{[]string{person}, 1},
+		{[]string{person, lid}, 2},
+		{[]string{group}, groupUnits},
+		{[]string{person, group, lid, group}, 2 + 2*groupUnits},
+	}
+	for _, tc := range cases {
+		if got := sendUnits(tc.to); got != tc.want {
+			t.Errorf("sendUnits(%v) = %d, want %d", tc.to, got, tc.want)
+		}
+	}
+	if got := sendTimeout(groupUnits); got != 2*time.Minute {
+		t.Errorf("a group gets %s, want 2m", got)
+	}
+}
+
 func TestSendTimeoutsPerHandler(t *testing.T) {
 	three := `["919876543210","919876543211","919876543212"]`
 	cases := []struct {

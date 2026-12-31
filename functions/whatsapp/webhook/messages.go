@@ -34,7 +34,7 @@ type (
 		Timestamp int64  `json:"timestamp"`
 		messageOrigin
 	}
-	// messageOrigin says where a message belongs.
+	// messageOrigin says where a message belongs. A status has it too.
 	messageOrigin struct {
 		// LID is the hidden id of the other person, or "".
 		LID string `json:"lid"`
@@ -61,11 +61,11 @@ func (d *Dispatcher) HandleEvent(token string, book AddressBook, evt any) {
 	case *events.Message:
 		d.handleMessage(token, book, evt)
 	case *events.Receipt:
-		d.handleReceipt(token, evt)
+		d.handleReceipt(token, book, evt)
 	case *whatsapp_core.SendStarted:
 		d.handleSendStarted(token, evt)
 	case *whatsapp_core.MessageSent:
-		d.handleSent(token, evt)
+		d.handleSent(token, book, evt)
 	case *whatsapp_core.SendFinished:
 		d.handleSendFinished(token, evt)
 	}

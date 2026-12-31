@@ -239,6 +239,17 @@ func TestWebhookOfTheWrongTypeIsLoggedAndKept(t *testing.T) {
 	}
 }
 
+func TestGroupMessagesOn(t *testing.T) {
+	config := &IServerConfig{Webhooks: map[string]WebhookConfig{"on": {GroupMessages: true}, "off": {}}}
+	if !config.GroupMessagesOn("on") || config.GroupMessagesOn("off") || config.GroupMessagesOn("missing") {
+		t.Error("groupMessages must be on only for the token that sets it")
+	}
+	var none *IServerConfig
+	if none.GroupMessagesOn("on") {
+		t.Error("groupMessages is on without a config")
+	}
+}
+
 func TestMaskToken(t *testing.T) {
 	for token, want := range map[string]string{
 		"": "***", "abc": "***", "abcd": "***", "abcde": "abcd***", "token-1234567": "toke***",

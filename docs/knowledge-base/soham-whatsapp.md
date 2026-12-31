@@ -40,7 +40,7 @@ Reference for `servers/soham`: the WhatsApp relay server, the WhatsApp client, a
 
 Keep these in `common/limits.go`. Never copy them into the client or the server.
 
-- **Send timeout.** Base per recipient: text 10s, base64 and local media 30s, web media 45s. `SendTimeout(messageType, recipients)` multiplies the base by the recipient count (minimum 1) and caps it at 5 minutes. An unknown type gets the cap.
+- **Send timeout.** Base per recipient: text 10s, base64 and local media 30s, web media 45s. A group (`...@g.us`) gets `GroupSendTimeout`, 2 minutes, for every type. `SendTimeout(messageType, to)` adds these up (at least one base) and caps the sum at 5 minutes. **Update the server before the client:** an older server waits only the time for one person and answers 408 while the client still sends to the group. An unknown type gets the cap.
 - **Server reply wait.** The server waits `SendTimeout + replyMargin` (15s). The client's own result, or its timeout error, must reach the server before the server gives up. A fixed 30s wait (before #81) returned 408 for many recipients while the client was still sending, and the real result was dropped.
 - **Websocket message size.** `MaxWebsocketMessageSize` is 64 MiB. The client uses it as its read limit and closes the connection on a larger message. So the server encodes each message once and rejects one over the limit before writing (`ErrMessageTooLarge`, HTTP 413). A rejected message writes nothing, so the connection stays up for other requests.
 - **HTTP body limit.** `bodyLimit` in `server.go` is 64 MiB, the same as the websocket limit. Larger bodies get Fiber's 413 before any work. Keep it at or below `MaxWebsocketMessageSize`.

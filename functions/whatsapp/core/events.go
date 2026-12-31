@@ -2,7 +2,6 @@ package whatsapp_core
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -56,7 +55,7 @@ func hiddenID(lookup addressLookup, addresses []types.JID) string {
 		return ""
 	}
 	for _, address := range addresses {
-		if address.Server != types.DefaultUserServer && address.Server != types.HostedServer {
+		if address.User == "" || (address.Server != types.DefaultUserServer && address.Server != types.HostedServer) {
 			continue
 		}
 		found, err := lookup.GetLIDForPN(context.Background(), types.NewJID(address.User, types.DefaultUserServer))
@@ -105,6 +104,8 @@ type (
 	MessageSent struct {
 		ID        types.MessageID
 		Timestamp time.Time
+		// To is the address it went to: a person or a group.
+		To types.JID
 	}
 	// SendFinished is given to EventTap when a send call is over, with the ids
 	// of all messages it started. Only now can the caller learn these ids.
@@ -120,16 +121,7 @@ type reportingClient struct {
 	connection *WhatsappConnection
 	newID      func() types.MessageID
 	started    []types.MessageID
-	recipient  string // the number of the message that is sent now
-}
-
-// IsOnWhatsApp comes before the messages to a number. The address it answers
-// can differ from the number of the caller, so that is kept here.
-func (c *reportingClient) IsOnWhatsApp(ctx context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error) {
-	if len(phones) == 1 {
-		c.recipient = strings.TrimPrefix(phones[0], "+")
-	}
-	return c.mediaClient.IsOnWhatsApp(ctx, phones)
+	recipient  string // the recipient of the message that is sent now, as the caller gave it
 }
 
 func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
@@ -147,7 +139,7 @@ func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message
 	EventTap(c.connection, &SendStarted{ID: options.ID, Reference: ReferenceFrom(ctx), To: c.recipient})
 	sent, err := c.mediaClient.SendMessage(ctx, to, message, options)
 	if err == nil {
-		EventTap(c.connection, &MessageSent{ID: sent.ID, Timestamp: sent.Timestamp})
+		EventTap(c.connection, &MessageSent{ID: sent.ID, Timestamp: sent.Timestamp, To: to})
 	}
 	return sent, err
 }

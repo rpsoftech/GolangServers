@@ -11,7 +11,8 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - `POST /v1/send_message`, `/v1/send_media` (multipart), `/v1/send_media_64`, `/v1/send_media_url`, `/v1/send_media_url_multiple` send messages. They need a logged-in session.
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
 - `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1`. They differ in the answer and in the thumbnail of media (see [Thumbnails on `/v2`](#thumbnails-on-v2-247)). Connecting and the QR code stay under `/v1`.
-- A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
+- **`to` takes phone numbers, LIDs and groups**, also mixed, on every send route. See [Recipients](#recipients).
+- A send answers a JSON object from recipient to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
 - Every send, `/v1` and `/v2`, takes an optional `reference` (a JSON field, or a form field in multipart). It comes back in the status webhook, see [Caller reference](#caller-reference-257), and never changes the answer. At most 128 bytes of UTF-8 without control characters; anything else is a 400 and nothing is sent.
 - Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
@@ -35,6 +36,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number and LID behind an address |
+| `functions/whatsapp/core/recipient.go` | LID and group recipients, refuses groups that are off |
 | `functions/whatsapp/core/reference.go` | `WithReference`: caller reference in the context of a send |
 | `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
 | `functions/whatsapp/webhook/status.go` | sent, delivered and read status |
@@ -55,6 +57,26 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | #58 | lifecycle: `/v1/start` returns at once, one client per token (`Reserve`), failed connects release the token, auto-connect per token, `DisconnectAll` on shutdown |
 | #60 | token-safe request logs, duplicate middleware removed, tests for #56-#58, root `CLAUDE.md` |
 | #66 | logger moved to shared `functions/whatsapp/logging`, error handler uses `errors.As` |
+
+## Recipients
+
+| Entry of `to` | Goes to |
+|---------------|---------|
+| `919876543210`, `+919876543210` | the person with this phone number |
+| `123456789012345@lid` | the person with this hidden id, as in `lid` of a webhook |
+| `120363012345678901@g.us` | the group, as in `group_id` of a webhook |
+
+```json
+{ "to": ["919876543210", "123456789012345@lid", "120363012345678901@g.us"], "msg": "Hi" }
+```
+
+- The answer, and `to` in the status webhook, name a LID or a group with its ending, as the caller gave it.
+- **Always keep `@lid`.** Digits alone are a phone number, so a LID without its ending could reach a stranger.
+- **Groups work only with `"groupMessages": true`** for the token, see [Settings](#settings). Otherwise the whole request is a 400 `ERROR_INVALID_INPUT` with the message `Group Messages Are Off For This Number`, and nothing is sent to anybody. The core checks it again for each send, so a caller that does not come through these routes (the soham client) needs the setting too.
+- The number must be a member of the group, and may need to be an admin to write there. If WhatsApp refuses, the result is `false`.
+- A phone number is looked up on WhatsApp first, and gives `false` when it is not there. A LID is not looked up: take it from a webhook and do not make one up.
+- Any other address, such as `...@s.whatsapp.net`, a channel or a broadcast list, is a 400.
+- A person given both by number and by LID gets the message twice.
 
 ## Thumbnails on `/v2` (#247)
 
@@ -94,7 +116,7 @@ In `server.config.json`, one entry per API token:
 - **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
 - `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
 - A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens. An entry whose token is not in `tokens` (a typing mistake) is logged the same way.
-- `groupMessages` is optional and off by default. `true` also reports messages in groups, for this number only. The start log says for each number whether it is on. **Turn it on only for a portal that reads `group_id`**, see below.
+- `groupMessages` is optional and off by default. `true` reports messages in groups and allows [sends to groups](#recipients), for this number only. Sends to groups need only this setting: they also work when the webhook itself is off, for example without a `portalUrl`. The start log says for each number whether it is on. **Turn it on only for a portal that reads `group_id`**, see below.
 - The secret must not hold a control character: Go refuses to send such a header, so every call would fail.
 - **A value of the wrong type never deletes settings.** An entry that cannot be read is logged and off, the other entries work, and `Save` writes `webhooks` back as it was typed. The log line names the masked token, never the value.
 
@@ -124,19 +146,33 @@ In `server.config.json`, one entry per API token:
 - Left out: notes to oneself (the "message yourself" chat), groups (by default), status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list. Groups can be turned on with `groupMessages`; the rest stays out, also inside a group.
 - WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is still reported, with an empty `from` or `to` and the `lid`. Only a message without a number and without a LID is dropped and logged.
 - **Never put a LID in `from` or `to`.** It is a long number too: the CadPortal bot keeps only the digits of `from`, so it would take the LID for a phone number and could write to a stranger. With an empty `from` it answers 400, and the server logs the message and does not try it again. To handle such a message, a portal must accept an empty `from` when `lid` is there.
-- **In a group, `from` is the person who wrote.** A portal that does not look at `group_id` takes the message for a private one, and a chat bot would answer that person in private. This is why groups are off by default. Statuses are not reported for groups, also when they are on.
+- **In a group, `from` is the person who wrote.** A portal that does not look at `group_id` takes the message for a private one, and a chat bot would answer that person in private. This is why groups are off by default.
 - Messages of one group go out in order, like those of one person.
 - `EventTap` runs on the goroutine that reads from WhatsApp. Never block in it; put work in the queue.
 
 ### Status (#242)
 
-`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request. For a send with a `reference` the body also has `reference` and `to`.
+`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status`, `timestamp`, `lid`, `group_id` and `from_me`, one message per request. For a send with a `reference` the body also has `reference` and `to`.
+
+```json
+{"message_id": "3EB0...", "status": "read", "timestamp": 1798349400, "lid": "123456789012345@lid", "group_id": "", "from_me": true}
+```
 
 | Status | When |
 |--------|------|
-| `sent` | WhatsApp took a message this server sent |
+| `sent` | WhatsApp took a message this server sent, to a person or a group |
 | `delivered` | the other person's phone got it |
 | `read` | the other person opened the chat, or played the voice note |
+
+| Field | Value |
+|-------|-------|
+| `lid` | hidden id of the person the message went to. Empty when it is not known, and for a group |
+| `group_id` | the group the message went to. Empty for a person |
+| `from_me` | always `true`: only messages from the number have a status |
+
+- `lid`, `group_id` and `from_me` came later and are always there. The older fields are unchanged.
+- **A message to a group gives only `sent`.** Each member sends their own `delivered` and `read`. One of them does not mean that the group read the message, and a big group would send hundreds of calls for each message. This holds also with `groupMessages` on.
+- **An unconfirmed message to a group gives `sent` with the first receipt of a member**, once, with the time of that receipt. Without it the portal would never learn that the message went out, and could send it again. The server remembers unconfirmed group messages in memory like the references below, so after a restart this `sent` does not come.
 
 - **A caller needs the ids of `/v2` or a reference to use a status.** The status names the message by its id. `/v1` sends, headless sends and `/v1/send_media_url_multiple` do not answer ids, so their callers must send a `reference`.
 - **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. A receipt can also come before the send returns, or for a send that ends without an answer. The core therefore chooses the message id itself and gives `EventTap` a `SendStarted` with it before the message goes out, and a `SendFinished` with all ids when the call is over. The dispatcher holds the statuses in between. The 3 seconds also count while the server stops. They start when the core call returns, just before the answer is written. Only encoding the answer is left then, so the 3 seconds are for the network and for the portal to store the ids. A hold until the answer is written would gain nothing, because the server cannot see when the portal has stored it. `TestNoStatusBeforeTheAnswerOfALongSend` checks this from the route to the portal for a send that lasts longer than the wait.
@@ -150,10 +186,10 @@ In `server.config.json`, one entry per API token:
 #### Caller reference (#257)
 
 ```json
-{"message_id": "3EB0...", "status": "delivered", "timestamp": 1798349400, "reference": "order-7", "to": "919876543210"}
+{"message_id": "3EB0...", "status": "delivered", "timestamp": 1798349400, "reference": "order-7", "to": "919876543210", "lid": "123456789012345@lid", "group_id": "", "from_me": true}
 ```
 
-- `reference` is what the caller sent. `to` is the recipient as the caller gave it, without a leading `+`, also when WhatsApp answers another address for that number. Without a reference both fields are missing and the body is the same as before.
+- `reference` is what the caller sent. `to` is the recipient as the caller gave it, without a leading `+`, also when WhatsApp answers another address for that number. For a LID or a group it is that address. Without a reference both fields are missing.
 - **One reference can cover many numbers.** `reference` and `to` together name the recipient.
 - **Several messages can share a reference and a number:** each file of `/v1/send_media_url_multiple`, and an audio file and its text. They differ only in `message_id`, and the status does not say which file it is about. A caller that needs a status per file sends each file with `/send_media_url` and its own reference.
 - **The portal should store `message_id` from the first status with a reference** (normally `sent`) and match later ones by it. Then it does not matter when the server forgets the reference.
@@ -179,12 +215,12 @@ In `server.config.json`, one entry per API token:
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Paired numbers keep trying.** `InitialAutoReconnect` is on for a paired device, so whatsmeow also retries when the first connect fails, for example when the server starts before the network. `Connect` then returns no error although no socket is open, so `connectOrRelease` goes by the error and not by `IsConnected`. The pause between attempts grows by 2 seconds each time. The token stays taken meanwhile. An error that a retry cannot fix releases it.
 - **Never wait for QR codes without a connection.** whatsmeow closes the QR channel only on an event of the connection. `ConnectAndGetQRCode` therefore returns when `GetQRChannel` or `Connect` fails, so the token is released and `/v1/start` can try again.
-- **Timeouts.** Sends allow 30s per recipient (times the URL count for `send_media_url_multiple`), capped at 15 minutes. Headless sends create their own timeout context inside the goroutine.
-- **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required. `/v2` sends once to a number that is listed twice, because its answer has one entry per number. `/v1` sends as often as the number is listed, as before.
+- **Timeouts.** Sends allow 30s per person and 2 minutes per group (times the URL count for `send_media_url_multiple`), capped at 15 minutes. The first message to a big group takes longer: whatsmeow asks for the members, their devices and their keys, and encrypts for each device. The 2 minutes are an estimate, not measured on a big group. Headless sends create their own timeout context inside the goroutine.
+- **Recipients.** Every `to` entry is checked: spaces and one leading `+` are stripped, then at least 7 digits are required. A LID or a group must match exactly, see [Recipients](#recipients). `/v2` sends once to a number that is listed twice, because its answer has one entry per number. `/v1` sends as often as the number is listed, as before.
 - **Who may send.** A send needs a connection that is up. The number in `tokens` may be empty, also after the QR scan: nothing fills it in. `AllowOnlyValidLoggedInWhatsapp` therefore refuses an empty number with 401 only when the connection is not logged in either (`IsLoggedIn`: status 1, 2 or -2). An offline number passes, so the send handler gives the same answer as for a token with a number.
 - **`/v1` answers never change (#247).** Projects that use this server compare the answer with `true` or decode booleans. Anything that would change what a `/v1` caller gets goes under `/v2`, and a project moves when it is ready. A test holds the `/v1` answer.
 - **Message ids in send answers (#239).** Core sends return `SendResults`, number to `SendResult`, with an empty id for "not sent". `answerSend` writes it as ids for `/v2` and as booleans for `/v1`; the soham client answers booleans too, through `SendResults.Sent()`. For audio with a text, two messages go out and the id is the audio's.
-- **Unconfirmed is not "not sent".** When the wait for WhatsApp's answer is cut short (timeout, lost connection), the message may have gone out. An error before whatsmeow wrote the message (`DebugTimings`, see `written` in `send_results.go`) is a plain `false`: calling it unconfirmed would lose the message, because the caller counts it as sent. For an unconfirmed message `false` would make a caller send it again, so `/v2` answers the id with the status `unconfirmed`. No `sent` webhook comes for it, but `delivered` and `read` still can. `/v1` still answers `false`.
+- **Unconfirmed is not "not sent".** When the wait for WhatsApp's answer is cut short (timeout, lost connection), the message may have gone out. An error before whatsmeow wrote the message (`DebugTimings`, see `written` in `send_results.go`) is a plain `false`: calling it unconfirmed would lose the message, because the caller counts it as sent. For an unconfirmed message `false` would make a caller send it again, so `/v2` answers the id with the status `unconfirmed`. To a person no `sent` webhook comes for it, but `delivered` and `read` still can. To a group one `sent` comes with the first receipt of a member, see [Status](#status-242). `/v1` still answers `false`.
 - **Webhook per token, not per server.** One server can hold numbers of several customers. A server-wide setting would send all their messages to one portal.
 - **File type.** `GetMime` finds the type by the extension of the file name, in any case. The type decides whether a file goes out as a picture, video, audio or document. An unknown or missing extension is a document of type `application/octet-stream`.
 - **Uploads.** Each upload goes to a new `os.CreateTemp("./tmp", "upload-*<ext>")` file and is removed after the send, so two uploads with the same name never collide.
@@ -200,6 +236,7 @@ In `server.config.json`, one entry per API token:
 
 ## Known gaps
 
+- Sends to a LID or a group were not tested against a live WhatsApp account. What WhatsApp answers for a LID that does not exist is not known.
 - The `/v2` thumbnails (#247) were not tested against a live WhatsApp account.
 - Nothing from #56-#60 was tested against a live WhatsApp account before merge.
 

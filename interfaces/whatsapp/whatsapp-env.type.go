@@ -28,7 +28,8 @@ type (
 		PortalURL string `json:"portalUrl"`
 		// Secret goes out in the X-Webhook-Secret header. Never log it.
 		Secret string `json:"secret"`
-		// GroupMessages also reports messages in groups. Off when missing.
+		// GroupMessages reports messages in groups and lets callers send to
+		// groups. Off when missing.
 		GroupMessages bool `json:"groupMessages,omitempty"`
 	}
 	// IServerConfig is shared between HTTP handlers and whatsmeow event
@@ -151,6 +152,17 @@ func (sc *IServerConfig) WebhooksSnapshot() map[string]WebhookConfig {
 	sc.mu.RLock()
 	defer sc.mu.RUnlock()
 	return maps.Clone(sc.Webhooks)
+}
+
+// GroupMessagesOn reports whether token may use groups. Without a config or an
+// entry for token it may not.
+func (sc *IServerConfig) GroupMessagesOn(token string) bool {
+	if sc == nil {
+		return false
+	}
+	sc.mu.RLock()
+	defer sc.mu.RUnlock()
+	return sc.Webhooks[token].GroupMessages
 }
 
 func (sc *IServerConfig) GetJID(token string) string {

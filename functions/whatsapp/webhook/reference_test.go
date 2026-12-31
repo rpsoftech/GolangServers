@@ -23,8 +23,8 @@ func TestStatusBodyWithAndWithoutAReference(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
 	for _, tc := range []struct{ id, reference, want string }{
-		{"ID1", "order-7", `{"message_id":"ID1","status":"sent","timestamp":1798349400,"reference":"order-7","to":"911111111111"}`},
-		{"ID2", "", `{"message_id":"ID2","status":"sent","timestamp":1798349400}`},
+		{"ID1", "order-7", `{"message_id":"ID1","status":"sent","timestamp":1798349400,"reference":"order-7","to":"911111111111","lid":"","group_id":"","from_me":true}`},
+		{"ID2", "", `{"message_id":"ID2","status":"sent","timestamp":1798349400,"lid":"","group_id":"","from_me":true}`},
 	} {
 		sendWith(d, testToken, tc.id, tc.reference, "911111111111")
 		if got := p.next(t); got.body != tc.want {

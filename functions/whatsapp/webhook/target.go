@@ -21,7 +21,8 @@ const basePath = "/api/v1/public/whatsapp/"
 type target struct {
 	baseURL string // portal address and basePath, with a trailing slash
 	secret  string
-	// groupMessages also reports messages in groups.
+	// groupMessages also reports messages in groups. Sends to groups ask the
+	// config itself, so they also work without a portal.
 	groupMessages bool
 }
 
