@@ -68,6 +68,26 @@ func TestLID(t *testing.T) {
 	}
 }
 
+// countingLookup counts the lookups of a hidden id.
+type countingLookup struct {
+	fakeLookup
+	asked int
+}
+
+func (c *countingLookup) GetLIDForPN(ctx context.Context, number types.JID) (types.JID, error) {
+	c.asked++
+	return c.fakeLookup.GetLIDForPN(ctx, number)
+}
+
+// An address without a user leads nowhere, so the store is not asked for it.
+func TestHiddenIDSkipsEmptyAddresses(t *testing.T) {
+	lookup := &countingLookup{fakeLookup: fakeLookup{}}
+	empty := []types.JID{{}, types.NewJID("", types.DefaultUserServer), types.NewJID("", types.HostedServer)}
+	if got := hiddenID(lookup, empty); got != "" || lookup.asked != 0 {
+		t.Errorf("got %q after %d lookups, want none", got, lookup.asked)
+	}
+}
+
 func TestPhoneNumber(t *testing.T) {
 	phone := types.NewJID("919876543210", types.DefaultUserServer)
 	lid := types.NewJID("555", types.HiddenUserServer)

@@ -55,7 +55,7 @@ func hiddenID(lookup addressLookup, addresses []types.JID) string {
 		return ""
 	}
 	for _, address := range addresses {
-		if address.Server != types.DefaultUserServer && address.Server != types.HostedServer {
+		if address.User == "" || (address.Server != types.DefaultUserServer && address.Server != types.HostedServer) {
 			continue
 		}
 		found, err := lookup.GetLIDForPN(context.Background(), types.NewJID(address.User, types.DefaultUserServer))
