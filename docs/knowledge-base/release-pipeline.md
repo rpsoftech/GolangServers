@@ -8,7 +8,7 @@ Reference for `utility/deploy` and `.github/workflows/release.yml`.
 
 1. **Resolve versions**: one lookup per component, in parallel.
 2. **Build**: builds are grouped by target (GOOS/GOARCH). Go caches compiled packages per GOOS/GOARCH, so the components of one target build one after another and reuse the compiled libraries; up to `-parallel` (default 3) target groups build at once.
-3. **Publish**: only if every build succeeded. Uploads and KV writes run up to 4 at a time.
+3. **Publish**: only if every build succeeded. Uploads and KV writes run up to 4 at a time. A key-value call that gets no answer in 30 seconds, a 429 or a 5xx is tried 3 times in all.
 
 A failed build publishes nothing. Before this change, a failure on a late target left earlier targets live at the new version.
 

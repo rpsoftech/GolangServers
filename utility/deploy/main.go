@@ -387,25 +387,15 @@ func resolveVersion(comp Component, opts options) (int, error) {
 // is published yet. Any other failure is an error: guessing low here would
 // publish a version every install ignores.
 func getPublishedVersion(kvKey string) (int, error) {
-	req, err := http.NewRequest(http.MethodGet, KeyValueURL+kvKey, nil)
-	if err != nil {
-		return 0, err
-	}
-	setCommonHeaders(req)
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	status, body, err := kvRequest(http.MethodGet, KeyValueURL+kvKey, nil, "")
 	if err != nil {
 		return 0, fmt.Errorf("read %s: %w", kvKey, err)
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusNotFound {
+	if status == http.StatusNotFound {
 		return 0, nil
 	}
-	if resp.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("read %s: HTTP %d", kvKey, resp.StatusCode)
-	}
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return 0, fmt.Errorf("read %s: %w", kvKey, err)
+	if status != http.StatusOK {
+		return 0, fmt.Errorf("read %s: HTTP %d", kvKey, status)
 	}
 	if len(bytes.TrimSpace(body)) == 0 || string(bytes.TrimSpace(body)) == "null" {
 		return 0, nil
@@ -422,21 +412,12 @@ func putKV(kvKey string, entry updater.KVResponse, kvToken string) error {
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, KeyValueURL+kvKey, bytes.NewReader(data))
+	status, body, err := kvRequest(http.MethodPost, KeyValueURL+kvKey, data, kvToken)
 	if err != nil {
 		return err
 	}
-	setCommonHeaders(req)
-	req.Header.Set("Authorization", "Bearer "+kvToken)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("KV returned %d: %s", resp.StatusCode, body)
+	if status != http.StatusOK {
+		return fmt.Errorf("KV returned %d: %s", status, body)
 	}
 	return nil
 }
