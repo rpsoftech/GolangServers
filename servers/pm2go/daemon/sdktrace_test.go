@@ -7,12 +7,15 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -52,6 +55,62 @@ type result struct {
 	duration time.Duration
 }
 
+// startTraceServer starts the example app as "svc" and returns its address once
+// it answers. The app binds the port itself, so the port cannot be held for it:
+// when the app reports that somebody else took it, start again on the next one
+// from pick. Any other failure ends the test.
+func startTraceServer(t *testing.T, m *Manager, client *http.Client, pick func() string) string {
+	t.Helper()
+	for range 5 {
+		addr, errLog := pick(), filepath.Join(t.TempDir(), "err.log")
+		if _, err := m.Start(common.StartParams{Config: common.AppConfig{Name: "svc", Script: traceApp(t), Cwd: t.TempDir(), Instances: 1, KillTimeoutMs: 4000, ErrorFile: errLog,
+			Env: map[string]string{"EXAMPLE_ADDR": addr, "EXAMPLE_FAST_MS": "100", "EXAMPLE_SLOW_MS": "400", "EXAMPLE_SLOW_THRESHOLD_MS": "300",
+				"EXAMPLE_STATS_MS": "100", "EXAMPLE_SAMPLE": "1"}}}); err != nil {
+			t.Fatal(err)
+		}
+		taken := false
+		sdkEventually(t, "the example server", func() bool {
+			if b, _ := os.ReadFile(errLog); strings.Contains(string(b), syscall.EADDRINUSE.Error()) {
+				taken = true
+				return true
+			}
+			r, err := client.Get("http://" + addr + "/upstream/0")
+			if err != nil {
+				return false
+			}
+			defer r.Body.Close()
+			b, _ := io.ReadAll(r.Body)
+			return r.StatusCode == 200 && string(b) == `{"id":"0"}`
+		})
+		if !taken {
+			return addr
+		}
+		t.Logf("%s was taken, trying another port", addr)
+		if _, err := m.Delete("svc"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Fatal("no free port for the example server in 5 attempts")
+	return ""
+}
+
+func TestTraceServerMovesOffATakenPort(t *testing.T) {
+	m := sdkManager(t)
+	other := httptest.NewServer(http.NotFoundHandler()) // somebody else got the first port
+	defer other.Close()
+	taken := other.Listener.Addr().String()
+	picks := 0
+	addr := startTraceServer(t, m, &http.Client{Timeout: 30 * time.Second}, func() string {
+		if picks++; picks == 1 {
+			return taken
+		}
+		return freeAddr(t)
+	})
+	if picks < 2 || addr == taken {
+		t.Fatalf("server on %s after %d picks, want another port than %s", addr, picks, taken)
+	}
+}
+
 // TestTracingEndToEnd runs the real example app under a real daemon, sends
 // requests with a test client that keeps its own record, and compares the
 // statistics the hub computes from what arrived: count, error rate, rps and
@@ -67,24 +126,8 @@ func TestTracingEndToEnd(t *testing.T) {
 	tracing := hub.NewTracing(st)
 	m.SetTraceHooks(func(tr common.TraceReport) { tracing.OnTrace("box", tr) }, func(s common.RouteStatsReport) { tracing.OnRouteStats("box", s) })
 
-	addr := freeAddr(t)
-	startSDKApp := func() {
-		if _, err := m.Start(common.StartParams{Config: common.AppConfig{Name: "svc", Script: traceApp(t), Cwd: t.TempDir(), Instances: 1, KillTimeoutMs: 4000,
-			Env: map[string]string{"EXAMPLE_ADDR": addr, "EXAMPLE_FAST_MS": "100", "EXAMPLE_SLOW_MS": "400", "EXAMPLE_SLOW_THRESHOLD_MS": "300",
-				"EXAMPLE_STATS_MS": "100", "EXAMPLE_SAMPLE": "1"}}}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	startSDKApp()
 	client := &http.Client{Timeout: 30 * time.Second}
-	sdkEventually(t, "the example server", func() bool {
-		r, err := client.Get("http://" + addr + "/upstream/0")
-		if err != nil {
-			return false
-		}
-		r.Body.Close()
-		return r.StatusCode == 200
-	})
+	addr := startTraceServer(t, m, client, func() string { return freeAddr(t) })
 	sdkEventually(t, "the app to connect to the daemon", func() bool {
 		i, ok := infoOf(m, "svc", 0)
 		return ok && len(i.Custom) > 0
