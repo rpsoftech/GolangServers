@@ -28,6 +28,8 @@ type (
 		PortalURL string `json:"portalUrl"`
 		// Secret goes out in the X-Webhook-Secret header. Never log it.
 		Secret string `json:"secret"`
+		// GroupMessages also reports messages in groups. Off when missing.
+		GroupMessages bool `json:"groupMessages,omitempty"`
 	}
 	// IServerConfig is shared between HTTP handlers and whatsmeow event
 	// goroutines. Access Tokens and JID only through the methods below.
@@ -89,7 +91,7 @@ func (sc *IServerConfig) readWebhooks(dat []byte) {
 	for token, entry := range entries {
 		var webhook WebhookConfig
 		if json.Unmarshal(entry, &webhook) != nil {
-			log.Printf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret", MaskToken(token))
+			log.Printf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret, and groupMessages, if there, true or false", MaskToken(token))
 			continue
 		}
 		sc.Webhooks[token] = webhook

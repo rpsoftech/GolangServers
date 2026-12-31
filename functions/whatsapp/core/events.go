@@ -16,9 +16,11 @@ import (
 // goroutine that reads from WhatsApp or sends, so it must return quickly.
 var EventTap func(connection *WhatsappConnection, evt any)
 
-// phoneLookup finds the phone number behind a hidden user id (LID).
-type phoneLookup interface {
+// addressLookup finds the phone number behind a hidden user id (LID) and the
+// other way round.
+type addressLookup interface {
 	GetPNForLID(ctx context.Context, lid types.JID) (types.JID, error)
+	GetLIDForPN(ctx context.Context, number types.JID) (types.JID, error)
 }
 
 // PhoneNumber returns the phone number, digits with the country code, of the
@@ -26,14 +28,46 @@ type phoneLookup interface {
 // (LID); those are looked up in the device store. It returns "" when no
 // address leads to a number.
 func (connection *WhatsappConnection) PhoneNumber(addresses ...types.JID) string {
-	var lookup phoneLookup
-	if client := connection.getClient(); client != nil && client.Store != nil {
-		lookup = client.Store.LIDs
-	}
-	return phoneNumber(lookup, addresses)
+	return phoneNumber(connection.addressLookup(), addresses)
 }
 
-func phoneNumber(lookup phoneLookup, addresses []types.JID) string {
+// LID returns the hidden id, like 123@lid, of the first address that has one.
+// A phone number is looked up in the device store. It returns "" when no
+// address leads to a hidden id.
+func (connection *WhatsappConnection) LID(addresses ...types.JID) string {
+	return hiddenID(connection.addressLookup(), addresses)
+}
+
+// addressLookup returns the device store, or nil without one.
+func (connection *WhatsappConnection) addressLookup() addressLookup {
+	if client := connection.getClient(); client != nil && client.Store != nil && client.Store.LIDs != nil {
+		return client.Store.LIDs
+	}
+	return nil
+}
+
+func hiddenID(lookup addressLookup, addresses []types.JID) string {
+	for _, address := range addresses {
+		if address.User != "" && (address.Server == types.HiddenUserServer || address.Server == types.HostedLIDServer) {
+			return types.NewJID(address.User, types.HiddenUserServer).String()
+		}
+	}
+	if lookup == nil {
+		return ""
+	}
+	for _, address := range addresses {
+		if address.Server != types.DefaultUserServer && address.Server != types.HostedServer {
+			continue
+		}
+		found, err := lookup.GetLIDForPN(context.Background(), types.NewJID(address.User, types.DefaultUserServer))
+		if err == nil && found.User != "" {
+			return types.NewJID(found.User, types.HiddenUserServer).String()
+		}
+	}
+	return ""
+}
+
+func phoneNumber(lookup addressLookup, addresses []types.JID) string {
 	for _, address := range addresses {
 		switch address.Server {
 		case types.DefaultUserServer, types.HostedServer, types.LegacyUserServer:

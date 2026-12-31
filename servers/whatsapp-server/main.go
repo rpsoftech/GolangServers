@@ -53,7 +53,7 @@ func main() {
 		whatsapp_config.WhatsappNumberConfigMap.TokensSnapshot(),
 	))
 	whatsapp_core.EventTap = func(connection *whatsapp_core.WhatsappConnection, evt any) {
-		webhooks.HandleEvent(connection.Token, connection.PhoneNumber, evt)
+		webhooks.HandleEvent(connection.Token, connection, evt)
 	}
 
 	if whatsapp_config.Env.AUTO_CONNECT_TO_WHATSAPP {

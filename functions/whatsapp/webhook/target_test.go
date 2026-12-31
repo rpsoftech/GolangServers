@@ -51,6 +51,15 @@ func TestBadSettingTurnsOffOnlyThatToken(t *testing.T) {
 	}
 }
 
+func TestGroupMessagesAreOffByDefault(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		got, err := parseTarget(whatsapp_interfaces.WebhookConfig{PortalURL: "https://portal.example.com", Secret: "s", GroupMessages: on})
+		if err != nil || got.groupMessages != on {
+			t.Errorf("groupMessages %v gave %v, %v", on, got.groupMessages, err)
+		}
+	}
+}
+
 func TestSettingOfAnUnknownTokenIsLoggedAndLeftOut(t *testing.T) {
 	out := captureLog(t)
 	config := whatsapp_interfaces.WebhookConfig{PortalURL: "https://portal.example.com", Secret: testSecret}

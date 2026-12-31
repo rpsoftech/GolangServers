@@ -1,6 +1,7 @@
 package whatsapp_webhook
 
 import (
+	"cmp"
 	"log"
 
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
@@ -17,32 +18,48 @@ const (
 type (
 	incomingMessage struct {
 		MessageID string `json:"message_id"`
+		// From is empty when only the LID is known. Never put the LID here: a
+		// portal that keeps only the digits would take it for a phone number.
 		From      string `json:"from"`
 		Name      string `json:"name"`
 		Text      string `json:"text"`
 		Timestamp int64  `json:"timestamp"`
+		messageOrigin
 	}
 	outgoingMessage struct {
 		MessageID string `json:"message_id"`
+		// To is the group for a message in a group, and empty like From.
 		To        string `json:"to"`
 		Text      string `json:"text"`
 		Timestamp int64  `json:"timestamp"`
+		messageOrigin
 	}
-	// phoneOf returns the phone number behind the first address that has
-	// one, or "".
-	phoneOf func(addresses ...types.JID) string
+	// messageOrigin says where a message belongs.
+	messageOrigin struct {
+		// LID is the hidden id of the other person, or "".
+		LID string `json:"lid"`
+		// GroupID is the group, or "" for a chat with one person.
+		GroupID string `json:"group_id"`
+		FromMe  bool   `json:"from_me"`
+	}
+	// AddressBook finds the phone number and the hidden id (LID) behind the
+	// first address that leads to one. Both return "" when there is none.
+	AddressBook interface {
+		PhoneNumber(addresses ...types.JID) string
+		LID(addresses ...types.JID) string
+	}
 )
 
 // HandleEvent reports an event of token's number, when token has a
 // webhook and the event is one the portal wants. It does not wait for the
 // portal.
-func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
+func (d *Dispatcher) HandleEvent(token string, book AddressBook, evt any) {
 	if !d.Enabled(token) {
 		return
 	}
 	switch evt := evt.(type) {
 	case *events.Message:
-		d.handleMessage(token, phone, evt)
+		d.handleMessage(token, book, evt)
 	case *events.Receipt:
 		d.handleReceipt(token, evt)
 	case *whatsapp_core.SendStarted:
@@ -57,38 +74,57 @@ func (d *Dispatcher) HandleEvent(token string, phone phoneOf, evt any) {
 // handleMessage reports a message to the number, or one sent by hand from the
 // phone or another linked device. WhatsApp does not play back the messages
 // this server sends itself.
-func (d *Dispatcher) handleMessage(token string, phone phoneOf, evt *events.Message) {
+func (d *Dispatcher) handleMessage(token string, book AddressBook, evt *events.Message) {
 	info := &evt.Info
-	if !isDirect(&info.MessageSource) || evt.IsEdit || info.Edit != types.EditAttributeEmpty {
+	inGroup := isGroup(&info.MessageSource)
+	if inGroup && !d.destinations[token].groupMessages {
+		return
+	}
+	if !(inGroup || isDirect(&info.MessageSource)) || evt.IsEdit || info.Edit != types.EditAttributeEmpty {
 		return
 	}
 	text, ok := messageText(evt.Message)
 	if !ok {
 		return
 	}
+	origin := messageOrigin{FromMe: info.IsFromMe}
+	if inGroup {
+		origin.GroupID = info.Chat.String()
+	}
 	if info.IsFromMe {
-		to := phone(info.Chat, info.RecipientAlt)
-		if to == "" {
-			log.Printf("[webhook] %s %s dropped: no phone number for %s", callOutgoing, info.ID, info.Chat)
-			return
+		to := origin.GroupID
+		if !inGroup {
+			to, origin.LID = book.PhoneNumber(info.Chat, info.RecipientAlt), book.LID(info.Chat, info.RecipientAlt)
+			if to == "" && origin.LID == "" {
+				log.Printf("[webhook] %s %s dropped: no phone number and no LID for %s", callOutgoing, info.ID, info.Chat)
+				return
+			}
+			// A note to oneself is not an answer to a visitor.
+			if info.Chat.User == info.Sender.User ||
+				(to != "" && to == book.PhoneNumber(info.Sender, info.SenderAlt)) ||
+				(origin.LID != "" && origin.LID == book.LID(info.Sender, info.SenderAlt)) {
+				return
+			}
 		}
-		// A note to oneself is not an answer to a visitor.
-		if info.Chat.User == info.Sender.User || phone(info.Sender, info.SenderAlt) == to {
-			return
-		}
-		d.enqueue(token, callOutgoing, to, info.ID, outgoingMessage{
-			MessageID: info.ID, To: to, Text: text, Timestamp: info.Timestamp.Unix(),
+		d.enqueue(token, callOutgoing, cmp.Or(to, origin.LID), info.ID, outgoingMessage{
+			MessageID: info.ID, To: to, Text: text, Timestamp: info.Timestamp.Unix(), messageOrigin: origin,
 		})
 		return
 	}
-	from := phone(info.Sender, info.SenderAlt)
-	if from == "" {
-		log.Printf("[webhook] %s %s dropped: no phone number for %s", callIncoming, info.ID, info.Sender)
+	from := book.PhoneNumber(info.Sender, info.SenderAlt)
+	origin.LID = book.LID(info.Sender, info.SenderAlt)
+	if from == "" && origin.LID == "" {
+		log.Printf("[webhook] %s %s dropped: no phone number and no LID for %s", callIncoming, info.ID, info.Sender)
 		return
 	}
-	d.enqueue(token, callIncoming, from, info.ID, incomingMessage{
-		MessageID: info.ID, From: from, Name: info.PushName, Text: text, Timestamp: info.Timestamp.Unix(),
+	d.enqueue(token, callIncoming, cmp.Or(origin.GroupID, from, origin.LID), info.ID, incomingMessage{
+		MessageID: info.ID, From: from, Name: info.PushName, Text: text, Timestamp: info.Timestamp.Unix(), messageOrigin: origin,
 	})
+}
+
+// isGroup reports whether a message is from a person in a group.
+func isGroup(source *types.MessageSource) bool {
+	return source.Chat.Server == types.GroupServer && !source.Sender.IsBot()
 }
 
 // isDirect reports whether a message or receipt belongs to a chat with one

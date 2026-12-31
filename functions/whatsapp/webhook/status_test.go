@@ -84,10 +84,10 @@ func TestStatusWaitsAndKeepsOrder(t *testing.T) {
 	d := newTestDispatcher(t, p)
 	d.statusDelay = 200 * time.Millisecond
 	start := time.Now()
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "ID1"))
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeDelivered, "ID1"))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
 
 	for _, want := range []string{"sent", "delivered", "read"} {
 		if got := p.next(t); !strings.Contains(got.body, want) {
@@ -104,13 +104,13 @@ func TestStatusWaitsAndKeepsOrder(t *testing.T) {
 func TestStatusWaitsForTheEndOfTheSendCall(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "AUDIO", Timestamp: sentAt})
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "AUDIO"))
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.MessageSent{ID: "AUDIO", Timestamp: sentAt})
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeDelivered, "AUDIO"))
 	drain(t, d)
 	if len(p.calls) != 0 {
 		t.Fatalf("the portal got %+v before the send call was over", p.calls)
 	}
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"AUDIO", "TEXT"}})
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{"AUDIO", "TEXT"}})
 	drain(t, d)
 	want := []string{
 		`{"message_id":"AUDIO","status":"sent","timestamp":1798349400}`,
@@ -131,18 +131,18 @@ func TestReceiptDuringTheSendIsHeld(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			p := newPortal(t, nil)
 			d := newTestDispatcher(t, p)
-			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendStarted{ID: "ID1"})
-			d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, "ID1"))
+			d.HandleEvent(testToken, noPairs, &whatsapp_core.SendStarted{ID: "ID1"})
+			d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeDelivered, "ID1"))
 			want := []string{"delivered"}
 			if confirmed {
-				d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
+				d.HandleEvent(testToken, noPairs, &whatsapp_core.MessageSent{ID: "ID1", Timestamp: sentAt})
 				want = []string{"sent", "delivered"}
 			}
 			drain(t, d)
 			if len(p.calls) != 0 {
 				t.Fatalf("the portal got %+v before the send call was over", p.calls)
 			}
-			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
+			d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{"ID1"}})
 			for _, status := range want {
 				if got := p.next(t); !strings.Contains(got.body, status) {
 					t.Errorf("got %s, want status %s", got.body, status)
@@ -163,7 +163,7 @@ func TestStatusKeepsItsDelayAtShutdown(t *testing.T) {
 	d.statusDelay = 300 * time.Millisecond
 	d.Flush()
 	start := time.Now()
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "ID1"))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	d.Close(ctx)
@@ -178,7 +178,7 @@ func TestCloseEndsInTimeWithAWaitingStatus(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
 	d.statusDelay = time.Hour
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "ID1"))
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 	d.Close(ctx)
@@ -194,8 +194,8 @@ func TestStatusesLeaveRoomForMessages(t *testing.T) {
 	p := newPortal(t, nil)
 	d := newTestDispatcher(t, p)
 	d.destinations[testToken].statuses.pending = maxPendingStatus
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
-	d.HandleEvent(testToken, testPhone, toStall(text("hi")))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, noPairs, toStall(text("hi")))
 	drain(t, d)
 	if len(p.calls) != 1 || !strings.HasSuffix(p.calls[0].path, "/incoming") {
 		t.Errorf("the portal got %+v, want only the message", p.calls)
@@ -228,14 +228,14 @@ func TestReceiptAtTheEndOfTheSendCallKeepsOrder(t *testing.T) {
 
 	for i := range messages {
 		id := strconv.Itoa(i)
-		d.HandleEvent(testToken, testPhone, &whatsapp_core.SendStarted{ID: id})
-		d.HandleEvent(testToken, testPhone, &whatsapp_core.MessageSent{ID: id, Timestamp: sentAt})
+		d.HandleEvent(testToken, noPairs, &whatsapp_core.SendStarted{ID: id})
+		d.HandleEvent(testToken, noPairs, &whatsapp_core.MessageSent{ID: id, Timestamp: sentAt})
 		var both sync.WaitGroup
 		both.Go(func() {
-			d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
+			d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
 		})
 		both.Go(func() {
-			d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeDelivered, id))
+			d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeDelivered, id))
 		})
 		both.Wait()
 	}

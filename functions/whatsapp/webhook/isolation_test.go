@@ -66,12 +66,12 @@ func TestHungPortalDoesNotHoldUpAnotherToken(t *testing.T) {
 	for i := range 3 * maxParallel {
 		id := fmt.Sprintf("ID%d", i)
 		d.enqueue(hungToken, callIncoming, id, id, nil)
-		d.HandleEvent(hungToken, testPhone, receipt(types.ReceiptTypeRead, id))
+		d.HandleEvent(hungToken, noPairs, receipt(types.ReceiptTypeRead, id))
 	}
 	waitFor(t, started, maxParallel+maxParallelStatus) // every slot of the token is taken
 
-	d.HandleEvent(testToken, testPhone, toStall(text("hi")))
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "ID1"))
+	d.HandleEvent(testToken, noPairs, toStall(text("hi")))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "ID1"))
 	healthy.next(t)
 	healthy.next(t)
 }
@@ -83,11 +83,11 @@ func TestHungStatusesDoNotHoldUpMessages(t *testing.T) {
 	closeNow(t, d)
 
 	for i := range 3 * maxParallel {
-		d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, fmt.Sprintf("ID%d", i)))
+		d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, fmt.Sprintf("ID%d", i)))
 	}
 	waitFor(t, started, maxParallelStatus)
 
-	d.HandleEvent(testToken, testPhone, toStall(text("hi")))
+	d.HandleEvent(testToken, noPairs, toStall(text("hi")))
 	select {
 	case path := <-started:
 		if !strings.HasSuffix(path, "/"+callIncoming) {

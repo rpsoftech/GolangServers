@@ -6,7 +6,8 @@
     "webhooks": {
         "XXXXXXAAAXXXXXXX": {
             "portalUrl": "https://portal.example.com",
-            "secret": ""
+            "secret": "",
+            "groupMessages": false
         }
     }
 }
