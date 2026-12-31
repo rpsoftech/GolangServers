@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/rpsoftech/golang-servers/env"
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
+	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 )
@@ -266,5 +267,35 @@ func TestAllowOnlyValidLoggedInWhatsapp(t *testing.T) {
 	r := do(t, app, loggedOutToken, "203.0.113.7", true)
 	if r.status != http.StatusUnauthorized || r.err.Name != "ERROR_CONNECTION_LOGGED_OUT" {
 		t.Fatalf("logged-out token: status, name = %d, %q; want 401, ERROR_CONNECTION_LOGGED_OUT", r.status, r.err.Name)
+	}
+}
+
+// The number in the config stays empty after a QR scan, so a connection that
+// is up counts.
+func TestConnectedTokenWithEmptyNumberPasses(t *testing.T) {
+	setup(t, false, defaultTokens())
+	old := isConnected
+	t.Cleanup(func() { isConnected = old })
+	isConnected = func(token string) bool { return token == loggedOutToken }
+
+	if r := do(t, newApp(AllowOnlyValidLoggedInWhatsapp), loggedOutToken, "203.0.113.7", true); r.status != http.StatusOK {
+		t.Fatalf("status = %d, want 200 (body %s)", r.status, r.body)
+	}
+}
+
+func TestIsConnectedNeedsAConnectionThatIsUp(t *testing.T) {
+	const token = "is-connected-test"
+	t.Cleanup(func() { whatsapp_core.ConnectionMap.Delete(token) })
+	if isConnected(token) {
+		t.Error("a token without a connection counts as connected")
+	}
+	whatsapp_core.ConnectionMap.Reserve(token)
+	if isConnected(token) {
+		t.Error("a reserved token counts as connected")
+	}
+	// A new connection waits for a QR scan.
+	whatsapp_core.ConnectionMap.Set(token, &whatsapp_core.WhatsappConnection{Token: token})
+	if isConnected(token) {
+		t.Error("a connection that waits for a QR scan counts as connected")
 	}
 }
