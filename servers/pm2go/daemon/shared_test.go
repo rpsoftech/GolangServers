@@ -3,6 +3,8 @@
 package daemon
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,6 +14,7 @@ import (
 	"path/filepath"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -63,6 +66,9 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
+// freeAddr returns an address that was free a moment ago. Anything may take the
+// port before it is bound again, so a caller must cope with "address already in
+// use" (see startTraceServer). For an app with a shared socket use sharedCfg.
 func freeAddr(t *testing.T) string {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -73,12 +79,29 @@ func freeAddr(t *testing.T) string {
 	return l.Addr().String()
 }
 
-func sharedCfg(t *testing.T, name string, instances int) (common.AppConfig, string) {
-	addr := freeAddr(t)
+// sharedCfg returns the config of an app with a shared socket, and its address.
+// The socket is already open and registered in m under the app name, so Start
+// uses it as is: the port is never free in between, and nobody can take it.
+func sharedCfg(t *testing.T, m *Manager, name string, instances int) (common.AppConfig, string) {
+	t.Helper()
+	sl, err := openShared("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.FileListener(sl.file) // a duplicate, only to read the real port
+	if err != nil {
+		sl.close()
+		t.Fatal(err)
+	}
+	sl.addr = ln.Addr().String()
+	ln.Close()
+	m.lns.mu.Lock()
+	m.lns.m[name] = sl
+	m.lns.mu.Unlock()
 	return common.AppConfig{
 		Name: name, Script: sharedApp(t), Cwd: t.TempDir(), Instances: instances,
-		Listen: addr, WaitReady: true, KillTimeoutMs: 4000,
-	}, addr
+		Listen: sl.addr, WaitReady: true, KillTimeoutMs: 4000,
+	}, sl.addr
 }
 
 var noKeepAlive = &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{DisableKeepAlives: true}}
@@ -117,9 +140,68 @@ func allOnline(t *testing.T, m *Manager, name string, n int) {
 	t.Fatalf("%s: %d instances not online", name, n)
 }
 
+// The port of sharedCfg must not be free between the pick and the start: another
+// process that gets it there makes Start fail with "address already in use".
+func TestSharedCfgPortCannotBeTaken(t *testing.T) {
+	m := testManager(t)
+	cfg, addr := sharedCfg(t, m, "held", 1)
+	if thief, err := net.Listen("tcp", addr); err == nil {
+		defer thief.Close()
+		t.Errorf("%s was free before the start", addr)
+	}
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Fatal(err)
+	}
+	allOnline(t, m, "held", 1)
+	if _, err := get(addr); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Start itself opens the socket of an app it does not know yet, and reports a
+// taken port to the caller. sharedCfg skips that step, so it is tested here.
+func TestStartOpensTheSharedSocket(t *testing.T) {
+	m := testManager(t)
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+	cfg := common.AppConfig{Name: "own", Script: sharedApp(t), Cwd: t.TempDir(), Instances: 1,
+		Listen: taken.Addr().String(), WaitReady: true, KillTimeoutMs: 4000}
+	if _, err := m.Start(common.StartParams{Config: cfg}); !errors.Is(err, syscall.EADDRINUSE) {
+		t.Fatalf("start on a taken port: err = %v, want address in use", err)
+	}
+	if n := len(m.List()); n != 0 {
+		t.Fatalf("%d processes added though the port was taken", n)
+	}
+
+	// A unix socket path in a new directory cannot be taken by anybody else.
+	dir, err := os.MkdirTemp("", "pg") // t.TempDir can be too long for a socket path
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	sock := filepath.Join(dir, "s")
+	cfg.Listen = "unix:" + sock
+	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
+		t.Fatal(err)
+	}
+	allOnline(t, m, "own", 1)
+	c := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{DisableKeepAlives: true,
+		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", sock)
+		}}}
+	resp, err := c.Get("http://app/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+}
+
 func TestSharedSocketServedByManyPids(t *testing.T) {
 	m := testManager(t)
-	cfg, addr := sharedCfg(t, "web", 3)
+	cfg, addr := sharedCfg(t, m, "web", 3)
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +233,7 @@ func TestSharedSocketServedByManyPids(t *testing.T) {
 
 func TestReloadDropsNoRequests(t *testing.T) {
 	m := testManager(t)
-	cfg, addr := sharedCfg(t, "web", 2)
+	cfg, addr := sharedCfg(t, m, "web", 2)
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +293,7 @@ func TestReloadDropsNoRequests(t *testing.T) {
 
 func TestWaitReadyNeverSignalsIsKilled(t *testing.T) {
 	m := testManager(t)
-	cfg, _ := sharedCfg(t, "mute", 1)
+	cfg, _ := sharedCfg(t, m, "mute", 1)
 	cfg.Env = map[string]string{"APP_NO_READY": "1"}
 	cfg.ListenTimeoutMs = 400
 	cfg.MaxRestarts = 2
@@ -229,7 +311,7 @@ func TestWaitReadyNeverSignalsIsKilled(t *testing.T) {
 
 func TestWaitReadySlowAppIsWaitedFor(t *testing.T) {
 	m := testManager(t)
-	cfg, addr := sharedCfg(t, "slow", 1)
+	cfg, addr := sharedCfg(t, m, "slow", 1)
 	cfg.Env = map[string]string{"APP_START_DELAY_MS": "900"}
 	cfg.ListenTimeoutMs = 5000
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
@@ -250,7 +332,7 @@ func TestWaitReadySlowAppIsWaitedFor(t *testing.T) {
 
 func TestReloadFailureKeepsOldInstance(t *testing.T) {
 	m := testManager(t)
-	cfg, addr := sharedCfg(t, "keep", 1)
+	cfg, addr := sharedCfg(t, m, "keep", 1)
 	cfg.ListenTimeoutMs = 600
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
@@ -322,7 +404,7 @@ func fdsAtMost(t *testing.T, limit int, after string) {
 func TestNoFDLeakOnDeleteAndScale(t *testing.T) {
 	m := testManager(t)
 	base := settledFDs(t)
-	cfg, addr := sharedCfg(t, "leak", 2)
+	cfg, addr := sharedCfg(t, m, "leak", 2)
 	if _, err := m.Start(common.StartParams{Config: cfg}); err != nil {
 		t.Fatal(err)
 	}
@@ -337,15 +419,29 @@ func TestNoFDLeakOnDeleteAndScale(t *testing.T) {
 	if _, err := m.Scale("leak", 0); err != nil {
 		t.Fatal(err)
 	}
-	// The socket must be closed: nothing listens and the port can be bound again.
-	l, err := net.Listen("tcp", addr)
-	if err != nil {
-		t.Fatalf("port still held after scale to zero: %v", err)
+	// The socket must be closed: the daemon dropped it and the port can be bound
+	// again. Another program may hold the freed port for a moment; a leaked
+	// socket holds it for good.
+	m.lns.mu.Lock()
+	held := m.lns.m["leak"] != nil
+	m.lns.mu.Unlock()
+	if held {
+		t.Fatal("shared socket still registered after scale to zero")
 	}
-	l.Close()
+	eventually(t, generous, "the port to be free after scale to zero", func() bool {
+		l, err := net.Listen("tcp", addr)
+		if errors.Is(err, syscall.EADDRINUSE) {
+			return false
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		l.Close()
+		return true
+	})
 	fdsAtMost(t, base, "scale to zero")
 
-	cfg2, _ := sharedCfg(t, "leak2", 2)
+	cfg2, _ := sharedCfg(t, m, "leak2", 2)
 	if _, err := m.Start(common.StartParams{Config: cfg2}); err != nil {
 		t.Fatal(err)
 	}
