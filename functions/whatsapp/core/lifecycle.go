@@ -85,11 +85,12 @@ func (connection *WhatsappConnection) connectOrRelease() {
 	client := connection.getClient()
 	paired := client.Store.ID != nil
 
-	connection.ConnectAndGetQRCode()
+	err := connection.ConnectAndGetQRCode()
 
-	// A paired device should now hold an open socket. A new device returns
-	// once the QR channel closes; its Store.ID is set only if pairing worked.
-	failed := !client.IsConnected()
+	// Without an error a paired device is connected or still trying, so an
+	// open socket is no condition. A new device returns once the QR channel
+	// closes; its Store.ID is set only if pairing worked.
+	failed := err != nil
 	if !paired {
 		failed = client.Store.ID == nil
 	}
