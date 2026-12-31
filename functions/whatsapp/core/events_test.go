@@ -26,13 +26,55 @@ func (f fakeLookup) GetPNForLID(_ context.Context, lid types.JID) (types.JID, er
 	return types.JID{}, nil
 }
 
+func (f fakeLookup) GetLIDForPN(_ context.Context, number types.JID) (types.JID, error) {
+	if number.Server != types.DefaultUserServer {
+		return types.JID{}, errors.New("not a phone number")
+	}
+	for lid, known := range f {
+		if known == number.User {
+			return types.NewJID(lid, types.HiddenUserServer), nil
+		}
+	}
+	return types.JID{}, nil
+}
+
+func TestLID(t *testing.T) {
+	phone := types.NewJID("911111111111", types.DefaultUserServer)
+	device := types.NewADJID("555", 0, 3)
+	device.Server = types.HiddenUserServer
+	lookup := fakeLookup{"555": "911111111111"}
+	cases := []struct {
+		name      string
+		lookup    addressLookup
+		addresses []types.JID
+		want      string
+	}{
+		{"LID", nil, []types.JID{types.NewJID("555", types.HiddenUserServer)}, "555@lid"},
+		{"LID of a linked device", nil, []types.JID{device}, "555@lid"},
+		{"hosted LID", nil, []types.JID{types.NewJID("555", types.HostedLIDServer)}, "555@lid"},
+		{"LID wins over an earlier phone number", nil, []types.JID{phone, types.NewJID("666", types.HiddenUserServer)}, "666@lid"},
+		{"phone number from the store", lookup, []types.JID{phone, {}}, "555@lid"},
+		{"hosted phone number from the store", lookup, []types.JID{types.NewJID("911111111111", types.HostedServer)}, "555@lid"},
+		{"unknown phone number", fakeLookup{}, []types.JID{phone}, ""},
+		{"phone number without a store", nil, []types.JID{phone}, ""},
+		{"group", lookup, []types.JID{types.NewJID("555", types.GroupServer)}, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := hiddenID(tc.lookup, tc.addresses); got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestPhoneNumber(t *testing.T) {
 	phone := types.NewJID("919876543210", types.DefaultUserServer)
 	lid := types.NewJID("555", types.HiddenUserServer)
 	lookup := fakeLookup{"555": "911111111111"}
 	cases := []struct {
 		name      string
-		lookup    phoneLookup
+		lookup    addressLookup
 		addresses []types.JID
 		want      string
 	}{

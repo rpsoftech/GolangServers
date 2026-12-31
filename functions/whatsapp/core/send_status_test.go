@@ -111,7 +111,7 @@ func statusTest(t *testing.T, run func(t *testing.T, portal *statusPortal, send 
 		})
 		defer dispatcher.Close(context.Background())
 		whatsapp_core.EventTap = func(connection *whatsapp_core.WhatsappConnection, evt any) {
-			dispatcher.HandleEvent(connection.Token, connection.PhoneNumber, evt)
+			dispatcher.HandleEvent(connection.Token, connection, evt)
 		}
 		run(t, portal, func(path, body string, headless bool) string {
 			req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))

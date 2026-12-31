@@ -14,9 +14,9 @@ import (
 
 // sendWith plays the events of a send of one message.
 func sendWith(d *Dispatcher, token, id, reference, to string) {
-	d.HandleEvent(token, testPhone, &whatsapp_core.SendStarted{ID: id, Reference: reference, To: to})
-	d.HandleEvent(token, testPhone, &whatsapp_core.MessageSent{ID: id, Timestamp: sentAt})
-	d.HandleEvent(token, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
+	d.HandleEvent(token, noPairs, &whatsapp_core.SendStarted{ID: id, Reference: reference, To: to})
+	d.HandleEvent(token, noPairs, &whatsapp_core.MessageSent{ID: id, Timestamp: sentAt})
+	d.HandleEvent(token, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
 }
 
 func TestStatusBodyWithAndWithoutAReference(t *testing.T) {
@@ -48,25 +48,25 @@ func TestReferencesPerToken(t *testing.T) {
 	d.statusDelay = 0
 	d.destinations[other].references.max = 2
 
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendStarted{ID: "MINE", Reference: "a", To: "911111111111"})
-	d.HandleEvent(testToken, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{"MINE"}})
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.SendStarted{ID: "MINE", Reference: "a", To: "911111111111"})
+	d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{"MINE"}})
 	for i := range 5 {
 		id := fmt.Sprint("OTHER", i)
-		d.HandleEvent(other, testPhone, &whatsapp_core.SendStarted{ID: id, Reference: "b", To: "922222222222"})
-		d.HandleEvent(other, testPhone, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
+		d.HandleEvent(other, noPairs, &whatsapp_core.SendStarted{ID: id, Reference: "b", To: "922222222222"})
+		d.HandleEvent(other, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{id}})
 	}
 
-	d.HandleEvent(other, testPhone, receipt(types.ReceiptTypeRead, "MINE"))
+	d.HandleEvent(other, noPairs, receipt(types.ReceiptTypeRead, "MINE"))
 	if got := p.next(t); strings.Contains(got.body, "reference") {
 		t.Errorf("the other token got %s", got.body)
 	}
-	d.HandleEvent(testToken, testPhone, receipt(types.ReceiptTypeRead, "MINE"))
+	d.HandleEvent(testToken, noPairs, receipt(types.ReceiptTypeRead, "MINE"))
 	if got := p.next(t); !strings.Contains(got.body, `"reference":"a"`) {
 		t.Errorf("the reference was pushed out: %s", got.body)
 	}
 	// The oldest go first, and a status without its reference still goes out.
 	for id, known := range map[string]bool{"OTHER2": false, "OTHER4": true} {
-		d.HandleEvent(other, testPhone, receipt(types.ReceiptTypeRead, id))
+		d.HandleEvent(other, noPairs, receipt(types.ReceiptTypeRead, id))
 		if got := p.next(t); strings.Contains(got.body, `"reference":"b"`) != known || !strings.Contains(got.body, id) {
 			t.Errorf("got %s, want the reference: %v", got.body, known)
 		}

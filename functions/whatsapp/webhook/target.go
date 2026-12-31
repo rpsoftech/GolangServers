@@ -21,6 +21,8 @@ const basePath = "/api/v1/public/whatsapp/"
 type target struct {
 	baseURL string // portal address and basePath, with a trailing slash
 	secret  string
+	// groupMessages also reports messages in groups.
+	groupMessages bool
 }
 
 // parseTarget checks one webhook setting. The secret travels in a header, so
@@ -45,7 +47,7 @@ func parseTarget(config whatsapp_interfaces.WebhookConfig) (target, error) {
 	if address.Scheme != "https" && !(address.Scheme == "http" && isLoopback(address.Hostname())) {
 		return target{}, fmt.Errorf("portalUrl must start with https://, not %q", address.Scheme)
 	}
-	return target{baseURL: address.Scheme + "://" + address.Host + basePath, secret: secret}, nil
+	return target{baseURL: address.Scheme + "://" + address.Host + basePath, secret: secret, groupMessages: config.GroupMessages}, nil
 }
 
 func isLoopback(host string) bool {
@@ -63,7 +65,7 @@ func loadTargets(configs map[string]whatsapp_interfaces.WebhookConfig) map[strin
 			log.Printf("[webhook] token %s: webhook is off: %v", whatsapp_interfaces.MaskToken(token), err)
 			continue
 		}
-		log.Printf("[webhook] token %s: reporting to %s", whatsapp_interfaces.MaskToken(token), parsed.baseURL)
+		log.Printf("[webhook] token %s: reporting to %s, group messages: %v", whatsapp_interfaces.MaskToken(token), parsed.baseURL, parsed.groupMessages)
 		targets[token] = parsed
 	}
 	return targets

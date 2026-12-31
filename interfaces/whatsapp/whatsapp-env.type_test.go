@@ -173,7 +173,7 @@ func TestConcurrentAccess(t *testing.T) {
 // settings an admin typed must survive that.
 func TestSaveKeepsWebhooks(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "server.config.json")
-	content := `{"tokens":{"a":""},"webhooks":{"a":{"portalUrl":"https://portal.example.com","secret":"s1"}}}`
+	content := `{"tokens":{"a":""},"webhooks":{"a":{"portalUrl":"https://portal.example.com","secret":"s1","groupMessages":true}}}`
 	if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestSaveKeepsWebhooks(t *testing.T) {
 	sc.Save()
 
 	got := ReadConfigFileAndReturniserverConfig(path).WebhooksSnapshot()
-	want := WebhookConfig{PortalURL: "https://portal.example.com", Secret: "s1"}
+	want := WebhookConfig{PortalURL: "https://portal.example.com", Secret: "s1", GroupMessages: true}
 	if len(got) != 1 || got["a"] != want {
 		t.Fatalf("webhooks after save = %v, want %v for token a", got, want)
 	}
@@ -197,6 +197,7 @@ func TestWebhookOfTheWrongTypeIsLoggedAndKept(t *testing.T) {
 		working  int
 	}{
 		"number as secret":   {`{"badtoken":{"portalUrl":"https://portal.example.com","secret":99887766},` + good + `}`, 1},
+		"text as groups":     {`{"badtoken":{"portalUrl":"https://portal.example.com","secret":"99887766","groupMessages":"yes"},` + good + `}`, 1},
 		"text as entry":      {`{"badtoken":"https://portal.example.com",` + good + `}`, 1},
 		"list for the whole": {`["https://portal.example.com"]`, 0},
 	}

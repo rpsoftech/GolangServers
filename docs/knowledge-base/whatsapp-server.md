@@ -34,7 +34,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/thumbnail.go` | thumbnail of the caller or a generated one, `CheckThumbnail` |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
-| `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
+| `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number and LID behind an address |
 | `functions/whatsapp/core/reference.go` | `WithReference`: caller reference in the context of a send |
 | `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
 | `functions/whatsapp/webhook/status.go` | sent, delivered and read status |
@@ -87,13 +87,14 @@ In `server.config.json`, one entry per API token:
 
 ```json
 "webhooks": {
-    "<api token>": { "portalUrl": "https://portal.example.com", "secret": "<from the portal>" }
+    "<api token>": { "portalUrl": "https://portal.example.com", "secret": "<from the portal>", "groupMessages": false }
 }
 ```
 
 - **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
 - `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
 - A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens. An entry whose token is not in `tokens` (a typing mistake) is logged the same way.
+- `groupMessages` is optional and off by default. `true` also reports messages in groups, for this number only. The start log says for each number whether it is on. **Turn it on only for a portal that reads `group_id`**, see below.
 - The secret must not hold a control character: Go refuses to send such a header, so every call would fail.
 - **A value of the wrong type never deletes settings.** An entry that cannot be read is logged and off, the other entries work, and `Save` writes `webhooks` back as it was typed. The log line names the masked token, never the value.
 
@@ -101,14 +102,30 @@ In `server.config.json`, one entry per API token:
 
 | Event | Call | Body |
 |-------|------|------|
-| message to the number | `POST <portal>/api/v1/public/whatsapp/incoming` | `message_id`, `from`, `name`, `text`, `timestamp` |
-| message sent by hand | `POST <portal>/api/v1/public/whatsapp/outgoing` | `message_id`, `to`, `text`, `timestamp` |
+| message to the number | `POST <portal>/api/v1/public/whatsapp/incoming` | `message_id`, `from`, `name`, `text`, `timestamp`, `lid`, `group_id`, `from_me` |
+| message sent by hand | `POST <portal>/api/v1/public/whatsapp/outgoing` | `message_id`, `to`, `text`, `timestamp`, `lid`, `group_id`, `from_me` |
+
+```json
+{"message_id": "3EB0...", "from": "919876543210", "name": "Mehta Jewellers", "text": "Hi", "timestamp": 1798349400, "lid": "123456789012345@lid", "group_id": "", "from_me": false}
+```
+
+| Field | Value |
+|-------|-------|
+| `from`, `to` | phone number of the other person, digits with the country code. Empty when only the LID is known. For a message sent by hand in a group, `to` is the group id |
+| `lid` | hidden id of the other person, with `@lid`. In a group this is the sender. Empty when it is not known, and for a message sent by hand in a group |
+| `group_id` | the group, like `1203630...@g.us`. Empty for a chat with one person |
+| `from_me` | `true` when the message was sent by hand from the number (always so on `outgoing`), `false` on `incoming` |
+
+- `lid`, `group_id` and `from_me` came later and are always there. The older fields kept their names and meaning, so a portal that does not know the new ones can ignore them.
 
 - "By hand" is any message from the number that this server did not send: the phone, WhatsApp Web, or another program linked to the same number. WhatsApp does not play back the messages this server sends itself.
 - `text` holds the caption of a picture, video or file, and the label of a pressed button. It is empty for a picture without a caption, a voice note, a sticker, a location or a contact.
 - `timestamp` is WhatsApp's time in Unix seconds. After a time offline, WhatsApp delivers the missed messages with their old times and they are reported too.
-- Left out: notes to oneself (the "message yourself" chat), groups, status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list.
-- WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is dropped and logged, because the portal knows visitors only by number.
+- Left out: notes to oneself (the "message yourself" chat), groups (by default), status updates, channels, WhatsApp's own bots, reactions, edits, deletes, polls, and messages sent to an own broadcast list. Groups can be turned on with `groupMessages`; the rest stays out, also inside a group.
+- WhatsApp often addresses a chat by a hidden id (LID, `...@lid`). The phone number comes from the message itself or from the device store. When neither has it, the message is still reported, with an empty `from` or `to` and the `lid`. Only a message without a number and without a LID is dropped and logged.
+- **Never put a LID in `from` or `to`.** It is a long number too: the CadPortal bot keeps only the digits of `from`, so it would take the LID for a phone number and could write to a stranger. With an empty `from` it answers 400, and the server logs the message and does not try it again. To handle such a message, a portal must accept an empty `from` when `lid` is there.
+- **In a group, `from` is the person who wrote.** A portal that does not look at `group_id` takes the message for a private one, and a chat bot would answer that person in private. This is why groups are off by default. Statuses are not reported for groups, also when they are on.
+- Messages of one group go out in order, like those of one person.
 - `EventTap` runs on the goroutine that reads from WhatsApp. Never block in it; put work in the queue.
 
 ### Status (#242)
