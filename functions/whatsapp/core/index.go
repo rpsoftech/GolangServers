@@ -88,6 +88,7 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 			DeviceStore:  deviceStore,
 			SqlContainer: sqlContainer,
 		}}
+	connection.setHistorySync(client)
 	client.AddEventHandler(connection.eventHandler)
 	return connection
 }
