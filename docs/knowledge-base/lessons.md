@@ -84,3 +84,7 @@ A Python app on Windows looked started but dead. The log was empty because Pytho
 ## 2026-12 A Go program that waits in `init` gets no Ctrl+Break on Windows
 
 A Windows test program waited for `os.Interrupt` inside an `init` function and never got it, so pm2go killed it after `kill_timeout`. It looked like a fault of the new cross-session start. The event handler runs on a thread that Windows creates, and the Go runtime holds such calls back until every `init` has returned. Start test programs from `TestMain`. A control case (the same program started the ordinary way) showed that the start was not the cause: add one before changing the product.
+
+## 2026-12 `command | grep -q` under `pipefail` fails at random
+
+The hub image smoke test failed with exit code 141 although the hub was healthy and had printed its keys. `grep -q` stops reading at the first match; when `docker logs` still has a line to write it gets SIGPIPE, and `set -o pipefail` turns that into a failed step. Whether it happens depends on timing, so a rerun often passes. Store the output first and search that: `logs=$(docker logs hub 2>&1)`, then `grep -q "text" <<<"$logs"`. `pm2go-image.yml` still has one such line: a change to that file publishes a new hub image to STAGING, so fix it together with the next hub change.
