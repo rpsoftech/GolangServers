@@ -8,7 +8,9 @@ import (
 )
 
 // Reserve atomically claims token for a new connection. It returns false
-// when the token already has a connection or a pending reservation.
+// when the token already has a connection or a pending reservation. A
+// connection that WhatsApp ended for good does not count: only a new start
+// brings the number back.
 //
 // A reservation is stored as a nil entry, so Get returns (nil, true) until
 // ConnectAndGetQRCode stores the real connection. Callers of Get must check
@@ -16,7 +18,7 @@ import (
 func (cm *IWhatsappConnectionMap) Reserve(token string) bool {
 	cm.mu.Lock()
 	defer cm.mu.Unlock()
-	if _, exists := cm.connections[token]; exists {
+	if current, exists := cm.connections[token]; exists && (current == nil || current.Status() != statusStopped) {
 		return false
 	}
 	cm.connections[token] = nil

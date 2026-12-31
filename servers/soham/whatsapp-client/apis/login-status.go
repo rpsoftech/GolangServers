@@ -26,6 +26,6 @@ func LoginStatus(c fiber.Ctx) error {
 		}
 	}
 	return c.JSON(fiber.Map{
-		"status": connection.Status(),
+		"status": connection.StatusV1(),
 	})
 }

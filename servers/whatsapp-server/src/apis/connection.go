@@ -11,6 +11,7 @@ import (
 // getConnection to return a stub.
 type whatsappSender interface {
 	ReturnStatusError() error
+	ReturnStatusErrorV1() error
 	SendTextMessage(ctx context.Context, to []string, msg string) whatsapp_core.SendResults
 	SendMediaFileFromURLs(ctx context.Context, to []string, mediaURL []string, msg string)
 	SendMediaFileFromURL(ctx context.Context, to []string, mediaURL string, fileName string, msg string) whatsapp_core.SendResults

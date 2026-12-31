@@ -71,7 +71,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(number)
+	connection, err := lookupConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -107,7 +107,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(number)
+	connection, err := lookupConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -157,7 +157,7 @@ func SendMediaFile(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(number)
+	connection, err := lookupConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -218,7 +218,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(number)
+	connection, err := lookupConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -264,7 +264,7 @@ func SendMessage(c fiber.Ctx) error {
 	if len(body.Msg) == 0 {
 		return invalidInput("Message Not Found", nil)
 	}
-	connection, err := lookupConnection(token)
+	connection, err := lookupConnection(c, token)
 	if err != nil {
 		return err
 	}
@@ -314,7 +314,7 @@ func GetQrCode(c fiber.Ctx) error {
 			Name:       "ERROR_CONNECTION_NOT_FOUND",
 		}
 	}
-	err = connection.ReturnStatusError()
+	err = connection.ReturnStatusErrorV1()
 
 	if err != nil {
 		png, _ := qrcode.Encode(connection.QRCode(), qrcode.High, 512)
