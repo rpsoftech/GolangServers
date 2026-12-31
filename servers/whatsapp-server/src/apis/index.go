@@ -107,7 +107,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(c, number)
+	connection, err := lookupMediaConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -157,7 +157,7 @@ func SendMediaFile(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(c, number)
+	connection, err := lookupMediaConnection(c, number)
 	if err != nil {
 		return err
 	}
@@ -218,7 +218,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	connection, err := lookupConnection(c, number)
+	connection, err := lookupMediaConnection(c, number)
 	if err != nil {
 		return err
 	}

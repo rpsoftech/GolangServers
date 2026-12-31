@@ -21,7 +21,6 @@ import (
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
-	whatsapp_utility "github.com/rpsoftech/golang-servers/utility/whatsapp/utility"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
@@ -556,7 +555,7 @@ func buildMediaMessage(ctx context.Context, client mediaClient, fileByte []byte,
 		if err != nil {
 			return nil, nil, err
 		}
-		jpegThumbnail, err := utility_functions.ImageThumbnail(fileByte)
+		jpegThumbnail, err := imageThumbnail(ctx, fileByte)
 		if err != nil {
 			AppendToOutPutFile(fmt.Sprintf("%s,false,Error While Generating Thumbnail %#v\n", fileName, err))
 		}
@@ -594,7 +593,7 @@ func buildMediaMessage(ctx context.Context, client mediaClient, fileByte []byte,
 			},
 		}, text, nil
 	case strings.Contains(extensionName, "video"):
-		thumbBytes, _ := utility_functions.GenerateVideoThumbnail(fileByte, fileName)
+		thumbBytes, _ := videoThumbnail(ctx, fileByte, fileName)
 		resp, err := client.Upload(ctx, fileByte, whatsmeow.MediaVideo)
 		if err != nil {
 			return nil, nil, err
@@ -633,11 +632,9 @@ func buildMediaMessage(ctx context.Context, client mediaClient, fileByte []byte,
 				FileLength:    &resp.FileLength,
 			},
 		}
-		if strings.Contains(extensionName, "pdf") {
-			thumb, err := whatsapp_utility.ExtractFirstPage(fileByte)
-			if err == nil && len(thumb) > 0 {
-				message.DocumentMessage.JPEGThumbnail = thumb
-			}
+		thumb, err := documentThumbnail(ctx, fileByte, extensionName)
+		if err == nil && len(thumb) > 0 {
+			message.DocumentMessage.JPEGThumbnail = thumb
 		}
 		return message, nil, nil
 	}
