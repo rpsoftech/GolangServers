@@ -12,6 +12,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
 - `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1` and differ only in the answer. Connecting and the QR code stay under `/v1`.
 - A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
+- Every send, `/v1` and `/v2`, takes an optional `reference` (a JSON field, or a form field in multipart). It comes back in the status webhook, see [Caller reference](#caller-reference-257), and never changes the answer. At most 128 bytes of UTF-8 without control characters; anything else is a 400 and nothing is sent.
 - Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
 
@@ -23,6 +24,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `servers/whatsapp-server/server.go` | `setupFiberServer`: logger, routes, 404 |
 | `servers/whatsapp-server/src/apis/index.go` | send handlers |
 | `servers/whatsapp-server/src/apis/v2.go` | `/v2` send routes, answer per version |
+| `servers/whatsapp-server/src/apis/reference.go` | checks the caller reference |
 | `servers/whatsapp-server/src/apis/helpers.go` | `to`/`msg` parsing, recipient checks, timeouts, uploads, `isHeadless` |
 | `servers/whatsapp-server/src/apis/start.number.go` | `/v1/start` |
 | `servers/whatsapp-server/src/apis/qr-browser.api.go` | QR page for `/scan/:id` |
@@ -31,8 +33,10 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
+| `functions/whatsapp/core/reference.go` | `WithReference`: caller reference in the context of a send |
 | `functions/whatsapp/webhook/messages.go` | which messages are reported, and as what |
 | `functions/whatsapp/webhook/status.go` | sent, delivered and read status |
+| `functions/whatsapp/webhook/reference.go` | message id to caller reference, per token |
 | `functions/whatsapp/webhook/target.go` | checks the webhook settings |
 | `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
@@ -86,7 +90,7 @@ In `server.config.json`, one entry per API token:
 
 ### Status (#242)
 
-`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request.
+`POST <portal>/api/v1/public/whatsapp/status` with `message_id`, `status` and `timestamp`, one message per request. For a send with a `reference` the body also has `reference` and `to`.
 
 | Status | When |
 |--------|------|
@@ -94,14 +98,29 @@ In `server.config.json`, one entry per API token:
 | `delivered` | the other person's phone got it |
 | `read` | the other person opened the chat, or played the voice note |
 
-- **Only a `/v2` caller can use a status.** It names the message by its id, and `/v1` sends do not answer ids.
-- **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. A receipt can also come before the send returns, or for a send that ends without an answer. The core therefore chooses the message id itself and gives `EventTap` a `SendStarted` with it before the message goes out, and a `SendFinished` with all ids when the call is over. The dispatcher holds the statuses in between. The 3 seconds also count while the server stops.
+- **A caller needs the ids of `/v2` or a reference to use a status.** The status names the message by its id. `/v1` sends, headless sends and `/v1/send_media_url_multiple` do not answer ids, so their callers must send a `reference`.
+- **Every status waits until the send call is over, and then 3 seconds more.** The portal learns a message's id from the answer to its send call and ignores a status for an id it does not know, without asking again. A status that overtakes that answer would be lost for good. One call can send for a long time after its first message: a text that follows an audio file, or many numbers. A receipt can also come before the send returns, or for a send that ends without an answer. The core therefore chooses the message id itself and gives `EventTap` a `SendStarted` with it before the message goes out, and a `SendFinished` with all ids when the call is over. The dispatcher holds the statuses in between. The 3 seconds also count while the server stops. They start when the core call returns, just before the answer is written. Only encoding the answer is left then, so the 3 seconds are for the network and for the portal to store the ids. A hold until the answer is written would gain nothing, because the server cannot see when the portal has stored it. `TestNoStatusBeforeTheAnswerOfALongSend` checks this from the route to the portal for a send that lasts longer than the wait.
 - `delivered` and `read` are also reported for messages typed on the phone. The server does not remember across a restart which messages were its own, and the portal ignores the others.
 - The held statuses are queued under the same lock that ends the holding. Queued after the unlock, a receipt that came at that moment went out before `sent`.
 - The same status can come more than once, for example from a phone and its linked computer. The portal never moves a status back.
 - A person who turned read receipts off never gives `read`.
 - Statuses have their own queue limit and their own requests, so a flood of them cannot push out or hold up visitors' messages.
 - whatsmeow has no event for "sent", so the core gives `EventTap` its own `MessageSent`.
+
+#### Caller reference (#257)
+
+```json
+{"message_id": "3EB0...", "status": "delivered", "timestamp": 1798349400, "reference": "order-7", "to": "919876543210"}
+```
+
+- `reference` is what the caller sent. `to` is the recipient as the caller gave it, without a leading `+`, also when WhatsApp answers another address for that number. Without a reference both fields are missing and the body is the same as before.
+- **One reference can cover many numbers.** `reference` and `to` together name the recipient.
+- **Several messages can share a reference and a number:** each file of `/v1/send_media_url_multiple`, and an audio file and its text. They differ only in `message_id`, and the status does not say which file it is about. A caller that needs a status per file sends each file with `/send_media_url` and its own reference.
+- **The portal should store `message_id` from the first status with a reference** (normally `sent`) and match later ones by it. Then it does not matter when the server forgets the reference.
+- The server remembers the references in memory, because `delivered` and `read` can come days after the send: the last 20000 messages of each token, for 7 days. The oldest is forgotten first. After that, and **after a restart**, a status goes out without `reference` and `to`. It is not stored on disk, because the portal can keep the id itself.
+- Each token has its own memory and limit, so one customer cannot push out or read the references of another. Only tokens with a webhook use it.
+- A message that was never sent gives no status, so a headless caller does not learn of a failure this way. Statuses are still held until the send call is over, also for headless sends; for `send_media_url_multiple` each file is a call of its own.
+- The reference travels in the context of the send (`WithReference`), so the exported send functions keep their signatures. The core gives it to `EventTap` in `SendStarted`, before the message goes out and before any receipt.
 
 ### Delivery (#240)
 
@@ -116,7 +135,7 @@ In `server.config.json`, one entry per API token:
 ## Design decisions
 
 - **One connection per token.** `ConnectionMap.Reserve` claims a token atomically by storing a nil entry. Callers of `ConnectionMap.Get` treat nil as "not found". `ConnectReserved` removes the entry when a connect fails or a QR scan times out, so `/start` can retry. After a logout the connection stays in the map while its client is replaced and a new QR code is shown, so a `/start` in between cannot open a second client; an expired code releases the token in the same way (`connectOrRelease`). Deleting the device also deletes its sessions (`ON DELETE CASCADE`). Do not call `Store.DeleteAllSessions`: in whatsmeow it only panics, and that panic used to stop the logout before the new QR code.
-- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the send handlers copy the numbers, text, file name, URL and file data right after reading the body, because Fiber also reuses the memory of a form body. This holds for every send, not only for headless ones: whatsmeow keeps the last 256 messages and encrypts one again when a phone could not read it.
+- **The token is copied out of the request.** Fiber reuses the memory of a header value for later requests, and a connection started by `/v1/start` keeps its token for as long as it lives. `TokenDecrypter` therefore stores `strings.Clone` of the header. Without the copy a later request changes the token of a running connection to its own, which mixes up two customers. Copy any other request string that must outlive its handler: the send handlers copy the numbers, text, reference, file name, URL and file data right after reading the body, because Fiber also reuses the memory of a form body. This holds for every send, not only for headless ones: whatsmeow keeps the last 256 messages and encrypts one again when a phone could not read it.
 - **Background connects.** `/v1/start` and auto-connect never block on the QR channel. Auto-connect starts one goroutine per token.
 - **Paired numbers keep trying.** `InitialAutoReconnect` is on for a paired device, so whatsmeow also retries when the first connect fails, for example when the server starts before the network. `Connect` then returns no error although no socket is open, so `connectOrRelease` goes by the error and not by `IsConnected`. The pause between attempts grows by 2 seconds each time. The token stays taken meanwhile. An error that a retry cannot fix releases it.
 - **Never wait for QR codes without a connection.** whatsmeow closes the QR channel only on an event of the connection. `ConnectAndGetQRCode` therefore returns when `GetQRChannel` or `Connect` fails, so the token is released and `/v1/start` can try again.
@@ -150,4 +169,4 @@ In `server.config.json`, one entry per API token:
 ## Testing
 
 - `go test -race ./functions/whatsapp/... ./interfaces/whatsapp/... ./utility/functions/... ./servers/whatsapp-server/...`.
-- Handler tests use Fiber `app.Test` with a stub connection (`getConnection` package var). Core send tests use a fake `mediaClient`. The clock in core is `var now = time.Now` for log rotation tests.
+- Handler tests use Fiber `app.Test` with a stub connection (`getConnection` package var). Core send tests use a fake `mediaClient`; `send_status_test.go` replaces `clientFor` and runs route, core and dispatcher together with a fake clock (`testing/synctest`). The clock in core is `var now = time.Now` for log rotation tests.

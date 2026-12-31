@@ -22,6 +22,8 @@ type (
 	apiSendMessage struct {
 		To  []string `json:"to" validate:"required,dive,min=1"`
 		Msg string   `json:"msg"`
+		// Reference is optional and comes back in the status webhook.
+		Reference string `json:"reference"`
 	}
 	apiSendMediaMsgWithBase64 struct {
 		apiSendMessage
@@ -67,6 +69,10 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	reference, err := parseReference(body.Reference)
+	if err != nil {
+		return err
+	}
 	number, err := whatsapp_functions.ExtractNumberFromCtx(c)
 	if err != nil {
 		return err
@@ -79,7 +85,7 @@ func SendMediaFileWithWebLinks(c fiber.Ctx) error {
 	// Each URL is sent to every recipient, so the budget covers both.
 	timeout := sendTimeout(len(to) * len(body.URL))
 	go func(urls []string, msg string) {
-		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 		defer cancel()
 		connection.SendMediaFileFromURLs(ctx, to, urls, msg)
 	}(cloneAll(body.URL), body.Msg)
@@ -103,6 +109,10 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	reference, err := parseReference(body.Reference)
+	if err != nil {
+		return err
+	}
 	number, err := whatsapp_functions.ExtractNumberFromCtx(c)
 	if err != nil {
 		return err
@@ -115,7 +125,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 	timeout := sendTimeout(len(to))
 	if isHeadless(c) {
 		go func(url, fileName, msg string) {
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 			defer cancel()
 			connection.SendMediaFileFromURL(ctx, to, url, fileName, msg)
 		}(body.URL, body.FileName, body.Msg)
@@ -123,7 +133,7 @@ func SendMediaFileWithWebLink(c fiber.Ctx) error {
 			"success": true,
 		})
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 	defer cancel()
 	result := connection.SendMediaFileFromURL(ctx, to, body.URL, body.FileName, body.Msg)
 	if result == nil {
@@ -149,11 +159,16 @@ func SendMediaFile(c fiber.Ctx) error {
 		return err
 	}
 	body.Msg = strings.Clone(parseMsgField(c.FormValue("msg")))
+	body.Reference = c.FormValue("reference")
 	fileName := strings.Clone(file.Filename)
 	if err := utility_functions.ValidateReqInput(body); err != nil {
 		return err
 	}
 	to, err := recipientsFor(c, body.To)
+	if err != nil {
+		return err
+	}
+	reference, err := parseReference(body.Reference)
 	if err != nil {
 		return err
 	}
@@ -176,7 +191,7 @@ func SendMediaFile(c fiber.Ctx) error {
 	if isHeadless(c) {
 		go func(fileName, msg string) {
 			defer removeUpload(destination)
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 			defer cancel()
 			connection.SendMediaFileWithPath(ctx, to, destination, fileName, msg)
 		}(fileName, body.Msg)
@@ -185,7 +200,7 @@ func SendMediaFile(c fiber.Ctx) error {
 		})
 	}
 	defer removeUpload(destination)
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 	defer cancel()
 	result := connection.SendMediaFileWithPath(ctx, to, destination, fileName, body.Msg)
 	if result == nil {
@@ -214,6 +229,10 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	reference, err := parseReference(body.Reference)
+	if err != nil {
+		return err
+	}
 	number, err := whatsapp_functions.ExtractNumberFromCtx(c)
 	if err != nil {
 		return err
@@ -226,7 +245,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 	timeout := sendTimeout(len(to))
 	if isHeadless(c) {
 		go func(data, fileName, msg string) {
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 			defer cancel()
 			connection.SendMediaFileBase64(ctx, to, data, fileName, msg)
 		}(body.Base64, body.FileName, body.Msg)
@@ -234,7 +253,7 @@ func SendMediaFileWithBase64(c fiber.Ctx) error {
 			"success": true,
 		})
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 	defer cancel()
 	result := connection.SendMediaFileBase64(ctx, to, body.Base64, body.FileName, body.Msg)
 	if result == nil {
@@ -257,6 +276,10 @@ func SendMessage(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	reference, err := parseReference(body.Reference)
+	if err != nil {
+		return err
+	}
 	token, err := whatsapp_functions.ExtractNumberFromCtx(c)
 	if err != nil {
 		return err
@@ -274,7 +297,7 @@ func SendMessage(c fiber.Ctx) error {
 		// The context must belong to the goroutine. A deferred cancel in the
 		// handler fires on return and would cancel the send before it starts.
 		go func(msg string) {
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(context.Background(), reference), timeout)
 			defer cancel()
 			connection.SendTextMessage(ctx, to, msg)
 		}(body.Msg)
@@ -282,7 +305,7 @@ func SendMessage(c fiber.Ctx) error {
 			"success": true,
 		})
 	}
-	ctx, cancel := context.WithTimeout(c.Context(), timeout)
+	ctx, cancel := context.WithTimeout(whatsapp_core.WithReference(c.Context(), reference), timeout)
 	defer cancel()
 	return answerSend(c, connection.SendTextMessage(ctx, to, body.Msg))
 }
