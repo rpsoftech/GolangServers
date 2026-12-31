@@ -75,16 +75,18 @@ func AllowOnlyValidTokenMiddleWare(c fiber.Ctx) error {
 	return c.Next()
 }
 
-// isConnected reports whether the connection of token is up. Tests replace it.
-var isConnected = func(token string) bool {
+// isLoggedIn reports whether token has a connection that needs no QR scan, also
+// while it is offline. Tests replace it.
+var isLoggedIn = func(token string) bool {
 	connection, ok := whatsapp_core.ConnectionMap.Get(token)
-	return ok && connection != nil && connection.ReturnStatusError() == nil
+	return ok && connection != nil && connection.IsLoggedIn()
 }
 
 // AllowOnlyValidLoggedInWhatsapp refuses a token that has neither a number in
-// the config nor a connection. Nothing fills in the number after a QR scan, so
-// an empty one alone does not mean logged out. A token with a number passes
-// here, and the send handlers answer the state of its connection.
+// the config nor a connection that is logged in. Nothing fills in the number
+// after a QR scan, so an empty one alone does not mean logged out. Every other
+// token passes here, also while it is offline, and the send handlers answer the
+// state of its connection.
 func AllowOnlyValidLoggedInWhatsapp(c fiber.Ctx) error {
 	jwtRawFromLocal := c.Locals(whatsapp_interfaces.REQ_LOCAL_NUMBER_KEY)
 	token, ok := jwtRawFromLocal.(string)
@@ -103,7 +105,7 @@ func AllowOnlyValidLoggedInWhatsapp(c fiber.Ctx) error {
 			Message:    "Invalid Token",
 			Name:       "ERROR_INVALID_TOKEN",
 		}
-	} else if value == "" && !isConnected(token) {
+	} else if value == "" && !isLoggedIn(token) {
 		return &interfaces.RequestError{
 			StatusCode: 401,
 			Code:       interfaces.ERROR_CONNECTION_LOGGED_OUT,

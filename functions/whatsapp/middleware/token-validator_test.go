@@ -271,31 +271,32 @@ func TestAllowOnlyValidLoggedInWhatsapp(t *testing.T) {
 }
 
 // The number in the config stays empty after a QR scan, so a connection that
-// is up counts.
-func TestConnectedTokenWithEmptyNumberPasses(t *testing.T) {
+// is logged in counts. TestSendWithAnEmptyNumber in functions/whatsapp/core
+// covers each status.
+func TestLoggedInTokenWithEmptyNumberPasses(t *testing.T) {
 	setup(t, false, defaultTokens())
-	old := isConnected
-	t.Cleanup(func() { isConnected = old })
-	isConnected = func(token string) bool { return token == loggedOutToken }
+	old := isLoggedIn
+	t.Cleanup(func() { isLoggedIn = old })
+	isLoggedIn = func(token string) bool { return token == loggedOutToken }
 
 	if r := do(t, newApp(AllowOnlyValidLoggedInWhatsapp), loggedOutToken, "203.0.113.7", true); r.status != http.StatusOK {
 		t.Fatalf("status = %d, want 200 (body %s)", r.status, r.body)
 	}
 }
 
-func TestIsConnectedNeedsAConnectionThatIsUp(t *testing.T) {
-	const token = "is-connected-test"
+func TestIsLoggedInNeedsAPairedConnection(t *testing.T) {
+	const token = "is-logged-in-test"
 	t.Cleanup(func() { whatsapp_core.ConnectionMap.Delete(token) })
-	if isConnected(token) {
-		t.Error("a token without a connection counts as connected")
+	if isLoggedIn(token) {
+		t.Error("a token without a connection counts as logged in")
 	}
 	whatsapp_core.ConnectionMap.Reserve(token)
-	if isConnected(token) {
-		t.Error("a reserved token counts as connected")
+	if isLoggedIn(token) {
+		t.Error("a reserved token counts as logged in")
 	}
 	// A new connection waits for a QR scan.
 	whatsapp_core.ConnectionMap.Set(token, &whatsapp_core.WhatsappConnection{Token: token})
-	if isConnected(token) {
-		t.Error("a connection that waits for a QR scan counts as connected")
+	if isLoggedIn(token) {
+		t.Error("a connection that waits for a QR scan counts as logged in")
 	}
 }

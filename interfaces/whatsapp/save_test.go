@@ -90,6 +90,23 @@ func TestSaveKeepsModeAndLeavesOneFile(t *testing.T) {
 	}
 }
 
+// The file holds the API tokens, so other users must not read a new one.
+func TestSaveCreatesAPrivateFile(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("no file modes on Windows")
+	}
+	sc := newTestConfig(t)
+	path := filepath.Join(t.TempDir(), "server.config.json")
+	sc.SetConfigPath(path).Save()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v, want 0600", info.Mode().Perm())
+	}
+}
+
 func TestSaveWritesThroughALink(t *testing.T) {
 	sc := newTestConfig(t)
 	target := sc.GetConfigPath()

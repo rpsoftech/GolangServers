@@ -2,6 +2,7 @@ package whatsapp_core
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -108,10 +109,20 @@ func TestTokenStaysTakenDuringALogout(t *testing.T) {
 	container := useTestStore(t)
 	jid := pairedDevice(t, container)
 	t.Cleanup(func() { ConnectionMap.Delete(token) })
-	connecting := make(chan bool, 1)
+	connecting, testOver := make(chan bool, 1), make(chan struct{})
 	useConnectClient(t, func(*whatsmeow.Client) error {
 		connecting <- true
-		select {}
+		<-testOver
+		return errors.New("test over")
+	})
+	// The failed connect releases the token, which shows that the goroutine of
+	// the logout is done.
+	t.Cleanup(func() {
+		close(testOver)
+		waitFor(t, "the end of the blocked connect", func() bool {
+			_, taken := ConnectionMap.Get(token)
+			return !taken
+		})
 	})
 	connection := newConnection(jid, token, container)
 	ConnectionMap.Set(token, connection)

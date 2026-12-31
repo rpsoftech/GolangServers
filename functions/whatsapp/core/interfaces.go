@@ -115,6 +115,17 @@ func (connection *WhatsappConnection) setStatus(status int) {
 	connection.connectionStatus = status
 }
 
+// IsLoggedIn reports whether the number needs no QR scan: it is connected, or it
+// is offline because the connection was lost or ended by WhatsApp. That includes
+// a paired number that was never online.
+func (connection *WhatsappConnection) IsLoggedIn() bool {
+	switch connection.Status() {
+	case statusConnected, statusReconnecting, statusStopped:
+		return true
+	}
+	return false
+}
+
 // StatusV1 is Status as version 1 callers know it: a number that was connected
 // stays 1 until it logs out, also while it is offline. Their answers must not
 // change.

@@ -207,7 +207,8 @@ func replaceFile(path string, data []byte) error {
 	if target, err := filepath.EvalSymlinks(path); err == nil {
 		path = target
 	}
-	mode := os.FileMode(0644)
+	// A new file is for the owner only: it holds the API tokens.
+	mode := os.FileMode(0600)
 	if info, err := os.Stat(path); err == nil {
 		mode = info.Mode().Perm()
 	}

@@ -342,7 +342,9 @@ func (w *WebsocketConnectionObject) getWhatsappConnection() (*whatsapp_core.What
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
-	// Ask the map every time: a start call can replace the connection.
+	// Ask the map every time: a start call can replace the connection. When the
+	// map has no entry, the last connection stays cached, so one that is deleted
+	// while connected is still returned until another connection replaces it.
 	if w.WhatsappConnectionMap != nil {
 		if wc, ok := w.WhatsappConnectionMap.Get(w.UUID); ok && wc != nil {
 			w.WhatsappConnection = wc
