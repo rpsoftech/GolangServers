@@ -10,7 +10,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - `GET /v1/qr_code` and `GET /scan/:id` show the QR code to scan.
 - `POST /v1/send_message`, `/v1/send_media` (multipart), `/v1/send_media_64`, `/v1/send_media_url`, `/v1/send_media_url_multiple` send messages. They need a logged-in session.
 - Every `/v1` call needs the `X-Api-Token` header. Header `Headless: true` makes media sends return at once and run in the background.
-- `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1` and differ only in the answer. Connecting and the QR code stay under `/v1`.
+- `POST /v2/send_message`, `/v2/send_media`, `/v2/send_media_64`, `/v2/send_media_url` take the same requests as `/v1`. They differ in the answer and in the thumbnail of media (see [Thumbnails on `/v2`](#thumbnails-on-v2-247)). Connecting and the QR code stay under `/v1`.
 - A send answers a JSON object from number to result. `/v1`: `true` when it was sent, `false` when not. `/v2`: the WhatsApp message id as a string when it was sent, `false` when not, and `{"id": "...", "status": "unconfirmed"}` when WhatsApp did not answer in time. Headless sends and `/v1/send_media_url_multiple` answer before anything is sent, so they carry no result per number; the second has no `/v2` form for that reason.
 - Every `/v2` call needs the same `X-Api-Token` header.
 - Tokens and their numbers live in `server.config.json` (`tokens`, `jid`), next to the executable. Env keys: `APP_ENV`, `PORT`, `ALLOW_LOCAL_NO_AUTH`, `AUTO_CONNECT_TO_WHATSAPP`, `OPEN_BROWSER_FOR_SCAN` (see `env_template`).
@@ -23,11 +23,13 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `servers/whatsapp-server/server.go` | `setupFiberServer`: logger, routes, 404 |
 | `servers/whatsapp-server/src/apis/index.go` | send handlers |
 | `servers/whatsapp-server/src/apis/v2.go` | `/v2` send routes, answer per version |
+| `servers/whatsapp-server/src/apis/thumbnail.go` | reads the thumbnail of a `/v2` media send |
 | `servers/whatsapp-server/src/apis/helpers.go` | `to`/`msg` parsing, recipient checks, timeouts, uploads, `isHeadless` |
 | `servers/whatsapp-server/src/apis/start.number.go` | `/v1/start` |
 | `servers/whatsapp-server/src/apis/qr-browser.api.go` | QR page for `/scan/:id` |
 | `functions/whatsapp/core/interfaces.go` | `WhatsappConnection`: sends, uploads, log file |
 | `functions/whatsapp/core/send_results.go` | `SendResults`: result per number, its JSON form |
+| `functions/whatsapp/core/thumbnail.go` | thumbnail of the caller or a generated one, `CheckThumbnail` |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number behind an address |
@@ -49,6 +51,27 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | #58 | lifecycle: `/v1/start` returns at once, one client per token (`Reserve`), failed connects release the token, auto-connect per token, `DisconnectAll` on shutdown |
 | #60 | token-safe request logs, duplicate middleware removed, tests for #56-#58, root `CLAUDE.md` |
 | #66 | logger moved to shared `functions/whatsapp/logging`, error handler uses `errors.As` |
+
+## Thumbnails on `/v2` (#247)
+
+`/v2/send_media`, `/v2/send_media_64` and `/v2/send_media_url` take an optional `thumbnail` for pictures, videos and documents of any type.
+
+| Body | `thumbnail` |
+|------|-------------|
+| JSON or urlencoded form | base64 of the JPEG (standard alphabet with padding, no `data:` prefix) |
+| multipart | a file part, or a text field with the same base64 |
+
+```json
+{ "to": ["919876543210"], "url": "https://example.com/a.pdf", "msg": "Invoice", "thumbnail": "/9j/4AAQ..." }
+```
+
+- **`/v2` never makes a thumbnail itself.** Without one, or with an empty string or `null`, the media goes out without a thumbnail. No `/v2` path may reach `ImageThumbnail`, `GenerateVideoThumbnail` or `ExtractFirstPage`, headless or not.
+- The thumbnail must be a JPEG of at most 512 KB, 1 to 2048 pixels wide and high. The size limit is the same as for a generated thumbnail, because it travels inside every message. The pixels are limited because the phone decodes the picture, and a small file can hold a huge one.
+- Anything else is a 400 `ERROR_INVALID_INPUT` with the message `Invalid Thumbnail` and the reason in `extra`. The check runs before the connection is looked up and before anything is stored, downloaded, uploaded or sent, so a headless caller gets the 400 too.
+- The check reads the JPEG header and does not decode the picture. A file that is cut off after the header passes and goes out as it is.
+- **Audio ignores the thumbnail**, because WhatsApp has no field for it there. It is not refused: for a URL without a `fileName` the type is known only after the download, when a headless caller already has the answer. A bad thumbnail is a 400 for audio too.
+- **`/v1` ignores the field**, whatever it holds, and makes its thumbnails as before. The field is therefore not part of the shared request structs, where a value of the wrong type would fail the whole request.
+- The thumbnail reaches the core in the context (`WithCallerThumbnail`), so the exported send functions keep their signatures. A context without it, as from `/v1` and the soham client, makes the core generate one. A new `/v2` media handler must get its connection from `lookupMediaConnection`, which sets this for every send.
 
 ## Webhooks
 
@@ -134,13 +157,14 @@ In `server.config.json`, one entry per API token:
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this. In `functions/whatsapp/core` a print or log call writes a token only through `maskToken`; `TestNoLogLineHoldsAFullToken` reads the source and fails on any other.
 - **Local no-auth.** `ALLOW_LOCAL_NO_AUTH=true` skips the token only for loopback clients. Spoofed `X-Forwarded-For` is ignored unless a proxy is trusted.
 - **Status of a connection.** `Status()` gives 0 (waits for a QR scan), 1 (connected), 2 (connection lost, whatsmeow connects again by itself), -1 (logged out) or -2 (ended by WhatsApp: replaced by another program, banned, outdated or refused). Only 1 can send. A `/v2` send answers 503 `ERROR_CONNECTION_RECONNECTING` for 2, so a caller can try again, and 409 `ERROR_CONNECTION_STOPPED` with the reason for -2. **`/v1` keeps its old answers:** a number that was connected counts as connected until it logs out, so a send while it is offline answers 200 with `false` per number, and `/v1/qr_code` answers `success` (`StatusV1`, `ReturnStatusErrorV1`). Nothing connects a stopped number again by itself; `/v1/start` does, because `Reserve` takes its token over. Before #252 a lost number counted as connected everywhere.
-- **Picture thumbnails.** `ImageThumbnail` makes a new go-thumbnail generator for each picture, because the generator keeps the size of the last one. It returns no data on an error, recovers from a panic in a decoder, and refuses pictures without pixels, very long pictures, pictures above 50 million pixels and thumbnails above 512 KB. Those go out without a thumbnail. A small file can hold a huge picture, and running out of memory cannot be recovered from, so the size is checked from the header and only one picture is decoded at a time. Never use the picture itself as its thumbnail: it travels inside the message.
-- **Video thumbnails.** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. ffmpeg is stopped after 20 seconds, so a damaged video cannot hold up a send. Without ffmpeg on the PATH a video goes out without a thumbnail.
+- **Picture thumbnails (`/v1` and soham only).** `ImageThumbnail` makes a new go-thumbnail generator for each picture, because the generator keeps the size of the last one. It returns no data on an error, recovers from a panic in a decoder, and refuses pictures without pixels, very long pictures, pictures above 50 million pixels and thumbnails above 512 KB. Those go out without a thumbnail. A small file can hold a huge picture, and running out of memory cannot be recovered from, so the size is checked from the header and only one picture is decoded at a time. Never use the picture itself as its thumbnail: it travels inside the message.
+- **Video thumbnails (`/v1` and soham only).** `GenerateVideoThumbnail` runs ffmpeg directly, never through a shell, on a temporary file with a fixed name. File names come from callers (`fileName`, an upload, a URL), so never put one in a path or a command. ffmpeg is stopped after 20 seconds, so a damaged video cannot hold up a send. Without ffmpeg on the PATH a video goes out without a thumbnail.
 - **Outbound URLs.** Web media is fetched with `utility_functions.FetchUserURL`, which blocks loopback, private, link-local, metadata and CGNAT addresses, also after redirects, and caps the size.
 - **Shared code.** `functions/whatsapp` is also built into the soham client. Keep exported signatures stable, or update both servers in one PR.
 
 ## Known gaps
 
+- The `/v2` thumbnails (#247) were not tested against a live WhatsApp account.
 - Nothing from #56-#60 was tested against a live WhatsApp account before merge.
 
 ## Release

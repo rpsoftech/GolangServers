@@ -10,8 +10,9 @@ import (
 const messageIDsKey = "AnswerWithMessageIDs"
 
 // AddV2Apis adds the version 2 send endpoints. They take the same requests as
-// version 1 and answer the WhatsApp message id per number. Version 1 answers
-// must not change: projects that use them move to version 2 when they want.
+// version 1, plus an optional thumbnail for media (thumbnail.go), and answer the
+// WhatsApp message id per number. Version 1 answers must not change: projects
+// that use them move to version 2 when they want.
 func AddV2Apis(app fiber.Router) {
 	addV2Sends(app.Group("", whatsapp_middleware.AllowOnlyValidLoggedInWhatsapp))
 }
