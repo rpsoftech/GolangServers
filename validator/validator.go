@@ -30,7 +30,6 @@ type (
 var Validator *XValidator
 
 func init() {
-	println("Registered")
 	Validator = &XValidator{
 		validator: validator.New(),
 	}

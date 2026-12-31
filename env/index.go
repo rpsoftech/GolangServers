@@ -2,11 +2,11 @@ package env
 
 import (
 	"encoding/json"
-	"fmt"
 	"os"
 	"slices"
 
 	"github.com/joho/godotenv"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"github.com/rpsoftech/golang-servers/validator"
 )
 
@@ -42,7 +42,7 @@ func ValidateEnv(env any) {
 	errs := validator.Validator.Validate(env)
 	if len(errs) > 0 {
 		errsJson, _ := json.Marshal(errs)
-		fmt.Printf("%s", errsJson)
+		levellog.Errorf("wrong settings: %s", errsJson)
 		panic(errs[0])
 	}
 }

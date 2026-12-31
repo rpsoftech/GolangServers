@@ -1,9 +1,10 @@
 package env
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 var currentDirectory string = ""
@@ -12,7 +13,7 @@ func FindAndReturnCurrentDir() string {
 	if currentDirectory != "" {
 		return currentDirectory
 	}
-	fmt.Println(len(os.Args), os.Args)
+	levellog.Debugf("%d arguments: %v", len(os.Args), os.Args)
 	if IsDev {
 		current, err := os.Getwd()
 		Check(err)

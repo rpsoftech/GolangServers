@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"strconv"
 	"sync"
 	"time"
 
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 const (
@@ -153,7 +153,7 @@ func (d *Dispatcher) enqueueLocked(delay time.Duration, token, call, lane, messa
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
-		log.Printf("[webhook] %s %s: %v", call, messageID, err)
+		levellog.Errorf("[webhook] %s %s: %v", call, messageID, err)
 		return
 	}
 	limits := to.messages
@@ -164,7 +164,7 @@ func (d *Dispatcher) enqueueLocked(delay time.Duration, token, call, lane, messa
 	lane = token + "|" + lane
 
 	if d.closed || limits.pending >= limits.maxPending {
-		log.Printf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, limits.pending)
+		levellog.Errorf("[webhook] %s %s dropped: closed %v, %d waiting", call, messageID, d.closed, limits.pending)
 		return
 	}
 	d.pending++
@@ -220,11 +220,11 @@ func (d *Dispatcher) deliver(j job) {
 			return
 		}
 		if last || retryAfter == noRetry {
-			log.Printf("[webhook] %s %s dropped after %d attempts: %v", j.call, j.messageID, attempt+1, err)
+			levellog.Errorf("[webhook] %s %s dropped after %d attempts: %v", j.call, j.messageID, attempt+1, err)
 			return
 		}
 		delay := max(d.delays[attempt], retryAfter)
-		log.Printf("[webhook] %s %s failed, next attempt in %s: %v", j.call, j.messageID, delay, err)
+		levellog.Warnf("[webhook] %s %s failed, next attempt in %s: %v", j.call, j.messageID, delay, err)
 		d.wait(delay)
 	}
 }
@@ -312,7 +312,7 @@ func (d *Dispatcher) Close(ctx context.Context) {
 	case <-done:
 	case <-ctx.Done():
 		d.mu.Lock()
-		log.Printf("[webhook] stopping with %d calls not delivered", d.pending)
+		levellog.Errorf("[webhook] stopping with %d calls not delivered", d.pending)
 		d.mu.Unlock()
 	}
 	d.cancel()

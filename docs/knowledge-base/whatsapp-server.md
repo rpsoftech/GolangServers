@@ -45,6 +45,8 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/webhook/dispatcher.go` | delivery queue: order per chat, retry, shutdown |
 | `functions/whatsapp/middleware/token-validator.go` | `X-Api-Token` auth and logged-in check |
 | `functions/whatsapp/logging/logger.go` | request logger that redacts tokens |
+| `functions/whatsapp/core/client_log.go` | log lines of whatsmeow, with their level |
+| `utility/ops/levellog/levellog.go` | log levels, errors to stderr and the rest to stdout |
 | `functions/whatsapp/config/index.go` | env and `server.config.json` loading |
 | `interfaces/whatsapp` | config types, thread-safe token store |
 
@@ -226,6 +228,12 @@ In `server.config.json`, one entry per API token:
 - **Uploads.** Each upload goes to a new `os.CreateTemp("./tmp", "upload-*<ext>")` file and is removed after the send, so two uploads with the same name never collide.
 - **Config saves.** `Save` runs after each login and logout. A failure is logged and never ends the process, because that would take every number offline; the values stay in memory and the next save writes them. The file is written next to the old one and renamed, so a crash or a full disk cannot cut it short. Without the right to create files in the folder it is written in place. A new file gets the mode 0600, because it holds the API tokens; an existing file keeps its mode.
 - **Log file.** `AppendToOutPutFile` recomputes `<midnight-unix>.log.csv` on each write, so the file rotates daily.
+- **Log levels.** Write log lines with `levellog` (`Debugf`, `Infof`, `Warnf`, `Errorf`, `Fatalf`), never with `log`, `println` or `fmt.Print`: the standard `log` and `println` write everything to stderr, so pm2 showed normal lines in its error log. `TestLogLinesHaveALevel` guards this.
+  - ERROR goes to stderr: something is lost or a person must act (webhook is off or dropped for good, a connection ended by WhatsApp, a failed config save). The rest goes to stdout: WARN (the server deals with it itself, like a webhook retry or a lost connection), INFO (normal work) and DEBUG (each receipt and other WhatsApp events).
+  - `LOG_LEVEL` in `whatsapp-server.env` is the lowest level to write: `debug`, `info` (default), `warn` or `error`. It is read at start. The request log and the QR code always go to stdout.
+  - A line looks like `time=... level=INFO msg="..."`.
+  - `utility/updater` still uses `log`, because pm2go and the backup tools share it. Its lines, also a failed update, count as INFO here.
+  - The soham client does not call `levellog.Setup`. There the shared lines have a level, but all go to stderr, and DEBUG is off.
 - **No tokens in logs.** The request logger uses an explicit format (no header, query or body tags). `/scan/<token>` logs as `/scan/***`, and the token is removed from error text. Do not switch to `logger.DefaultFormat`: Fiber writes it through a fast path that ignores custom tags, so the masking would stop working. A test guards this. In `functions/whatsapp/core` a print or log call writes a token only through `maskToken`; `TestNoLogLineHoldsAFullToken` reads the source and fails on any other.
 - **Local no-auth.** `ALLOW_LOCAL_NO_AUTH=true` skips the token only for loopback clients. Spoofed `X-Forwarded-For` is ignored unless a proxy is trusted.
 - **Status of a connection.** `Status()` gives 0 (waits for a QR scan), 1 (connected), 2 (connection lost, whatsmeow connects again by itself), -1 (logged out) or -2 (ended by WhatsApp: replaced by another program, banned, outdated or refused). Only 1 can send. A `/v2` send answers 503 `ERROR_CONNECTION_RECONNECTING` for 2, so a caller can try again, and 409 `ERROR_CONNECTION_STOPPED` with the reason for -2. **`/v1` keeps its old answers:** a number that was connected counts as connected until it logs out, so a send while it is offline answers 200 with `false` per number, and `/v1/qr_code` answers `success` (`StatusV1`, `ReturnStatusErrorV1`). Nothing connects a stopped number again by itself; `/v1/start` does, because `Reserve` takes its token over. Before #252 a lost number counted as connected everywhere.

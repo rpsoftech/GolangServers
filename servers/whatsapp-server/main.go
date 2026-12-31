@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
 	whatsapp_webhook "github.com/rpsoftech/golang-servers/functions/whatsapp/webhook"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"github.com/rpsoftech/golang-servers/utility/updater"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 )
@@ -30,11 +30,12 @@ func main() {
 	defer cancel()
 
 	env.LoadEnv("whatsapp-server.env")
+	levellog.Setup()
 	whatsapp_config.InitaliseWhatsappEnvAndConfig()
-	log.Printf("Server Version: %s", version)
+	levellog.Infof("Server Version: %s", version)
 
 	if err := initDirectories(); err != nil {
-		log.Fatalf("Directory initialization failed: %v", err)
+		levellog.Fatalf("Directory initialization failed: %v", err)
 	}
 
 	// 2. OTA updates: only published builds (updater.BuildEnv set by
@@ -66,13 +67,13 @@ func main() {
 	// 3. Start server in a non-blocking goroutine
 	go func() {
 		if err := app.Listen(hostAndPort); err != nil {
-			log.Printf("Fiber server stopped: %v", err)
+			levellog.Errorf("Fiber server stopped: %v", err)
 		}
 	}()
 
 	// 4. Block until OS signal is received
 	<-ctx.Done()
-	log.Println("Shutdown signal received. Shutting down gracefully...")
+	levellog.Infof("Shutdown signal received. Shutting down gracefully...")
 
 	// Waiting webhooks go out now and not after the open requests: a process
 	// manager may kill the server before those are done.
@@ -91,10 +92,10 @@ func main() {
 	webhooks.Close(webhookCtx)
 
 	if err != nil {
-		log.Fatalf("Server forced to shutdown: %v", err)
+		levellog.Fatalf("Server forced to shutdown: %v", err)
 	}
 
-	log.Println("Server successfully stopped.")
+	levellog.Infof("Server successfully stopped.")
 }
 
 // autoConnect starts one connection goroutine per configured token, so a
