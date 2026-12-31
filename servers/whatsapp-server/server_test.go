@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 const secretToken = "secret-token-value-123"
@@ -122,6 +124,10 @@ func TestScanPageServed(t *testing.T) {
 }
 
 func TestRequestLogsNeverContainToken(t *testing.T) {
+	// With DEBUG the log has every request.
+	old := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(old) })
+	slog.SetDefault(levellog.New(io.Discard, io.Discard, slog.LevelDebug))
 	logs, do := setupTestServer(t)
 
 	paths := []string{

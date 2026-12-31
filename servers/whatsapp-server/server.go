@@ -29,7 +29,7 @@ func setupFiberServer(logStream io.Writer) *fiber.App {
 		},
 	})
 
-	app.Use(whatsapp_logging.NewRedactingLoggerTo(logStream))
+	app.Use(whatsapp_logging.NewFailureLoggerTo(logStream))
 	whatsapp_server_apis.AddApis(app.Group("/v1", whatsapp_middleware.TokenDecrypter, whatsapp_middleware.AllowOnlyValidTokenMiddleWare))
 	whatsapp_server_apis.AddV2Apis(app.Group("/v2", whatsapp_middleware.TokenDecrypter, whatsapp_middleware.AllowOnlyValidTokenMiddleWare))
 	app.Get("/scan/:id", whatsapp_server_apis.OpenBrowserWithQr)

@@ -59,7 +59,7 @@ func (cm *IWhatsappConnectionMap) ConnectEach(tokens []string, jidOf func(token 
 	var wg sync.WaitGroup
 	for _, token := range tokens {
 		if !cm.Reserve(token) {
-			levellog.Infof("[whatsapp] skip auto connect for %s: already reserved or connected", maskToken(token))
+			levellog.Debugf("[whatsapp] skip auto connect for %s: already reserved or connected", maskToken(token))
 			continue
 		}
 		jidString := jidOf(token)

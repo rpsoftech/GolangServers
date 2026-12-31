@@ -10,6 +10,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/rpsoftech/golang-servers/env"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 // requestLogFormat lists every field the request log writes. It has no
@@ -99,12 +100,25 @@ func NewRedactingLogger() fiber.Handler {
 // NewRedactingLoggerTo is NewRedactingLogger with a custom output stream.
 // A nil stream writes to stdout.
 func NewRedactingLoggerTo(stream io.Writer) fiber.Handler {
+	return newLogger(stream, nil)
+}
+
+// NewFailureLoggerTo is NewRedactingLoggerTo that leaves out requests that went
+// well, unless LOG_LEVEL is debug.
+func NewFailureLoggerTo(stream io.Writer) fiber.Handler {
+	return newLogger(stream, func(c fiber.Ctx) bool {
+		return c.Response().StatusCode() < fiber.StatusBadRequest && !levellog.DebugOn()
+	})
+}
+
+func newLogger(stream io.Writer, skip func(fiber.Ctx) bool) fiber.Handler {
 	if stream == nil {
 		stream = os.Stdout
 	}
 	return logger.New(logger.Config{
 		Format: requestLogFormat,
 		Stream: stream,
+		Skip:   skip,
 		CustomTags: map[string]logger.LogFunc{
 			// Override both tags so a later format change cannot log the
 			// raw path or the query string.
