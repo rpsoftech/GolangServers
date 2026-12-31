@@ -36,9 +36,54 @@ func TestStatus(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			want := `{"message_id":"3EB0CC","status":"` + tc.want + `","timestamp":1798349400}`
+			want := `{"message_id":"3EB0CC","status":"` + tc.want + `","timestamp":1798349400,"lid":"","group_id":"","from_me":true}`
 			wantCall(t, report(t, tc.evt), "status", want)
 		})
+	}
+}
+
+// A status says which chat the message is in. The number itself always wrote it.
+func TestStatusNamesTheChat(t *testing.T) {
+	sent := func(to types.JID) *whatsapp_core.MessageSent {
+		return &whatsapp_core.MessageSent{ID: "3EB0CC", Timestamp: sentAt, To: to}
+	}
+	fromLID := receipt(types.ReceiptTypeRead, "3EB0CC")
+	fromLID.Chat, fromLID.Sender, fromLID.SenderAlt = visitorLID, visitorLID, visitor
+	cases := []struct {
+		name               string
+		evt                any
+		book               addressBook
+		status, lid, group string
+	}{
+		{"sent to a LID", sent(visitorLID), noPairs, "sent", "555@lid", ""},
+		{"sent to a number", sent(visitor), addressBook{visitor: visitorLID}, "sent", "555@lid", ""},
+		{"sent to a number without a known LID", sent(visitor), noPairs, "sent", "", ""},
+		{"sent to a group", sent(group), noPairs, "sent", "", "1203630@g.us"},
+		{"read by a LID", fromLID, noPairs, "read", "555@lid", ""},
+		{"read by a number", receipt(types.ReceiptTypeRead, "3EB0CC"), addressBook{visitor: visitorLID}, "read", "555@lid", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newPortal(t, nil)
+			d := newTestDispatcher(t, p)
+			d.HandleEvent(testToken, tc.book, tc.evt)
+			d.HandleEvent(testToken, tc.book, &whatsapp_core.SendFinished{IDs: []types.MessageID{"3EB0CC"}})
+			drain(t, d)
+			wantCall(t, p.calls, "status", `{"message_id":"3EB0CC","status":"`+tc.status+
+				`","timestamp":1798349400,"lid":"`+tc.lid+`","group_id":"`+tc.group+`","from_me":true}`)
+		})
+	}
+}
+
+// One person of many got or read it, which says nothing about the group. This
+// holds also where group messages are on.
+func TestGroupReceiptsAreNotReported(t *testing.T) {
+	for _, kind := range []types.ReceiptType{types.ReceiptTypeDelivered, types.ReceiptTypeRead, types.ReceiptTypePlayed} {
+		evt := receipt(kind, "ID1")
+		evt.Chat, evt.IsGroup = group, true
+		if calls := reportWith(t, noPairs, true, evt); len(calls) != 0 {
+			t.Errorf("receipt %q: the portal got %+v, want nothing", kind, calls)
+		}
 	}
 }
 
@@ -113,8 +158,8 @@ func TestStatusWaitsForTheEndOfTheSendCall(t *testing.T) {
 	d.HandleEvent(testToken, noPairs, &whatsapp_core.SendFinished{IDs: []types.MessageID{"AUDIO", "TEXT"}})
 	drain(t, d)
 	want := []string{
-		`{"message_id":"AUDIO","status":"sent","timestamp":1798349400}`,
-		`{"message_id":"AUDIO","status":"delivered","timestamp":1798349400}`,
+		`{"message_id":"AUDIO","status":"sent","timestamp":1798349400,"lid":"","group_id":"","from_me":true}`,
+		`{"message_id":"AUDIO","status":"delivered","timestamp":1798349400,"lid":"","group_id":"","from_me":true}`,
 	}
 	if len(p.calls) != 2 || p.calls[0].body != want[0] || p.calls[1].body != want[1] {
 		t.Errorf("the portal got %+v, want %v", p.calls, want)

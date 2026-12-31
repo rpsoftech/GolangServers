@@ -28,6 +28,8 @@ type messageStatus struct {
 	Status    string `json:"status"`
 	Timestamp int64  `json:"timestamp"`
 	sendReference
+	// FromMe is always true: only messages from the number have a status.
+	messageOrigin
 }
 
 // handleSendStarted holds the statuses of a message until its send call is over.
@@ -41,8 +43,14 @@ func (d *Dispatcher) handleSendStarted(token string, evt *whatsapp_core.SendStar
 }
 
 // handleSent puts sent before a receipt that was quicker.
-func (d *Dispatcher) handleSent(token string, evt *whatsapp_core.MessageSent) {
-	sent := messageStatus{MessageID: evt.ID, Status: statusSent, Timestamp: evt.Timestamp.Unix()}
+func (d *Dispatcher) handleSent(token string, book AddressBook, evt *whatsapp_core.MessageSent) {
+	origin := messageOrigin{FromMe: true}
+	if evt.To.Server == types.GroupServer {
+		origin.GroupID = evt.To.String()
+	} else {
+		origin.LID = book.LID(evt.To)
+	}
+	sent := messageStatus{MessageID: evt.ID, Status: statusSent, Timestamp: evt.Timestamp.Unix(), messageOrigin: origin}
 	key := token + "|" + evt.ID
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -66,7 +74,10 @@ func (d *Dispatcher) handleSendFinished(token string, evt *whatsapp_core.SendFin
 // handleReceipt reports that the other person got or read messages. Receipts
 // also come for messages typed on the phone; the server cannot tell those
 // apart after a restart, and the portal ignores ids it does not know.
-func (d *Dispatcher) handleReceipt(token string, evt *events.Receipt) {
+//
+// Receipts of groups are left out: each member sends their own, and one of them
+// does not mean that the group got or read the message.
+func (d *Dispatcher) handleReceipt(token string, book AddressBook, evt *events.Receipt) {
 	// A receipt from this number is about another linked device.
 	if evt.IsFromMe || evt.IsGroup || !isDirect(&evt.MessageSource) {
 		return
@@ -80,14 +91,14 @@ func (d *Dispatcher) handleReceipt(token string, evt *events.Receipt) {
 	default:
 		return
 	}
+	origin := messageOrigin{FromMe: true, LID: book.LID(evt.Sender, evt.SenderAlt)}
 	for _, id := range evt.MessageIDs {
-		d.reportStatus(token, id, status, evt.Timestamp)
+		d.reportStatus(token, messageStatus{MessageID: id, Status: status, Timestamp: evt.Timestamp.Unix(), messageOrigin: origin})
 	}
 }
 
-func (d *Dispatcher) reportStatus(token, messageID, status string, at time.Time) {
-	report := messageStatus{MessageID: messageID, Status: status, Timestamp: at.Unix()}
-	key := token + "|" + messageID
+func (d *Dispatcher) reportStatus(token string, report messageStatus) {
+	key := token + "|" + report.MessageID
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if waiting, held := d.held[key]; held {
