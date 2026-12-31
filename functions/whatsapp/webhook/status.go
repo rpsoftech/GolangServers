@@ -27,6 +27,7 @@ type messageStatus struct {
 	MessageID string `json:"message_id"`
 	Status    string `json:"status"`
 	Timestamp int64  `json:"timestamp"`
+	sendReference
 }
 
 // handleSendStarted holds the statuses of a message until its send call is over.
@@ -34,6 +35,9 @@ func (d *Dispatcher) handleSendStarted(token string, evt *whatsapp_core.SendStar
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.held[token+"|"+evt.ID] = nil
+	if evt.Reference != "" {
+		d.destinations[token].references.remember(evt.ID, sendReference{Reference: evt.Reference, To: evt.To})
+	}
 }
 
 // handleSent puts sent before a receipt that was quicker.
@@ -94,6 +98,7 @@ func (d *Dispatcher) reportStatus(token, messageID, status string, at time.Time)
 }
 
 func (d *Dispatcher) enqueueStatusLocked(token string, status messageStatus) {
+	status.sendReference = d.destinations[token].references.of(status.MessageID)
 	// One lane per message: its statuses stay in order, and the wait holds
 	// up nothing else.
 	d.enqueueLocked(d.statusDelay, token, callStatus, callStatus+"|"+status.MessageID, status.MessageID, status)

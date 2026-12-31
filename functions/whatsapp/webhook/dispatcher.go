@@ -54,8 +54,9 @@ func newBudget(maxParallel, maxPending int) *budget {
 // destination is where the calls of one token go, with their limits.
 type destination struct {
 	target
-	messages *budget
-	statuses *budget
+	messages   *budget
+	statuses   *budget
+	references *references
 }
 
 // job is one webhook call.
@@ -99,9 +100,10 @@ func NewDispatcher(configs map[string]whatsapp_interfaces.WebhookConfig) *Dispat
 	destinations := make(map[string]destination, len(configs))
 	for token, to := range loadTargets(configs) {
 		destinations[token] = destination{
-			target:   to,
-			messages: newBudget(maxParallel, maxPending),
-			statuses: newBudget(maxParallelStatus, maxPendingStatus),
+			target:     to,
+			messages:   newBudget(maxParallel, maxPending),
+			statuses:   newBudget(maxParallelStatus, maxPendingStatus),
+			references: newReferences(maxReferences),
 		}
 	}
 	return &Dispatcher{

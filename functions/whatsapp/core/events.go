@@ -2,6 +2,7 @@ package whatsapp_core
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -60,6 +61,10 @@ type (
 	// A SendFinished with the same id always follows.
 	SendStarted struct {
 		ID types.MessageID
+		// Reference is the caller's own name for the send, see WithReference.
+		Reference string
+		// To is the recipient as the caller gave it.
+		To string
 	}
 	// MessageSent is given to EventTap when WhatsApp has taken a message that
 	// this server sent. whatsmeow has no event for that.
@@ -81,6 +86,16 @@ type reportingClient struct {
 	connection *WhatsappConnection
 	newID      func() types.MessageID
 	started    []types.MessageID
+	recipient  string // the number of the message that is sent now
+}
+
+// IsOnWhatsApp comes before the messages to a number. The address it answers
+// can differ from the number of the caller, so that is kept here.
+func (c *reportingClient) IsOnWhatsApp(ctx context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error) {
+	if len(phones) == 1 {
+		c.recipient = strings.TrimPrefix(phones[0], "+")
+	}
+	return c.mediaClient.IsOnWhatsApp(ctx, phones)
 }
 
 func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message *waE2E.Message, extra ...whatsmeow.SendRequestExtra) (whatsmeow.SendResponse, error) {
@@ -95,7 +110,7 @@ func (c *reportingClient) SendMessage(ctx context.Context, to types.JID, message
 		options.ID = c.newID()
 	}
 	c.started = append(c.started, options.ID)
-	EventTap(c.connection, &SendStarted{ID: options.ID})
+	EventTap(c.connection, &SendStarted{ID: options.ID, Reference: ReferenceFrom(ctx), To: c.recipient})
 	sent, err := c.mediaClient.SendMessage(ctx, to, message, options)
 	if err == nil {
 		EventTap(c.connection, &MessageSent{ID: sent.ID, Timestamp: sent.Timestamp})
@@ -109,8 +124,17 @@ func (c *reportingClient) finish() {
 	}
 }
 
+// sendingClient is what a send call needs of *whatsmeow.Client.
+type sendingClient interface {
+	mediaClient
+	GenerateMessageID() types.MessageID
+}
+
+// clientFor returns the client that a send call uses. Tests replace it.
+var clientFor = func(connection *WhatsappConnection) sendingClient { return connection.getClient() }
+
 // sender returns the client for one send call.
 func (connection *WhatsappConnection) sender() *reportingClient {
-	client := connection.getClient()
+	client := clientFor(connection)
 	return &reportingClient{mediaClient: client, connection: connection, newID: client.GenerateMessageID}
 }
