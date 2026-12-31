@@ -18,8 +18,10 @@ See the live board with `docs/knowledge-base/pm2go-work/board.sh` (reads the `St
 
 ## Baseline
 
-- PR [#88](https://github.com/rpsoftech/GolangServers/pull/88) (`feat/pm2go-process-manager`) holds the base: process manager, agent, hub, dashboard, alerts, Telegram, Docker/Caddy files, docs. Until it merges, branch new work from `feat/pm2go-process-manager`; after it merges, branch from `main`.
-- Internal use only, Linux only, single tenant (until the accounts issue). No billing, no tiers.
+PR #88 merged to `main` on 2026-12-02 and the integration branch is deleted: branch from `main` and open PRs against `main`. The board, order and waves below are the plan of the first phase, kept as history; for what is open now see [pm2go-next-wave.md](pm2go-next-wave.md).
+
+- PR [#88](https://github.com/rpsoftech/GolangServers/pull/88) (`feat/pm2go-process-manager`) held the base: process manager, agent, hub, dashboard, alerts, Telegram, Docker/Caddy files, docs.
+- Internal use only, single tenant. The hub and the first version are Linux only; Windows hosts came later (#225, #226). No billing, no tiers.
 - Not verified on real infrastructure yet: see issue [#106](https://github.com/rpsoftech/GolangServers/issues/106).
 
 ## Issue board
@@ -95,7 +97,7 @@ Hot files and who may touch them heavily: `hub/ui/app.js` (#90 only, then module
 
 - Branch names: `feat/<topic>` or `fix/<topic>`, plain words. No tool or AI names anywhere (commits, PRs, issues, comments, branch names). Commits are authored by the repository owner only, no co-author lines.
 - Commit titles: `feat(pm2go): ...`, `fix(pm2go): ...`, `docs(pm2go): ...`, `test(pm2go): ...`.
-- One PR per issue, titled `<type>(pm2go): <issue title>`, body links the issue (`Closes #N`; the `pm2go close issues` workflow closes it when the PR merges into the integration branch, because GitHub only auto-closes on the default branch). Base branch: `feat/pm2go-process-manager` until #88 merges, then `main`.
+- One PR per issue, titled `<type>(pm2go): <issue title>`, body links the issue (`Closes #N`; GitHub closes it on merge). Base branch: `main`.
 - Definition of done is in each issue. Short form: tests pass with `-race`, `gofmt` clean, `go vet` clean, Linux cross-build passes, docs updated (new topics in new files, see the table at the top), your issue file updated, UI checked in a browser.
 - Commands and the manual end-to-end recipe: `pm2go-dev-guide.md`.
 - Tests that bind sockets use a short `PMGO_HOME` under `/tmp` (macOS unix socket path limit).

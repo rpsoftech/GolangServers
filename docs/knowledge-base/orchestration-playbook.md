@@ -10,10 +10,11 @@ How this repository is worked on by many sessions at once, so a new coordinator 
 
 ## Branch and PR flow
 
-1. `main` is released automatically (STAGING on every push), so feature work never targets `main`. All feature PRs target the integration branch (`feat/pm2go-process-manager`). One review PR (#88) takes the integration branch to `main` once.
-2. Worker branch is cut from the integration branch with a plain name (`feat/<topic>`, `fix/<topic>`). No random suffixes, no tool names: renaming a pushed branch closes its PR.
-3. PR title is a conventional commit (`feat(pm2go): ...`), body contains `Closes #N`, and the PR template sections (checklist, release impact, "Not tested locally") are filled honestly. The workflow `pm2go-close-issues.yml` closes the issue when the PR merges into the integration branch (GitHub does not do it for non-default bases).
-4. Merge PRs one at a time. After each merge the others may conflict; the worker merges the integration branch into its branch, keeps both sides, reruns tests and pushes. Squash merges make stacked branches conflict, so never stack PRs.
+1. PRs target `main`. Every push to `main` releases the changed components to STAGING, so a PR must be complete and green before the merge, and states its release impact.
+   The first phase of pm2go used an integration branch instead (`feat/pm2go-process-manager`, merged through PR #88 on 2026-12-02 and deleted). That suits a large new component that should reach `main` once; pm2go work since then goes to `main` directly.
+2. Worker branch is cut from the PR's base branch with a plain name (`feat/<topic>`, `fix/<topic>`). No random suffixes, no tool names: renaming a pushed branch closes its PR.
+3. PR title is a conventional commit (`feat(pm2go): ...`), body contains `Closes #N`, and the PR template sections (checklist, release impact, "Not tested locally") are filled honestly. GitHub closes the issue when the PR merges into `main`. It does not do that for another base; `pm2go-close-issues.yml` did it for the integration branch and has nothing to do now.
+4. Merge PRs one at a time. After each merge the others may conflict; the worker merges `main` into its branch, keeps both sides, reruns tests and pushes. Squash merges make stacked branches conflict, so never stack PRs.
 5. After merging: delete remote and local branches, remove worktrees (`git worktree remove`, `git worktree prune`), delete GitHub Actions caches of closed PR refs (`gh cache delete --all --ref refs/pull/N/merge`, `--ref refs/heads/<branch>`), archive the worker session.
 
 ## Avoiding conflicts
@@ -32,7 +33,7 @@ Every `start_session` prompt:
 2. Issue number and `gh issue view N` (the issue carries the spec and the "How to work on this" rules).
 3. Files the session owns and files other running sessions own.
 4. Branch name, PR base, PR title, `Closes #N`.
-5. Done means: tests with `-race`, `gofmt`, `go vet` (also `GOOS=windows`, `GOOS=darwin`), both CI workflows green on the head including `ci-ok`, integration branch merged in before the PR and before reporting done.
+5. Done means: tests with `-race`, `gofmt`, `go vet` (also `GOOS=windows`, `GOOS=darwin`), both CI workflows green on the head including `ci-ok`, `main` merged in before the PR and before reporting done.
 6. Rules: no AI mention anywhere, no co-author trailers, commits by the repo owner only, no publishing, no tags, clean up test processes.
 
 Check the first report of each session for caveman style and remind once if it slipped.
@@ -55,10 +56,10 @@ Details and the demonstration runs are in [ci-hygiene.md](ci-hygiene.md).
 Things that cost time while running the sessions. They are about the tools, not about pm2go.
 
 - **Merging.** The auto-mode classifier blocks scripts that merge several PRs in one command. Run one `gh pr merge <n> --squash --delete-branch` per command, only after `gh pr view <n> --json mergeStateStatus` is `CLEAN` and `gh pr checks <n>` shows nothing pending or failing. The state is `UNKNOWN` right after a push or a merge: wait.
-- **Conflicts after a merge.** The remaining PRs usually conflict in the `README.md` index. Send the owning session: merge `origin/feat/pm2go-process-manager`, keep both sides' rows, push, wait for green. It can happen twice in one wave.
+- **Conflicts after a merge.** The remaining PRs usually conflict in the `README.md` index. Send the owning session: merge `origin/main`, keep both sides' rows, push, wait for green. It can happen twice in one wave.
 - **Check scope.** Compare a PR's changed files with its issue before merging. A session may open an extra PR (the CI scoping PR #160 turned out to be wanted; check each time).
 - **Archiving sessions.** `archive_session` input is rewritten by a hook: repeat the call with exactly the input quoted in the refusal. It refuses while the session is still working, so archive after its last turn ends. Archive only after the PR merged.
-- **Cleanup after a merge.** Remove the worktree (`git worktree remove`, `git worktree prune`), local branches, remote branches (merge with `--delete-branch`) and the Actions caches of closed refs. Keep caches of `main`, the integration branch and PR #88. Never touch directories outside the repository.
+- **Cleanup after a merge.** Remove the worktree (`git worktree remove`, `git worktree prune`), local branches, remote branches (merge with `--delete-branch`) and the Actions caches of closed refs. Keep caches of `main` and of open PRs. Never touch directories outside the repository.
 - **GitHub calls can hang.** Wrap them in `timeout`, retry once, run slow cleanups in the background. See `lessons.md`.
 - **Worker notes are not proof.** "CI running" and "stale event" notes are noise: read the PR state yourself.
 - **Waiting.** The shell tool blocks a leading `sleep`; poll in a loop that checks the condition instead.
@@ -81,4 +82,4 @@ A PR that changes behaviour, a workflow or a rule without touching the matching 
 
 ## Using this in another project
 
-Copy this file, `pm2go-work/` (README, TEMPLATE, board.sh), `ops-kit/ci/` and the PR template. Create a roadmap issue with checkboxes, one issue per piece of work with a "How to work on this" section, and an integration branch with a single review PR to the release branch.
+Copy this file, `pm2go-work/` (README, TEMPLATE, board.sh), `ops-kit/ci/` and the PR template. Create a roadmap issue with checkboxes, one issue per piece of work with a "How to work on this" section, and, for a large new component, an integration branch with a single review PR to the release branch.

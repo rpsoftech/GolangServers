@@ -3,6 +3,7 @@ package daemon
 import (
 	"encoding/json"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -137,24 +138,37 @@ func (r *orderRecorder) hook(e common.Event) {
 	}
 }
 
-// await waits for n starts, then returns the order. The event of a start is
-// recorded just after the status changes to online.
-func (r *orderRecorder) await(t *testing.T, n int) string {
+// await waits for n starts, then returns the names in the order in which the
+// processes started. The event of a start is recorded just after the status
+// changes to online, which already lets a dependent start, so the order of the
+// events is not proof: the start times are.
+func (r *orderRecorder) await(t *testing.T, m *Manager, n int) string {
 	t.Helper()
 	eventually(t, generous, "start events recorded", func() bool {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		return len(r.order) >= n
 	})
-	return r.take()
+	names := r.take()
+	sort.SliceStable(names, func(i, j int) bool { return startedAt(m, names[i]).Before(startedAt(m, names[j])) })
+	return strings.Join(names, ",")
 }
 
-func (r *orderRecorder) take() string {
+func startedAt(m *Manager, name string) time.Time {
+	m.mu.Lock()
+	p := m.byName(name)[0]
+	m.mu.Unlock()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.startedAt
+}
+
+func (r *orderRecorder) take() []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	s := strings.Join(r.order, ",")
+	names := r.order
 	r.order = nil
-	return s
+	return names
 }
 
 func TestRestartAllStopsInReverseAndStartsInOrder(t *testing.T) {
@@ -178,7 +192,7 @@ func TestRestartAllStopsInReverseAndStartsInOrder(t *testing.T) {
 	for _, n := range []string{"db", "api", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	rec.await(t, 3)
+	rec.await(t, m, 3)
 	if _, err := m.Restart("all"); err != nil {
 		t.Fatal(err)
 	}
@@ -191,7 +205,7 @@ func TestRestartAllStopsInReverseAndStartsInOrder(t *testing.T) {
 	if got != "web,api,db" {
 		t.Fatalf("stop order = %s, want dependents first", got)
 	}
-	if o := rec.await(t, 3); o != "db,api,web" {
+	if o := rec.await(t, m, 3); o != "db,api,web" {
 		t.Fatalf("start order = %s", o)
 	}
 }
@@ -205,11 +219,11 @@ func TestReloadAllFollowsStartOrder(t *testing.T) {
 	for _, n := range []string{"db", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	rec.await(t, 2)
+	rec.await(t, m, 2)
 	if _, err := m.Reload("all"); err != nil {
 		t.Fatal(err)
 	}
-	if o := rec.await(t, 2); o != "db,web" {
+	if o := rec.await(t, m, 2); o != "db,web" {
 		t.Fatalf("reload order = %s, want db before web", o)
 	}
 }
@@ -236,7 +250,7 @@ func TestResurrectOrdersByDependency(t *testing.T) {
 	for _, n := range []string{"db", "web"} {
 		untilInfo(t, m, n, n+" online", func(i common.ProcessInfo) bool { return i.Status == common.StatusOnline })
 	}
-	if o := rec.await(t, 2); o != "db,web" {
+	if o := rec.await(t, m, 2); o != "db,web" {
 		t.Fatalf("online order = %s", o)
 	}
 	if infos := m.List(); infos[0].Name != "db" {
