@@ -2,17 +2,17 @@
 
 For a new coordinating session. State changes fast: read the live state first (`gh pr list`, roadmap issue #146, `pm2go-work/board.sh`), then use this file for what does not change. Setup of a new machine: [coordinator-setup.md](coordinator-setup.md). Rules: [orchestration-playbook.md](orchestration-playbook.md).
 
-## State on 2026-12-02
+## State on 2026-12-31
 
-- Integration branch `feat/pm2go-process-manager` holds waves A to E (PRs up to #214). The only open PR is #88 (integration branch to `main`), waiting for the owner's review.
-- Open for sessions: #211 (flaky `TestEndToEnd` restart check). Deferred: #201 (backup upload to the owner's file server). For the owner: #106 (manual verification on real infrastructure), review and merge of #88, GHCR package visibility after the first image publish.
-- Everything else planned is merged. Project overview: [pm2go-project-report.md](pm2go-project-report.md). History of the waves: [pm2go-next-wave.md](pm2go-next-wave.md). Ideas not yet issues: [pm2go-assessment.md](pm2go-assessment.md) and the "later" row of the report.
+- PR #88 merged to `main` on 2026-12-02 and the integration branch `feat/pm2go-process-manager` is deleted. pm2go pull requests now target `main`. Later work (mostly Windows support, PRs #228 to #266) is listed in [pm2go-status.md](pm2go-status.md).
+- Open: #106 (verification on real infrastructure), #220 (flaky daemon tests), #201 (backup upload to the owner's file server; deferred until the owner confirms that the file server contract is ready).
+- Everything else planned in waves A to E is merged. The roadmap's "later" items each wait for a decision: see [pm2go-next-wave.md](pm2go-next-wave.md). Project overview: [pm2go-project-report.md](pm2go-project-report.md). History of the waves: [pm2go-next-wave.md](pm2go-next-wave.md). Ideas not yet issues: [pm2go-assessment.md](pm2go-assessment.md) and the "later" row of the report.
 
 ## Standing instructions from the owner
 
 - Every session (coordinator, workers) replies in caveman mode, level full; first action is the `caveman:caveman` skill. Commits, PR and issue text, docs and code comments stay normal prose.
 - Never mention the tools used to write the work anywhere (commits, PRs, issues, branch names, tags, code comments). No co-author trailers. Commits only by the owner's git identity.
-- Worker PRs target the integration branch, never `main`, and contain `Closes #N`. Merge one PR at a time when green. After merges clean up sessions, branches, worktrees and caches (local and remote).
+- Worker PRs target `main` and contain `Closes #N`; only the owner merges to `main`. (Until 2026-12-02 they targeted the integration branch.) Merge one PR at a time when green. After merges clean up sessions, branches, worktrees and caches (local and remote).
 - Keep CI cheap: it must run only what a change needs (change detector, aggregate checks `ci-ok`, `pm2go-ok`, `sdks-ok`).
 - Everything learned or decided goes into `docs/knowledge-base/` in the same change.
 - Do not add Go dependencies without need: a `go.mod` change releases every component on `main`. Never publish, push tags or run `utility/deploy` without `-dry-run`.
