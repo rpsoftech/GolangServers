@@ -319,6 +319,7 @@ func (connection *WhatsappConnection) closeTheConnection() {
 	// The new client needs the handler too, otherwise Connected never fires
 	// after the user scans the new QR and the connection stays logged out.
 	client.AddEventHandler(connection.eventHandler)
+	connection.setHistorySync(client)
 
 	connection.mu.Lock()
 	connection.client = client

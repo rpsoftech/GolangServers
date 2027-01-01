@@ -35,6 +35,7 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 | `functions/whatsapp/core/thumbnail.go` | thumbnail of the caller or a generated one, `CheckThumbnail` |
 | `functions/whatsapp/core/lifecycle.go` | `Reserve`, `ConnectEach`, `ConnectReserved`, `DisconnectAll` |
 | `functions/whatsapp/core/index.go` | SQLite session store (`WhatsappSuperSecrete.db`) |
+| `functions/whatsapp/core/history_sync.go` | skips the message history of a number, see [History sync](#history-sync) |
 | `functions/whatsapp/core/events.go` | `EventTap` (every WhatsApp event, for the webhooks), phone number and LID behind an address |
 | `functions/whatsapp/core/recipient.go` | LID and group recipients, refuses groups that are off |
 | `functions/whatsapp/core/reference.go` | `WithReference`: caller reference in the context of a send |
@@ -100,6 +101,21 @@ A Fiber HTTP server that holds one whatsmeow session per API token and sends Wha
 - **Audio ignores the thumbnail**, because WhatsApp has no field for it there. It is not refused: for a URL without a `fileName` the type is known only after the download, when a headless caller already has the answer. A bad thumbnail is a 400 for audio too.
 - **`/v1` ignores the field**, whatever it holds, and makes its thumbnails as before. The field is therefore not part of the shared request structs, where a value of the wrong type would fail the whole request.
 - The thumbnail reaches the core in the context (`WithCallerThumbnail`), so the exported send functions keep their signatures. A context without it, as from `/v1` and the soham client, makes the core generate one. A new `/v2` media handler must get its connection from `lookupMediaConnection`, which sets this for every send.
+
+## History sync
+
+After a QR scan the phone sends its old messages to the server, which has no use for them. To skip them for a number, add this next to `webhooks` in `server.config.json`, with the server stopped:
+
+```json
+"historySync": { "<api token>": false }
+```
+
+- **On by default.** A token without an entry, or with a wrong value (logged), syncs as before. `Save` writes the entry back as it was typed.
+- **It works at the next QR scan.** The phone sends its history only then, so a number that is already logged in does not change.
+- **Skipped:** the recent and the full message history (types `RECENT` and `FULL`), which is nearly all of the data. The server does not download or read it.
+- **Still read:** the small first part, names and settings. They hold the tokens and the phone number to LID list that WhatsApp uses to accept a send, so skipping them could make sends fail. A chat that comes only in the skipped part has no such token until it writes again.
+- The phone still makes and uploads its history. Only the download is saved.
+- New messages, also those that arrive while the server is offline, are not history. They and the webhooks work as before.
 
 ## Webhooks
 

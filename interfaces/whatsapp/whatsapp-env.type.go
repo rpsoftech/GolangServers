@@ -44,7 +44,11 @@ type (
 		// webhooksInFile is the webhooks value as an admin typed it. Save
 		// writes it back, so an entry with a mistake is not lost.
 		webhooksInFile json.RawMessage
-		configFilePath string `json:"-"`
+		// historySync has the tokens an admin set to true or false. Save writes
+		// historySyncInFile, the value as typed.
+		historySync       map[string]bool
+		historySyncInFile json.RawMessage
+		configFilePath    string `json:"-"`
 	}
 )
 
@@ -62,6 +66,7 @@ func ReadConfigFileAndReturniserverConfig(configFilePath string) *IServerConfig 
 		}
 	}
 	config.readWebhooks(dat)
+	config.readHistorySync(dat)
 	if errs := validator.Validator.Validate(config); len(errs) > 0 {
 		panic(fmt.Errorf("CONFIG_ERROR %#v", errs))
 	}
@@ -199,10 +204,11 @@ func (sc *IServerConfig) Save() {
 		}
 	}
 	byteJson, err := json.MarshalIndent(struct {
-		Tokens   map[string]string `json:"tokens"`
-		JID      map[string]string `json:"JID"`
-		Webhooks json.RawMessage   `json:"webhooks,omitempty"`
-	}{sc.Tokens, sc.JID, webhooks}, "", "    ")
+		Tokens      map[string]string `json:"tokens"`
+		JID         map[string]string `json:"JID"`
+		Webhooks    json.RawMessage   `json:"webhooks,omitempty"`
+		HistorySync json.RawMessage   `json:"historySync,omitempty"`
+	}{sc.Tokens, sc.JID, webhooks, sc.historySyncInFile}, "", "    ")
 	if err != nil {
 		levellog.Errorf("[config] save failed: %v", err)
 		return
