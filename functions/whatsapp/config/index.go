@@ -3,7 +3,6 @@ package whatsapp_config
 import (
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -11,6 +10,7 @@ import (
 	"github.com/rpsoftech/golang-servers/env"
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 var (
@@ -32,15 +32,15 @@ func InitaliseWhatsappEnvAndConfig() {
 	WhatsappNumberConfigMap = whatsapp_interfaces.ReadConfigFileAndReturniserverConfig(serverConfigFilePath)
 	allow_local_no_Auth, err := strconv.ParseBool(os.Getenv(whatsapp_interfaces.Allow_local_no_auth_KEY))
 	if err != nil {
-		log.Fatal(err)
+		levellog.Fatalf("[config] %v", err)
 	}
 	auto_connect_to_whatsapp, err := strconv.ParseBool(os.Getenv(whatsapp_interfaces.Auto_Connect_To_Whatsapp_KEY))
 	if err != nil {
-		log.Fatal(err)
+		levellog.Fatalf("[config] %v", err)
 	}
 	open_browser_for_scan_KEY, err := strconv.ParseBool(os.Getenv(whatsapp_interfaces.Open_browser_for_scan_KEY))
 	if err != nil {
-		log.Fatal(err)
+		levellog.Fatalf("[config] %v", err)
 	}
 
 	Env = &whatsapp_interfaces.EnvInterface{

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	whatsapp_middleware "github.com/rpsoftech/golang-servers/functions/whatsapp/middleware"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"github.com/skip2/go-qrcode"
 )
 
@@ -211,7 +211,7 @@ func SendMediaFile(c fiber.Ctx) error {
 
 func removeUpload(path string) {
 	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-		log.Printf("could not remove upload %s: %v", path, err)
+		levellog.Warnf("could not remove upload %s: %v", path, err)
 	}
 }
 

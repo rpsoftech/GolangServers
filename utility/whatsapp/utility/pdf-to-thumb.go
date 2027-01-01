@@ -6,19 +6,19 @@ package whatsapp_utility
 
 import (
 	"bytes"
-	"fmt"
 	"image/jpeg"
 	"os"
 	"path/filepath"
 
 	"github.com/gen2brain/go-fitz"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 func ExtractFirstPage(pdfBytes []byte) ([]byte, error) {
 	doc, err := fitz.NewFromMemory(pdfBytes)
 	if err != nil {
-		fmt.Println("Error opening PDF:", err)
+		levellog.Warnf("Error opening PDF: %v", err)
 		return []byte{}, err
 	}
 	defer doc.Close()
@@ -28,7 +28,7 @@ func ExtractFirstPage(pdfBytes []byte) ([]byte, error) {
 	if exist, _ := utility_functions.Exist(outputDir); !exist {
 		err := os.Mkdir(outputDir, 0755)
 		if err != nil {
-			fmt.Println("Error creating output directory:", err)
+			levellog.Warnf("Error creating output directory: %v", err)
 			return []byte{}, err
 
 		}
@@ -36,7 +36,7 @@ func ExtractFirstPage(pdfBytes []byte) ([]byte, error) {
 
 	img, err := doc.Image(0)
 	if err != nil {
-		fmt.Println("Error extracting image from page:", err)
+		levellog.Warnf("Error extracting image from page: %v", err)
 		return []byte{}, err
 	}
 
@@ -58,7 +58,7 @@ func ExtractFirstPage(pdfBytes []byte) ([]byte, error) {
 	// bytes.
 	err = jpeg.Encode(buf, img, &jpeg.Options{Quality: jpeg.DefaultQuality})
 	if err != nil {
-		fmt.Println("Error encoding image to JPEG:", err)
+		levellog.Warnf("Error encoding image to JPEG: %v", err)
 		return []byte{}, err
 	}
 

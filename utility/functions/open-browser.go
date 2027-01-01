@@ -2,9 +2,10 @@ package utility_functions
 
 import (
 	"fmt"
-	"log"
 	"os/exec"
 	"runtime"
+
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 func OpenBrowser(url string) {
@@ -21,7 +22,7 @@ func OpenBrowser(url string) {
 		err = fmt.Errorf("unsupported platform")
 	}
 	if err != nil {
-		log.Fatal(err)
+		levellog.Fatalf("open browser: %v", err)
 	}
 
 }

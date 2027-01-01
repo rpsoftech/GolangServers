@@ -2,9 +2,9 @@ package whatsapp_webhook
 
 import (
 	"cmp"
-	"log"
 
 	whatsapp_core "github.com/rpsoftech/golang-servers/functions/whatsapp/core"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
@@ -96,7 +96,7 @@ func (d *Dispatcher) handleMessage(token string, book AddressBook, evt *events.M
 		if !inGroup {
 			to, origin.LID = book.PhoneNumber(info.Chat, info.RecipientAlt), book.LID(info.Chat, info.RecipientAlt)
 			if to == "" && origin.LID == "" {
-				log.Printf("[webhook] %s %s dropped: no phone number and no LID for %s", callOutgoing, info.ID, info.Chat)
+				levellog.Warnf("[webhook] %s %s dropped: no phone number and no LID for %s", callOutgoing, info.ID, info.Chat)
 				return
 			}
 			// A note to oneself is not an answer to a visitor.
@@ -114,7 +114,7 @@ func (d *Dispatcher) handleMessage(token string, book AddressBook, evt *events.M
 	from := book.PhoneNumber(info.Sender, info.SenderAlt)
 	origin.LID = book.LID(info.Sender, info.SenderAlt)
 	if from == "" && origin.LID == "" {
-		log.Printf("[webhook] %s %s dropped: no phone number and no LID for %s", callIncoming, info.ID, info.Sender)
+		levellog.Warnf("[webhook] %s %s dropped: no phone number and no LID for %s", callIncoming, info.ID, info.Sender)
 		return
 	}
 	d.enqueue(token, callIncoming, cmp.Or(origin.GroupID, from, origin.LID), info.ID, incomingMessage{

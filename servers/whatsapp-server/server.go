@@ -3,13 +3,13 @@ package main
 import (
 	"errors"
 	"io"
-	"log"
 
 	"github.com/gofiber/fiber/v3"
 	whatsapp_logging "github.com/rpsoftech/golang-servers/functions/whatsapp/logging"
 	whatsapp_middleware "github.com/rpsoftech/golang-servers/functions/whatsapp/middleware"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	whatsapp_server_apis "github.com/rpsoftech/golang-servers/servers/whatsapp-server/src/apis"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 func setupFiberServer(logStream io.Writer) *fiber.App {
@@ -18,7 +18,7 @@ func setupFiberServer(logStream io.Writer) *fiber.App {
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			var mappedError *interfaces.RequestError
 			if !errors.As(err, &mappedError) {
-				log.Printf("[Fiber Error] %v", err)
+				levellog.Errorf("[Fiber Error] %v", err)
 				return c.Status(fiber.StatusInternalServerError).JSON(interfaces.RequestError{
 					Code:    interfaces.ERROR_INTERNAL_SERVER,
 					Message: "Some Internal Error",
@@ -29,7 +29,7 @@ func setupFiberServer(logStream io.Writer) *fiber.App {
 		},
 	})
 
-	app.Use(whatsapp_logging.NewRedactingLoggerTo(logStream))
+	app.Use(whatsapp_logging.NewFailureLoggerTo(logStream))
 	whatsapp_server_apis.AddApis(app.Group("/v1", whatsapp_middleware.TokenDecrypter, whatsapp_middleware.AllowOnlyValidTokenMiddleWare))
 	whatsapp_server_apis.AddV2Apis(app.Group("/v2", whatsapp_middleware.TokenDecrypter, whatsapp_middleware.AllowOnlyValidTokenMiddleWare))
 	app.Get("/scan/:id", whatsapp_server_apis.OpenBrowserWithQr)

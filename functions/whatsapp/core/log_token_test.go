@@ -13,18 +13,20 @@ import (
 // outside maskToken.
 func printsToken(call *ast.CallExpr) []ast.Node {
 	var name string
+	withLevel := false
 	switch fn := call.Fun.(type) {
 	case *ast.Ident:
 		name = fn.Name
 	case *ast.SelectorExpr:
 		pkg, ok := fn.X.(*ast.Ident)
-		if !ok || (pkg.Name != "log" && pkg.Name != "fmt") {
+		if !ok || (pkg.Name != "log" && pkg.Name != "fmt" && pkg.Name != "levellog") {
 			return nil
 		}
 		name = fn.Sel.Name
+		withLevel = pkg.Name == "levellog"
 	}
 	name = strings.ToLower(name)
-	if !strings.HasPrefix(name, "print") && !strings.HasPrefix(name, "fatal") && !strings.HasPrefix(name, "panic") &&
+	if !withLevel && !strings.HasPrefix(name, "print") && !strings.HasPrefix(name, "fatal") && !strings.HasPrefix(name, "panic") &&
 		!strings.HasPrefix(name, "fprint") && name != "appendtooutputfile" {
 		return nil
 	}
@@ -77,6 +79,13 @@ func TestNoLogLineHoldsAFullToken(t *testing.T) {
 func TestPrintsTokenFindsAToken(t *testing.T) {
 	cases := map[string]bool{
 		`log.Printf("%s", token)`:                        true,
+		`levellog.Debugf("%s", token)`:                   true,
+		`levellog.Infof("%s", connection.Token)`:         true,
+		`levellog.Warnf("%s", token)`:                    true,
+		`levellog.Errorf("%s", token)`:                   true,
+		`levellog.Fatalf("%s", token)`:                   true,
+		`levellog.Errorf("%s", maskToken(token))`:        false,
+		`fmt.Errorf("no number %s", token)`:              false,
 		`fmt.Println(connection.Token)`:                  true,
 		`println(connection.Token)`:                      true,
 		`AppendToOutPutFile(fmt.Sprintf("%s", token))`:   true,

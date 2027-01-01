@@ -2,12 +2,12 @@ package utility_functions
 
 import (
 	"context"
-	"fmt"
-	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 // videoThumbnailFilter scales the shorter side to 200 and crops the middle to
@@ -44,7 +44,7 @@ func GenerateVideoThumbnail(fileBytes []byte, _ string) ([]byte, error) {
 	// getting real error msg : https://stackoverflow.com/questions/18159704/how-to-debug-exit-status-1-error-when-running-exec-command-in-golang
 	output, err := ffCmd.CombinedOutput()
 	if err != nil {
-		log.Println(fmt.Sprint(err) + ": " + string(output))
+		levellog.Warnf("video thumbnail: %v: %s", err, output)
 		return []byte{}, err
 	}
 	return os.ReadFile(thumbnailPath)

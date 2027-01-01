@@ -5,13 +5,13 @@ package whatsapp_webhook
 import (
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"net/url"
 	"strings"
 	"unicode"
 
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 )
 
 // basePath is where the portal takes the webhook calls.
@@ -63,10 +63,10 @@ func loadTargets(configs map[string]whatsapp_interfaces.WebhookConfig) map[strin
 	for token, config := range configs {
 		parsed, err := parseTarget(config)
 		if err != nil {
-			log.Printf("[webhook] token %s: webhook is off: %v", whatsapp_interfaces.MaskToken(token), err)
+			levellog.Errorf("[webhook] token %s: webhook is off: %v", whatsapp_interfaces.MaskToken(token), err)
 			continue
 		}
-		log.Printf("[webhook] token %s: reporting to %s, group messages: %v", whatsapp_interfaces.MaskToken(token), parsed.baseURL, parsed.groupMessages)
+		levellog.Infof("[webhook] token %s: reporting to %s, group messages: %v", whatsapp_interfaces.MaskToken(token), parsed.baseURL, parsed.groupMessages)
 		targets[token] = parsed
 	}
 	return targets
@@ -79,7 +79,7 @@ func ForKnownTokens(configs map[string]whatsapp_interfaces.WebhookConfig, tokens
 	known := make(map[string]whatsapp_interfaces.WebhookConfig, len(configs))
 	for token, config := range configs {
 		if _, ok := tokens[token]; !ok {
-			log.Printf("[webhook] token %s: webhook is off: this token is not in tokens", whatsapp_interfaces.MaskToken(token))
+			levellog.Errorf("[webhook] token %s: webhook is off: this token is not in tokens", whatsapp_interfaces.MaskToken(token))
 			continue
 		}
 		known[token] = config

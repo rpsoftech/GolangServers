@@ -3,11 +3,12 @@ package whatsapp_core
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"path/filepath"
 	"sync"
 
 	"github.com/rpsoftech/golang-servers/env"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 
 	// Pure Go SQLite driver (registers "sqlite"), so builds need no CGO.
 	_ "modernc.org/sqlite"
@@ -16,7 +17,6 @@ import (
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
-	waLog "go.mau.fi/whatsmeow/util/log"
 )
 
 var (
@@ -29,7 +29,7 @@ var (
 // several goroutines.
 func InitSqlContainer() *sqlstore.Container {
 	sqlContainerOnce.Do(func() {
-		dbLog := waLog.Stdout("Database", "WARN", true)
+		dbLog := clientLog{"Database", slog.LevelWarn}
 		// modernc.org/sqlite takes pragmas as _pragma=name(value); whatsmeow
 		// needs foreign keys on. The on-disk format is unchanged from mattn.
 		container, err := sqlstore.New(globalBackground, "sqlite", fmt.Sprintf("file:%s?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)", filepath.Join(env.FindAndReturnCurrentDir(), "WhatsappSuperSecrete.db")), dbLog)
@@ -56,7 +56,7 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		JID, err = types.ParseJID(jidString)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: invalid stored JID %q: %v", maskToken(token), jidString, err)
+			levellog.Errorf("[whatsapp] token %s: invalid stored JID %q: %v", maskToken(token), jidString, err)
 		}
 	}
 	var deviceStore *store.Device
@@ -64,17 +64,16 @@ func newConnection(jidString string, token string, sqlContainer *sqlstore.Contai
 		var err error
 		deviceStore, err = sqlContainer.GetDevice(globalBackground, JID)
 		if err != nil {
-			log.Printf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", maskToken(token), JID, err)
+			levellog.Errorf("[whatsapp] token %s: load device %s failed, a new QR scan will be needed: %v", maskToken(token), JID, err)
 		} else if deviceStore == nil {
-			log.Printf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", maskToken(token), JID)
+			levellog.Warnf("[whatsapp] token %s: device %s not found in store, a new QR scan will be needed", maskToken(token), JID)
 		}
 	}
 	if deviceStore == nil {
 		deviceStore = sqlContainer.NewDevice()
 	}
 
-	clientLog := waLog.Stdout("Client", "ERROR", true)
-	client := whatsmeow.NewClient(deviceStore, clientLog)
+	client := whatsmeow.NewClient(deviceStore, clientLog{"Client", slog.LevelError})
 	client.EnableAutoReconnect = true
 	// A paired number also keeps trying when the first connect fails, for
 	// example when the server starts before the network is up.

@@ -5,11 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
-	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -21,13 +20,13 @@ import (
 	whatsapp_config "github.com/rpsoftech/golang-servers/functions/whatsapp/config"
 	"github.com/rpsoftech/golang-servers/interfaces"
 	utility_functions "github.com/rpsoftech/golang-servers/utility/functions"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
-	waLog "go.mau.fi/whatsmeow/util/log"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -251,7 +250,7 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() error {
 	if client.Store.ID == nil {
 		if whatsapp_config.Env.OPEN_BROWSER_FOR_SCAN {
 			go func(token string) {
-				log.Printf("Opening Browser for Token %s", maskToken(token))
+				levellog.Debugf("Opening Browser for Token %s", maskToken(token))
 				utility_functions.OpenBrowser(fmt.Sprintf("http://127.0.0.1:%s/scan/%s", env.GetServerPort(env.PORT_KEY), token))
 			}(connection.Token)
 		}
@@ -259,30 +258,34 @@ func (connection *WhatsappConnection) ConnectAndGetQRCode() error {
 		defer cancel()
 		qrChan, err := client.GetQRChannel(ctx)
 		if err != nil {
-			log.Printf("[whatsapp] QR codes for %s: %v", maskToken(connection.Token), err)
+			levellog.Errorf("[whatsapp] QR codes for %s: %v", maskToken(connection.Token), err)
 			return err
 		}
 		// Without a connection nothing ever closes qrChan.
 		if err := connectClient(client); err != nil {
-			log.Printf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
+			levellog.Errorf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
 			return err
 		}
 		for evt := range qrChan {
 			if evt.Event == "code" {
-				fmt.Printf("QR code for %s\n", maskToken(connection.Token))
 				connection.mu.Lock()
 				connection.qrCodeString = evt.Code
 				connection.mu.Unlock()
 				if !whatsapp_config.Env.OPEN_BROWSER_FOR_SCAN {
+					levellog.Infof("[whatsapp] scan this QR code for %s", maskToken(connection.Token))
 					qrterminal.GenerateHalfBlock(evt.Code, qrterminal.L, os.Stdout)
 				}
-			} else {
-				fmt.Println("Login event:", evt.Event)
+			} else if evt != whatsmeow.QRChannelSuccess {
+				reason := evt.Event
+				if evt.Error != nil {
+					reason += ": " + evt.Error.Error()
+				}
+				levellog.Warnf("[whatsapp] registration of %s not completed: %s", maskToken(connection.Token), reason)
 			}
 		}
 	} else {
 		if err := connectClient(client); err != nil {
-			log.Printf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
+			levellog.Errorf("[whatsapp] connect for %s: %v", maskToken(connection.Token), err)
 			return err
 		}
 	}
@@ -300,7 +303,7 @@ func (connection *WhatsappConnection) closeTheConnection() {
 		oldClient.Disconnect()
 		oldClient.Store.Delete(ctx)
 	}
-	println(connection.Number(), " Logged Out")
+	levellog.Warnf("[whatsapp] %s logged out, a new QR scan is needed", connection.Number())
 	whatsapp_config.WhatsappNumberConfigMap.DeleteJID(connection.Token)
 	whatsapp_config.WhatsappNumberConfigMap.Save()
 
@@ -311,7 +314,7 @@ func (connection *WhatsappConnection) closeTheConnection() {
 
 	connection.ParentData.SqlContainer.DeleteDevice(ctx, oldDeviceStore)
 	deviceStore := connection.ParentData.SqlContainer.NewDevice()
-	client := whatsmeow.NewClient(deviceStore, waLog.Stdout("Client", "ERROR", true))
+	client := whatsmeow.NewClient(deviceStore, clientLog{"Client", slog.LevelError})
 	client.EnableAutoReconnect = true
 	// The new client needs the handler too, otherwise Connected never fires
 	// after the user scans the new QR and the connection stays logged out.
@@ -333,6 +336,8 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 	switch v := evt.(type) {
 	case *events.LoggedOut:
 		connection.closeTheConnection()
+	case *events.PairSuccess:
+		levellog.Infof("[whatsapp] %s registration completed", v.ID.User)
 	case *events.Connected:
 		client := connection.getClient()
 		client.Store.Save(ctx)
@@ -350,27 +355,27 @@ func (connection *WhatsappConnection) eventHandler(evt interface{}) {
 			whatsapp_config.WhatsappNumberConfigMap.SetJID(connection.Token, jid)
 			whatsapp_config.WhatsappNumberConfigMap.Save()
 		}()
-		println(number, " Logged In")
+		levellog.Infof("[whatsapp] %s login successful", number)
 	case *events.Disconnected:
 		connection.markReconnecting()
-		log.Printf("[whatsapp] %s: connection lost", maskToken(connection.Token))
+		levellog.Warnf("[whatsapp] %s: connection lost", maskToken(connection.Token))
 	case events.PermanentDisconnect:
 		// Replaced by another program, banned, outdated or refused.
 		// LoggedOut is one of these too and is handled above.
 		reason := v.PermanentDisconnectDescription()
 		connection.markStopped(reason)
-		log.Printf("[whatsapp] %s: stopped by WhatsApp: %s", maskToken(connection.Token), reason)
+		levellog.Errorf("[whatsapp] %s: stopped by WhatsApp: %s", maskToken(connection.Token), reason)
 	case *events.OfflineSyncPreview:
 		connection.setSyncFinished(false)
 	case *events.OfflineSyncCompleted:
 		connection.setSyncFinished(true)
 	case *events.Receipt:
-		evt := evt.(*events.Receipt)
-		log.Println(evt.Chat.User)
-		b, _ := json.Marshal(evt)
-		log.Println(string(b))
+		if levellog.DebugOn() {
+			receipt, _ := json.Marshal(v)
+			levellog.Debugf("[whatsapp] receipt from %s: %s", v.Chat.User, receipt)
+		}
 	default:
-		fmt.Printf("Event Occurred %s\n", reflect.TypeOf(v))
+		levellog.Debugf("[whatsapp] event %T", v)
 	}
 }
 
@@ -397,7 +402,7 @@ func sendTextWith(ctx context.Context, client mediaClient, to []string, msg stri
 			continue
 		}
 		targetJID := NumberOnWhatsapp.JID
-		fmt.Printf("sending Text To %s\n", number)
+		levellog.Debugf("sending Text To %s", number)
 		if len(msg) == 0 {
 			continue
 		}
@@ -513,7 +518,7 @@ func sendMediaFileWith(ctx context.Context, client mediaClient, to []string, fil
 			continue
 		}
 		targetJID := NumberOnWhatsapp.JID
-		fmt.Printf("sending File To %s\n", number)
+		levellog.Debugf("sending File To %s", number)
 
 		if docProto == nil {
 			docProto, followUpText, err = buildMediaMessage(ctx, client, fileByte, fileName, msg)
@@ -672,13 +677,13 @@ func AppendToOutPutFile(text string) {
 	path := currentOutPutFilePath(OutPutFilePath, now())
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0600)
 	if err != nil {
-		log.Printf("[AppendToOutPutFile] open %q: %v (line: %q)", path, err, text)
+		levellog.Errorf("[AppendToOutPutFile] open %q: %v (line: %q)", path, err, text)
 		return
 	}
 	defer f.Close()
 
 	if _, err = f.WriteString(text); err != nil {
-		log.Printf("[AppendToOutPutFile] write %q: %v (line: %q)", path, err, text)
+		levellog.Errorf("[AppendToOutPutFile] write %q: %v (line: %q)", path, err, text)
 	}
 }
 

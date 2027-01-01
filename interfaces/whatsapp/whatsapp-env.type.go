@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"maps"
 	"os"
 	"path/filepath"
@@ -12,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/rpsoftech/golang-servers/env"
+	"github.com/rpsoftech/golang-servers/utility/ops/levellog"
 	"github.com/rpsoftech/golang-servers/validator"
 )
 
@@ -58,7 +58,7 @@ func ReadConfigFileAndReturniserverConfig(configFilePath string) *IServerConfig 
 	var wrongType *json.UnmarshalTypeError
 	if errors.As(err, &wrongType) {
 		if field, _, _ := strings.Cut(wrongType.Field, "."); field != "webhooks" {
-			log.Printf("[config] a value in %q has the wrong type and is ignored", field)
+			levellog.Warnf("[config] a value in %q has the wrong type and is ignored", field)
 		}
 	}
 	config.readWebhooks(dat)
@@ -85,14 +85,14 @@ func (sc *IServerConfig) readWebhooks(dat []byte) {
 	sc.webhooksInFile = file.Webhooks
 	var entries map[string]json.RawMessage
 	if json.Unmarshal(file.Webhooks, &entries) != nil {
-		log.Print("[config] webhooks must be an object with one entry per token: all webhooks are off")
+		levellog.Errorf("[config] webhooks must be an object with one entry per token: all webhooks are off")
 		return
 	}
 	sc.Webhooks = make(map[string]WebhookConfig, len(entries))
 	for token, entry := range entries {
 		var webhook WebhookConfig
 		if json.Unmarshal(entry, &webhook) != nil {
-			log.Printf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret, and groupMessages, if there, true or false", MaskToken(token))
+			levellog.Errorf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret, and groupMessages, if there, true or false", MaskToken(token))
 			continue
 		}
 		sc.Webhooks[token] = webhook
@@ -194,7 +194,7 @@ func (sc *IServerConfig) Save() {
 	if webhooks == nil && len(sc.Webhooks) > 0 {
 		var err error
 		if webhooks, err = json.Marshal(sc.Webhooks); err != nil {
-			log.Printf("[config] save failed: %v", err)
+			levellog.Errorf("[config] save failed: %v", err)
 			return
 		}
 	}
@@ -204,11 +204,11 @@ func (sc *IServerConfig) Save() {
 		Webhooks json.RawMessage   `json:"webhooks,omitempty"`
 	}{sc.Tokens, sc.JID, webhooks}, "", "    ")
 	if err != nil {
-		log.Printf("[config] save failed: %v", err)
+		levellog.Errorf("[config] save failed: %v", err)
 		return
 	}
 	if err := replaceFile(sc.configFilePath, byteJson); err != nil {
-		log.Printf("[config] save failed, the file is not up to date: %v", err)
+		levellog.Errorf("[config] save failed, the file is not up to date: %v", err)
 	}
 }
 
