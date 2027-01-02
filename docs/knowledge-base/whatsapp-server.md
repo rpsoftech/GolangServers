@@ -161,7 +161,7 @@ In `server.config.json`, one entry per API token:
 - **Set `portalUrl` or `urls`, not both.** With both, the webhook of that token is off, so nobody has to guess which one is used.
 - An address must be `https`; `http` works only for this machine. A path and a query are fine. A login (`user:pass@`), a `#` part and a space inside are refused. One wrong address turns off the whole entry, and the log names the event.
 - **The start log shows each event** with its scheme and host, or `off`. A misspelled event name (`incomming`) is not an error in JSON, so it shows only there.
-- **An exact address can hold a key in its path or query, so never log more than its scheme and host.** The error text of a failed request holds the full address, so only the inner error is logged. The answer of the app is not logged either, only its status code: many servers repeat the path in an error page. With `portalUrl` both are logged as before.
+- **An exact address can hold a key in its path or query, so never log more than its scheme and host.** The error text of a failed request holds the full address, so only the inner error is logged, and a fixed text for a redirect with a broken `Location`, which often repeats the path. The answer of the app is not logged either, only its status code: many servers repeat the path in an error page. With `portalUrl` both are logged as before.
 - `Save` writes the addresses as typed. It does not escape `&`, which would make a query in the file hard to read.
 - **Before a rollback:** a build without this option ignores `urls`. A token that uses only `urls` then reports nothing until it has a `portalUrl`.
 

@@ -188,12 +188,23 @@ func TestLogNeverHoldsAnExactAddress(t *testing.T) {
 	p.Close() // now with no server at all
 	d.enqueue(testToken, callIncoming, "a", "ID2", "private words")
 	drain(t, d)
+
+	// The error about a redirect to a broken address holds that address.
+	redirect := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", r.RequestURI+"%zz")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer redirect.Close()
+	d = exactDispatcher(t, whatsapp_interfaces.WebhookURLs{Incoming: redirect.URL + "/path-key"})
+	d.enqueue(testToken, callIncoming, "a", "ID3", "private words")
+	drain(t, d)
 	for _, private := range []string{"path-key", "query-key", testSecret, testToken, "private words"} {
 		if strings.Contains(out.String(), private) {
 			t.Errorf("the log holds %q:\n%s", private, out)
 		}
 	}
-	for _, want := range []string{"incoming " + p.URL + ",", "ID1 dropped after 2 attempts: the app answered 502", "ID2 dropped after 2 attempts: dial"} {
+	for _, want := range []string{"incoming " + p.URL + ",", "ID1 dropped after 2 attempts: the app answered 502", "ID2 dropped after 2 attempts: dial",
+		"ID3 dropped after 1 attempts: the app answered with a redirect to a broken address"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the log does not hold %q:\n%s", want, out)
 		}

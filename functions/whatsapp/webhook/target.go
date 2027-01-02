@@ -120,10 +120,15 @@ func checkExactAddress(typed string) (host string, err error) {
 // loggable returns err without the address when that may hold a key.
 func (t target) loggable(err error) error {
 	var withAddress *url.Error
-	if t.exact && errors.As(err, &withAddress) {
-		return withAddress.Err
+	if !t.exact || !errors.As(err, &withAddress) {
+		return err
 	}
-	return err
+	// net/http has no error type for this. Its text holds the Location header,
+	// which often repeats the path.
+	if strings.Contains(withAddress.Err.Error(), "Location header") {
+		return errors.New("the app answered with a redirect to a broken address")
+	}
+	return withAddress.Err
 }
 
 func isLoopback(host string) bool {
