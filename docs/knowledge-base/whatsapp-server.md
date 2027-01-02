@@ -132,13 +132,42 @@ In `server.config.json`, one entry per API token:
 ```
 
 - **Stop the server, edit, start it again.** The server reads the file only at start, and writes its own copy back when a number logs in or out, so an edit made while it runs is lost.
-- `portalUrl` is only the address, without a path. It must be `https`; `http` works only for this machine.
+- An entry sets the addresses in one of two ways, `portalUrl` or `urls`. Tokens on the same server can use different ones. `portalUrl` stays supported for good.
+- **`portalUrl`: our standard paths.** It is only the address, without a path. The server adds `/api/v1/public/whatsapp/incoming`, `/outgoing` and `/status`. It must be `https`; `http` works only for this machine.
+- **`urls`: exact addresses**, for an app that does not have our paths. See [Exact addresses](#exact-addresses).
 - A token without an entry reports nothing. A bad entry is logged as `webhook is off` with the reason and does not affect other tokens. An entry whose token is not in `tokens` (a typing mistake) is logged the same way.
-- `groupMessages` is optional and off by default. `true` reports messages in groups and allows [sends to groups](#recipients), for this number only. Sends to groups need only this setting: they also work when the webhook itself is off, for example without a `portalUrl`. The start log says for each number whether it is on. **Turn it on only for a portal that reads `group_id`**, see below.
+- `groupMessages` is optional and off by default. `true` reports messages in groups and allows [sends to groups](#recipients), for this number only. Sends to groups need only this setting: they also work when the webhook itself is off, for example without a `portalUrl` or `urls`. The start log says for each number whether it is on. **Turn it on only for a portal that reads `group_id`**, see below.
 - The secret must not hold a control character: Go refuses to send such a header, so every call would fail.
 - **A value of the wrong type never deletes settings.** An entry that cannot be read is logged and off, the other entries work, and `Save` writes `webhooks` back as it was typed. The log line names the masked token, never the value.
 
+#### Exact addresses
+
+```json
+"webhooks": {
+    "<api token>": {
+        "urls": {
+            "incoming": "https://app.example.com/hooks/wa-in",
+            "outgoing": "https://app.example.com/hooks/wa-out",
+            "status": "https://app.example.com/hooks/wa-status"
+        },
+        "secret": "<from the app>",
+        "groupMessages": false
+    }
+}
+```
+
+- **Each address is called as typed**, with nothing added. Only spaces around it are removed. A trailing `/`, the query and escaped characters stay. Headers, body, retries and limits are the same as with `portalUrl`.
+- An event that is missing or empty is not sent. At least one is needed.
+- **Set `portalUrl` or `urls`, not both.** With both, the webhook of that token is off, so nobody has to guess which one is used.
+- An address must be `https`; `http` works only for this machine. A path and a query are fine. A login (`user:pass@`), a `#` part and a space inside are refused. One wrong address turns off the whole entry, and the log names the event.
+- **The start log shows each event** with its scheme and host, or `off`. A misspelled event name (`incomming`) is not an error in JSON, so it shows only there.
+- **An exact address can hold a key in its path or query, so never log more than its scheme and host.** The error text of a failed request holds the full address, so only the inner error is logged. The answer of the app is not logged either, only its status code: many servers repeat the path in an error page. With `portalUrl` both are logged as before.
+- `Save` writes the addresses as typed. It does not escape `&`, which would make a query in the file hard to read.
+- **Before a rollback:** a build without this option ignores `urls`. A token that uses only `urls` then reports nothing until it has a `portalUrl`.
+
 ### Messages (#241)
+
+The paths below are those of `portalUrl`. With `urls`, the same body goes to the exact address of the event.
 
 | Event | Call | Body |
 |-------|------|------|

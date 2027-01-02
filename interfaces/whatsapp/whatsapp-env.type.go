@@ -1,6 +1,7 @@
 package whatsapp_interfaces
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,16 +22,28 @@ type (
 		AUTO_CONNECT_TO_WHATSAPP bool `json:"AUTO_CONNECT_TO_WHATSAPP" validate:"boolean"`
 		OPEN_BROWSER_FOR_SCAN    bool `json:"OPEN_BROWSER_FOR_SCAN" validate:"boolean"`
 	}
-	// WebhookConfig says where one number's messages are reported.
+	// WebhookConfig says where one number's messages are reported: to our
+	// standard paths below PortalURL, or to the exact addresses in URLs. An
+	// entry sets one of the two.
 	WebhookConfig struct {
 		// PortalURL is the portal's address without a path, such as
 		// https://portal.example.com.
 		PortalURL string `json:"portalUrl"`
+		// URLs is for an app that does not have our standard paths.
+		URLs WebhookURLs `json:"urls,omitzero"`
 		// Secret goes out in the X-Webhook-Secret header. Never log it.
 		Secret string `json:"secret"`
 		// GroupMessages reports messages in groups and lets callers send to
 		// groups. Off when missing.
 		GroupMessages bool `json:"groupMessages,omitempty"`
+	}
+	// WebhookURLs holds one full address per event, called exactly as typed. An
+	// event without an address is not reported. An address can hold a key, so
+	// log only its scheme and host.
+	WebhookURLs struct {
+		Incoming string `json:"incoming,omitempty"`
+		Outgoing string `json:"outgoing,omitempty"`
+		Status   string `json:"status,omitempty"`
 	}
 	// IServerConfig is shared between HTTP handlers and whatsmeow event
 	// goroutines. Access Tokens and JID only through the methods below.
@@ -97,7 +110,7 @@ func (sc *IServerConfig) readWebhooks(dat []byte) {
 	for token, entry := range entries {
 		var webhook WebhookConfig
 		if json.Unmarshal(entry, &webhook) != nil {
-			levellog.Errorf("[config] webhooks: the entry of token %s is off: it must be an object with the texts portalUrl and secret, and groupMessages, if there, true or false", MaskToken(token))
+			levellog.Errorf("[config] webhooks: the entry of token %s is off: it must be an object with the text portalUrl or the object urls (with the texts incoming, outgoing and status), the text secret, and groupMessages, if there, true or false", MaskToken(token))
 			continue
 		}
 		sc.Webhooks[token] = webhook
@@ -203,17 +216,22 @@ func (sc *IServerConfig) Save() {
 			return
 		}
 	}
-	byteJson, err := json.MarshalIndent(struct {
+	var file bytes.Buffer
+	encoder := json.NewEncoder(&file)
+	// Or the & in the query of a webhook address is saved as \u0026.
+	encoder.SetEscapeHTML(false)
+	encoder.SetIndent("", "    ")
+	err := encoder.Encode(struct {
 		Tokens      map[string]string `json:"tokens"`
 		JID         map[string]string `json:"JID"`
 		Webhooks    json.RawMessage   `json:"webhooks,omitempty"`
 		HistorySync json.RawMessage   `json:"historySync,omitempty"`
-	}{sc.Tokens, sc.JID, webhooks, sc.historySyncInFile}, "", "    ")
+	}{sc.Tokens, sc.JID, webhooks, sc.historySyncInFile})
 	if err != nil {
 		levellog.Errorf("[config] save failed: %v", err)
 		return
 	}
-	if err := replaceFile(sc.configFilePath, byteJson); err != nil {
+	if err := replaceFile(sc.configFilePath, bytes.TrimSuffix(file.Bytes(), []byte("\n"))); err != nil {
 		levellog.Errorf("[config] save failed, the file is not up to date: %v", err)
 	}
 }

@@ -19,8 +19,14 @@ const basePath = "/api/v1/public/whatsapp/"
 
 // target is a checked webhook setting.
 type target struct {
-	baseURL string // portal address and basePath, with a trailing slash
-	secret  string
+	// addresses holds the full address per call. A call without one is not sent.
+	addresses map[string]string
+	// exact is true for addresses an admin typed in full. They can hold a key in
+	// the path or query, so never log more than their scheme and host.
+	exact bool
+	// description says for the log where the calls go.
+	description string
+	secret      string
 	// groupMessages also reports messages in groups. Sends to groups ask the
 	// config itself, so they also work without a portal.
 	groupMessages bool
@@ -38,6 +44,39 @@ func parseTarget(config whatsapp_interfaces.WebhookConfig) (target, error) {
 	if strings.ContainsFunc(secret, unicode.IsControl) {
 		return target{}, errors.New("secret holds a line break or another control character")
 	}
+	to := target{secret: secret, groupMessages: config.GroupMessages}
+	urls := []struct{ call, address string }{
+		{callIncoming, strings.TrimSpace(config.URLs.Incoming)},
+		{callOutgoing, strings.TrimSpace(config.URLs.Outgoing)},
+		{callStatus, strings.TrimSpace(config.URLs.Status)},
+	}
+	hasPortal := strings.TrimSpace(config.PortalURL) != ""
+	hasURLs := urls[0].address+urls[1].address+urls[2].address != ""
+	if hasPortal && hasURLs {
+		return target{}, errors.New("set portalUrl or urls, not both")
+	}
+	if !hasPortal && !hasURLs {
+		return target{}, errors.New("set portalUrl, or at least one of incoming, outgoing and status in urls")
+	}
+	if hasURLs {
+		to.exact = true
+		to.addresses = make(map[string]string, len(urls))
+		hosts := make([]string, len(urls))
+		for i, event := range urls {
+			hosts[i] = event.call + " off"
+			if event.address == "" {
+				continue
+			}
+			host, err := checkExactAddress(event.address)
+			if err != nil {
+				return target{}, fmt.Errorf("the %s address in urls %w", event.call, err)
+			}
+			to.addresses[event.call] = event.address
+			hosts[i] = event.call + " " + host
+		}
+		to.description = "exact addresses (" + strings.Join(hosts, ", ") + ")"
+		return to, nil
+	}
 	address, err := url.Parse(strings.TrimSpace(config.PortalURL))
 	if err != nil {
 		return target{}, errors.New("portalUrl is not a web address")
@@ -48,7 +87,43 @@ func parseTarget(config whatsapp_interfaces.WebhookConfig) (target, error) {
 	if address.Scheme != "https" && !(address.Scheme == "http" && isLoopback(address.Hostname())) {
 		return target{}, fmt.Errorf("portalUrl must start with https://, not %q", address.Scheme)
 	}
-	return target{baseURL: address.Scheme + "://" + address.Host + basePath, secret: secret, groupMessages: config.GroupMessages}, nil
+	to.description = address.Scheme + "://" + address.Host + basePath
+	to.addresses = map[string]string{
+		callIncoming: to.description + callIncoming,
+		callOutgoing: to.description + callOutgoing,
+		callStatus:   to.description + callStatus,
+	}
+	return to, nil
+}
+
+// checkExactAddress checks an address that is called as typed, and returns the
+// part that may be logged. Errors never hold any of the address: a typing
+// mistake can put a key anywhere in it.
+func checkExactAddress(typed string) (host string, err error) {
+	address, err := url.Parse(typed)
+	switch {
+	case err != nil || address.Hostname() == "":
+		return "", errors.New("is not a full web address, like https://app.example.com/hooks/in")
+	case strings.ContainsFunc(typed, unicode.IsSpace):
+		// Go would send a space in the query as it is, which breaks the request.
+		return "", errors.New("holds a space")
+	case address.User != nil:
+		return "", errors.New("must not hold a login")
+	case strings.Contains(typed, "#"):
+		return "", errors.New("must not hold a # part")
+	case address.Scheme != "https" && !(address.Scheme == "http" && isLoopback(address.Hostname())):
+		return "", errors.New("must start with https://")
+	}
+	return address.Scheme + "://" + address.Host, nil
+}
+
+// loggable returns err without the address when that may hold a key.
+func (t target) loggable(err error) error {
+	var withAddress *url.Error
+	if t.exact && errors.As(err, &withAddress) {
+		return withAddress.Err
+	}
+	return err
 }
 
 func isLoopback(host string) bool {
@@ -66,7 +141,7 @@ func loadTargets(configs map[string]whatsapp_interfaces.WebhookConfig) map[strin
 			levellog.Errorf("[webhook] token %s: webhook is off: %v", whatsapp_interfaces.MaskToken(token), err)
 			continue
 		}
-		levellog.Infof("[webhook] token %s: reporting to %s, group messages: %v", whatsapp_interfaces.MaskToken(token), parsed.baseURL, parsed.groupMessages)
+		levellog.Infof("[webhook] token %s: reporting to %s, group messages: %v", whatsapp_interfaces.MaskToken(token), parsed.description, parsed.groupMessages)
 		targets[token] = parsed
 	}
 	return targets

@@ -7,6 +7,15 @@ import (
 	whatsapp_interfaces "github.com/rpsoftech/golang-servers/interfaces/whatsapp"
 )
 
+// baseURL is the start that the three addresses of a portalUrl share, or "".
+func baseURL(to target) string {
+	base := strings.TrimSuffix(to.addresses[callIncoming], callIncoming)
+	if len(to.addresses) != 3 || to.addresses[callOutgoing] != base+callOutgoing || to.addresses[callStatus] != base+callStatus {
+		return ""
+	}
+	return base
+}
+
 func TestParseTarget(t *testing.T) {
 	cases := []struct {
 		name, url, secret string
@@ -30,12 +39,12 @@ func TestParseTarget(t *testing.T) {
 			got, err := parseTarget(whatsapp_interfaces.WebhookConfig{PortalURL: tc.url, Secret: tc.secret})
 			if tc.want == "" {
 				if err == nil {
-					t.Fatalf("got %q, want an error", got.baseURL)
+					t.Fatalf("got %q, want an error", baseURL(got))
 				}
 				return
 			}
-			if err != nil || got.baseURL != tc.want || got.secret != strings.TrimSpace(tc.secret) {
-				t.Fatalf("got %q, %v; want %q", got.baseURL, err, tc.want)
+			if err != nil || baseURL(got) != tc.want || got.secret != strings.TrimSpace(tc.secret) {
+				t.Fatalf("got %q, %v; want %q", baseURL(got), err, tc.want)
 			}
 		})
 	}
