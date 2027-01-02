@@ -137,7 +137,7 @@ func (d *Dispatcher) Enabled(token string) bool {
 }
 
 // enqueue queues one call and returns at once. It does nothing for a token
-// without a webhook. lane is the group of calls that must stay in order.
+// without a webhook or an event without an address. lane is the group of calls that must stay in order.
 func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -148,7 +148,7 @@ func (d *Dispatcher) enqueue(token, call, lane, messageID string, payload any) {
 // delay.
 func (d *Dispatcher) enqueueLocked(delay time.Duration, token, call, lane, messageID string, payload any) {
 	to, ok := d.destinations[token]
-	if !ok {
+	if !ok || to.addresses[call] == "" {
 		return
 	}
 	body, err := json.Marshal(payload)
@@ -262,15 +262,15 @@ func (d *Dispatcher) post(j job) (retryAfter time.Duration, err error) {
 	j.budget.slots <- struct{}{}
 	defer func() { <-j.budget.slots }()
 
-	req, err := http.NewRequestWithContext(d.ctx, http.MethodPost, j.target.baseURL+j.call, bytes.NewReader(j.body))
+	req, err := http.NewRequestWithContext(d.ctx, http.MethodPost, j.target.addresses[j.call], bytes.NewReader(j.body))
 	if err != nil {
-		return noRetry, err
+		return noRetry, j.target.loggable(err)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Webhook-Secret", j.target.secret)
 	resp, err := d.client.Do(req)
 	if err != nil {
-		return 0, err
+		return 0, j.target.loggable(err)
 	}
 	defer resp.Body.Close()
 	answer, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
@@ -278,6 +278,10 @@ func (d *Dispatcher) post(j job) (retryAfter time.Duration, err error) {
 		return 0, nil
 	}
 	err = fmt.Errorf("the portal answered %d: %s", resp.StatusCode, bytes.TrimSpace(answer))
+	if j.target.exact {
+		// Many servers repeat the path in an error page, and it can hold a key.
+		err = fmt.Errorf("the app answered %d", resp.StatusCode)
+	}
 	if resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
 		return noRetry, err
 	}
